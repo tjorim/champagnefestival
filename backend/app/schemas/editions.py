@@ -134,7 +134,7 @@ class EditionUpdate(EditionMonthInput):
 
 class EditionItemOut(ResponseModel):
     """Slim organization shape embedded in the public edition response.
-    Only active items are included; contact person and active flag are
+    Archived organizations are left out; the contact person and the archive state are
     intentionally excluded — they are internal admin data."""
 
     description_nl: str | None = None

@@ -10,7 +10,7 @@ import type { OrganizationType } from './organizationType';
 
 /**
  * Slim organization shape embedded in the public edition response.
- * Only active items are included; contact person and active flag are
+ * Archived organizations are left out; the contact person and the archive state are
  * intentionally excluded — they are internal admin data.
  */
 export type EditionItemOut = {

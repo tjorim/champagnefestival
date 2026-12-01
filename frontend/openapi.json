@@ -18182,7 +18182,7 @@
           "sponsor_tier"
         ],
         "title": "EditionItemOut",
-        "description": "Slim organization shape embedded in the public edition response.\nOnly active items are included; contact person and active flag are\nintentionally excluded — they are internal admin data."
+        "description": "Slim organization shape embedded in the public edition response.\nArchived organizations are left out; the contact person and the archive state are\nintentionally excluded — they are internal admin data."
       },
       "EditionLineupEntryIn": {
         "properties": {
@@ -22848,9 +22848,15 @@
             "title": "Kind"
           },
           "archived": {
-            "type": "boolean",
-            "title": "Archived",
-            "default": false
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
           },
           "options": {
             "items": {

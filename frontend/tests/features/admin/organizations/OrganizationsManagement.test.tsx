@@ -12,6 +12,7 @@ import {
 import { seedOrganizations } from "@/mocks/data/organizations";
 import { server } from "@/mocks/server";
 import { createTestQueryClient } from "../../../utils/queryClient";
+import { editionOut } from "@/mocks/data/builders";
 
 vi.mock("@/paraglide/messages", () => ({
   m: new Proxy({} as Record<string, (...args: unknown[]) => string>, {
@@ -152,6 +153,44 @@ describe("OrganizationsManagement", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "admin_content_archive: Maison Moët & Chandon" }),
+    ).toBeInTheDocument();
+  });
+
+  it("counts an archived organization as used when only an edition's lineup still names it", async () => {
+    // The producer, sponsor and vendor lists leave an archived organization out; its lineup entry stays.
+    const gourmet = seedOrganizations[4]!;
+    server.use(
+      http.get("/api/editions", () =>
+        jsonResponse<import("@/api-types").EditionOut[]>([
+          editionOut({
+            lineup: [
+              { organization_id: gourmet.id, role: "vendor", sponsor_tier: null, position: 0 },
+            ],
+          }),
+        ]),
+      ),
+      http.get("/api/organizations", () =>
+        jsonResponse<import("@/api-types").OrganizationOut[]>([
+          { ...gourmet, archived_at: "2025-01-01T00:00:00Z" },
+          seedOrganizations[1]!,
+        ]),
+      ),
+    );
+    renderOrganizations();
+    await screen.findByText("Champagne Bollinger");
+    fireEvent.click(
+      await screen.findByRole("button", { name: 'admin_show_archived({"count":1})' }),
+    );
+
+    expect(
+      screen.getByRole("button", { name: "admin_content_restore: Gourmet Foods BVBA" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: 'admin_delete_item({"name":"Gourmet Foods BVBA"})' }),
+    ).not.toBeInTheDocument();
+    // An organization no edition names can still be deleted.
+    expect(
+      screen.getByRole("button", { name: 'admin_delete_item({"name":"Champagne Bollinger"})' }),
     ).toBeInTheDocument();
   });
 

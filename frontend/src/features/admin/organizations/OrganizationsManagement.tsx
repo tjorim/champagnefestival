@@ -104,20 +104,25 @@ export default function OrganizationsManagement({
     retry: false,
   });
 
-  // Map organisation id → array of edition labels that reference it (as producer, sponsor, or vendor)
+  // Map organisation id → array of edition labels that reference it. The lineup is the source of
+  // truth: the producer, sponsor and vendor lists leave out an organisation archived after it joined,
+  // but its lineup entry stays and past editions keep showing it.
   const editionsByItemId = useMemo((): Map<number, string[]> => {
     const editions = editionsQuery.data ?? [];
     const map = new Map<number, string[]>();
     for (const edition of editions) {
       const label = editionDisplayName(edition);
-      for (const item of [
-        ...(edition.producers ?? []),
-        ...(edition.sponsors ?? []),
-        ...(edition.vendors ?? []),
-      ]) {
-        const existing = map.get(item.id);
-        if (existing) map.set(item.id, [...existing, label]);
-        else map.set(item.id, [label]);
+      const ids = new Set<number>([
+        ...(edition.lineup ?? []).map((entry) => entry.organization_id),
+        ...(edition.producers ?? []).map((item) => item.id),
+        ...(edition.sponsors ?? []).map((item) => item.id),
+        ...(edition.vendors ?? []).map((item) => item.id),
+        ...(edition.co_organizer ? [edition.co_organizer.id] : []),
+      ]);
+      for (const id of ids) {
+        const existing = map.get(id);
+        if (existing) map.set(id, [...existing, label]);
+        else map.set(id, [label]);
       }
     }
     return map;

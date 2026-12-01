@@ -76,8 +76,11 @@ class OrderOptionWrite(PollOptionLabels):
 class OrderQuestionWrite(PollQuestionTexts):
     id: ResourceId
     kind: OrderQuestionKind
-    archived: bool = False
-    """Whether the question is archived. The server keeps the original ``archived_at`` while it stays archived."""
+    archived: bool | None = None
+    """``true`` archives the question and ``false`` restores it; leave it out to keep the stored state.
+
+    The server keeps the original ``archived_at`` while a question stays archived. A question you read back
+    carries ``archived_at`` instead; send ``archived`` when you save it."""
     options: list[OrderOptionWrite] = Field(default_factory=list, max_length=200)
 
     @model_validator(mode="after")

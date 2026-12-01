@@ -146,7 +146,13 @@ async def test_configuration_retries_and_archiving_keep_existing_order_answers(c
     )
     assert again.status_code == 200, again.text
     assert again.json()[0]["archived_at"] == archived_at
-    restored = await client.put(url, json={"questions": [config()["questions"][2]]}, headers=ADMIN_HEADERS)
+    # Leaving `archived` out keeps the stored state, so a client that does not know the field cannot restore it.
+    kept = await client.put(url, json={"questions": [config()["questions"][2]]}, headers=ADMIN_HEADERS)
+    assert kept.status_code == 200, kept.text
+    assert kept.json()[0]["archived_at"] == archived_at
+    restored = await client.put(
+        url, json={"questions": [{**config()["questions"][2], "archived": False}]}, headers=ADMIN_HEADERS
+    )
     assert restored.status_code == 200, restored.text
     assert restored.json()[0]["archived_at"] is None
     disabled = await client.put(url, json={"questions": []}, headers=ADMIN_HEADERS)

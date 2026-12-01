@@ -66,7 +66,9 @@ class Room(Base):
     """Accent colour for the room badge / canvas border (CSS colour string)."""
 
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    """Set when the venue is archived: kept for history, no longer offered for new use (#1661)."""
+    """Set when the room is archived: kept for its layouts, no longer offered for new use (#1661).
+
+    Archiving a venue does not archive its rooms."""
 
     dimensions_placeholder: Mapped[bool] = mapped_column(Boolean, default=False)
     """True when width_m/length_m are a placeholder rather than a measured value.

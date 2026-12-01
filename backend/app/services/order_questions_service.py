@@ -84,10 +84,11 @@ async def configure(
                 )
                 for index, o in enumerate(item.options)
             ]
-        # Archiving keeps the time of the first archive; restoring clears it. Repeating either changes nothing.
-        if item.archived:
+        # Archiving keeps the time of the first archive; restoring clears it. Repeating either changes nothing,
+        # and leaving `archived` out keeps the stored state.
+        if item.archived is True:
             archiving.archive(question)
-        else:
+        elif item.archived is False:
             archiving.restore(question)
         question.sort_order = position
     for question_id, question in existing.items():

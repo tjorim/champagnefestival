@@ -86,7 +86,7 @@ async def _load_published_layouts(db: AsyncSession, edition: Edition) -> list[La
 
 
 async def _unarchived_organizations(db: AsyncSession, layouts: list[Layout]) -> dict[int, Organization]:
-    """Active organizations that own at least one area of the given layouts, by id."""
+    """Organizations that are not archived and own at least one area of the given layouts, by id."""
     organization_ids = {
         area.organization_id for layout in layouts for area in layout.areas if area.organization_id is not None
     }
