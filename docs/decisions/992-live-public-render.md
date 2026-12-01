@@ -1,4 +1,4 @@
-# Live backend rendering of `/` and `/privacy` (#992)
+# Live backend rendering of the public pages (#992, #1801)
 
 Implemented in PR #1015. Infrastructure routing and the frontend mount shipped
 in `tjorim/apps#209`. The backend serves live metadata and crawler-visible content
@@ -65,13 +65,70 @@ Failed refreshes serve the last successful render and log the failure. Cold-cach
 failures propagate when no successful value exists. These read routes introduce
 no application write or automatic write retry.
 
+## Page registry and sitemap (#1801)
+
+Step 3 of the multi-page site (#1670) replaced the two hard-coded handlers with a registry.
+A page is one `PublicPage` in `backend/app/services/public_page_defs.py`
+(types and URL rules: `public_page_registry.py`):
+
+- `key` and a `slugs` mapping with a slug per locale. Dutch is unprefixed, English and French
+  use `/en` and `/fr`, so `history` / `geschiedenis` / `histoire` serve `/geschiedenis`,
+  `/en/history` and `/fr/histoire`. The empty slug is the site root. A dynamic page puts
+  `{name}` in its slugs (`edities/{id}`, `photos/{album}`); every locale shares the values.
+- `render`: an async function returning `RenderedPage` (title, description, escaped fragment
+  for `<!--ssr:content-->`, optional head fragment and sharing image, and the language the
+  content is written in). It raises `NotFoundError` for an unpublished or unknown instance.
+- `list_instances`: the published instances (`PageInstance` with params and an optional
+  `lastmod`), which is what the sitemap lists. Unpublished means not listed and a 404.
+- `changefreq` and `priority` for the sitemap.
+
+Adding a page to `PUBLIC_PAGES` is the whole change: routes, canonical URL, `hreflang`
+alternates (every locale plus `x-default`, the Dutch URL), the sitemap entry and the readable
+no-JavaScript fragment follow. Later pages (text pages #1802, editions #1803, news #1805,
+photos #1807) only add their own definition. Registry validation (a slug per locale, the same
+placeholders in every locale, no two pages answering one path) runs at import and in tests.
+
+Each locale answers its own slug and redirects the other locales' slugs to it with a 301
+that keeps the query string (`/en/geschiedenis` -> `/en/history`). The frontend router must use
+the same slugs; it is not changed by this issue (see #1799 and #1800).
+
+`GET /sitemap.xml` is generated from the same registry: one `<url>` per published instance and
+locale, each with reciprocal `xhtml:link` alternates, cached like a page. It replaces the static
+`frontend/public/sitemap.xml`; `robots.txt` still points at it. A renderer that raises
+`NotFoundError` now drops its cache entry instead of serving a stale copy, so unpublishing a page
+takes effect on the next request.
+
 ## Deployment
 
 The API needs a read-only mount of the same frontend build Caddy serves.
-Caddy must route `/`, `/privacy`, `/en`, `/fr`, `/en/privacy` and `/fr/privacy`
-to the API, with a fallback to its static file server on a backend 404; other frontend paths retain normal SPA routing.
+Caddy must route every path the registry answers, and `/sitemap.xml`, to the API,
+with a fallback to its static file server on a backend 404; other frontend paths retain normal SPA routing.
 The production stack lives in the separate infrastructure repository.
+
+### Routing requirements for `tjorim/apps` (#1801)
+
+Today the registry answers `GET` on exactly these paths:
+
+- `/`, `/en`, `/fr` (home) and `/privacy`, `/en/privacy`, `/fr/privacy` (unchanged from #1418)
+- `/sitemap.xml` (new: it was a static file served by Caddy)
+
+Every page added later adds its own paths, each locale under its own prefix, and also the slugs
+of the other locales (they answer with a redirect). A dynamic page adds a pattern such as
+`/edities/*`. The list can be printed from the registry:
+
+```bash
+cd backend && uv run python -c "from app.routers.public_pages import PUBLIC_PAGES; from app.services.public_page_registry import page_routes; [print(r.pattern) for r in page_routes(PUBLIC_PAGES)]"
+```
+
+Since the list grows with the site, route by exact path matcher for the fixed pages and by
+prefix (`/edities/*`, `/en/editions/*`, `/fr/editions/*`, and so on) for the dynamic ones, always with the
+static fallback on a 404. `/sitemap.xml` must go to the API before the static file handler. Deploy
+the routing first: while the API does not yet answer `/sitemap.xml`, the 404 fallback serves the
+old static file, whereas shipping this change before the routing leaves the sitemap pointing at a
+file that no longer exists. Verify on staging with `curl -i https://<host>/sitemap.xml` (an
+`application/xml` body with the six home and privacy URLs once the policy is published) and
+`curl -I https://<host>/en/privacy`.
 
 Deploy the additive routing in [tjorim/apps#296](https://github.com/tjorim/apps/issues/296)
 before releasing #1418’s path-based hreflang and sitemap. The sitemap lists
-all six documents with reciprocal language alternates.
+all published documents with reciprocal language alternates.

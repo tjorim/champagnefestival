@@ -1,4 +1,4 @@
-"""Tests for #992's live-rendered GET / and GET /privacy.
+"""Tests for #992's live-rendered GET / and GET /privacy (now registry-driven, #1801).
 
 Covers: shell-missing degradation, meta rewriting, FAQ/schedule/JSON-LD
 content, XSS-safe escaping of admin-authored text, locale handling, the
@@ -238,14 +238,14 @@ async def test_home_page_is_served_from_cache_on_a_second_request(client, monkey
     import app.routers.public_pages as public_pages_module
 
     calls = 0
-    original = public_pages_module._render_home
+    original = public_pages_module.render_document
 
-    async def counting_render(db, *, locale):
+    async def counting_render(*args, **kwargs):
         nonlocal calls
         calls += 1
-        return await original(db, locale=locale)
+        return await original(*args, **kwargs)
 
-    monkeypatch.setattr(public_pages_module, "_render_home", counting_render)
+    monkeypatch.setattr(public_pages_module, "render_document", counting_render)
 
     first = await client.get("/")
     second = await client.get("/")
@@ -292,10 +292,10 @@ async def test_home_page_serves_last_known_good_render_on_a_database_failure(cli
     for entry in public_render_cache._entries.values():
         entry.rendered_at = 0.0
 
-    async def failing_render(db, *, locale):
+    async def failing_render(*args, **kwargs):
         raise RuntimeError("database is unreachable")
 
-    monkeypatch.setattr(public_pages_module, "_render_home", failing_render)
+    monkeypatch.setattr(public_pages_module, "render_document", failing_render)
 
     second = await client.get("/")
     assert second.status_code == 200
