@@ -18,6 +18,8 @@ breaks CI rather than silently going stale in the server-rendered output.
 
 from __future__ import annotations
 
+from datetime import date
+
 from app.core.vocabularies import Locale
 
 FESTIVAL_NAME = "Champagnefestival"
@@ -130,3 +132,21 @@ def past_edition_name(*, edition_type: str, month: str, year: int, locale: Local
     in `frontend/src/lib/editions/pastEditionName.ts`."""
     label = EDITION_TYPE_LABEL.get(edition_type, EDITION_TYPE_LABEL["festival"])[locale]
     return f"{label} {MONTH_NAME[locale].get(month.strip().lower(), month)} {year}"
+
+
+_MONTH_KEYS = tuple(MONTH_NAME["en"])
+
+
+def format_date(day: date, locale: Locale) -> str:
+    """ "8 maart 2025", in the visitor's language (the server fragment has no `Intl`)."""
+    return f"{day.day} {MONTH_NAME[locale][_MONTH_KEYS[day.month - 1]]} {day.year}"
+
+
+def format_date_range(start: date, end: date, locale: Locale) -> str:
+    """ "7 – 9 maart 2025" within one month, otherwise both dates in full."""
+    if start == end:
+        return format_date(start, locale)
+    if (start.year, start.month) == (end.year, end.month):
+        month = MONTH_NAME[locale][_MONTH_KEYS[start.month - 1]]
+        return f"{start.day} – {end.day} {month} {start.year}"
+    return f"{format_date(start, locale)} – {format_date(end, locale)}"

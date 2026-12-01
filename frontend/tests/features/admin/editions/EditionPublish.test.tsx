@@ -53,9 +53,9 @@ describe("publishing an edition in the archive", () => {
     expect(screen.queryByRole("button", { name: /^Publish: / })).not.toBeInTheDocument();
   });
 
-  it("is not offered on the current edition, which is on the landing page", () => {
+  it("can be set on the current edition in advance, which shows no Unpublished badge", () => {
     mount({ ...past, is_current: true });
-    expect(screen.queryByRole("button", { name: /Publish/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Publish: / })).toBeVisible();
     expect(screen.queryByText("Unpublished")).not.toBeInTheDocument();
   });
 

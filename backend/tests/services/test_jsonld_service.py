@@ -204,3 +204,14 @@ def test_month_names_match_what_the_browser_prints():
     assert MONTH_NAME["nl"]["march"] == "maart" and MONTH_NAME["fr"]["march"] == "mars"
     assert MONTH_NAME["en"]["march"] == "March" and MONTH_NAME["fr"]["august"] == "août"
     assert all(len(names) == 12 for names in MONTH_NAME.values())
+
+
+def test_server_dates_read_like_the_browser_prints_them():
+    from datetime import date
+
+    from app.services.frontend_i18n_snippets import format_date, format_date_range
+
+    assert format_date(date(2025, 3, 8), "nl") == "8 maart 2025"
+    assert format_date_range(date(2025, 3, 7), date(2025, 3, 9), "en") == "7 – 9 March 2025"
+    assert format_date_range(date(2025, 3, 7), date(2025, 3, 7), "fr") == "7 mars 2025"
+    assert format_date_range(date(2025, 2, 28), date(2025, 3, 2), "fr") == "28 février 2025 – 2 mars 2025"

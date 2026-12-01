@@ -20,6 +20,8 @@ from app.services.frontend_i18n_snippets import (
     FESTIVAL_NAME,
     PAST_EDITIONS_LEAD,
     PAST_EDITIONS_TITLE,
+    format_date,
+    format_date_range,
     past_edition_name,
 )
 from app.services.public_page_registry import PageContext, PageInstance, PublicPage, RenderedPage, page_path
@@ -48,8 +50,7 @@ async def _render_editions(ctx: PageContext) -> RenderedPage:
                 {
                     "name": _name(edition, ctx.locale),
                     "href": page_path(EDITION, ctx.locale, {"id": edition.id}),
-                    "start_date": edition.start_date.isoformat(),
-                    "end_date": edition.end_date.isoformat(),
+                    "dates": format_date_range(edition.start_date, edition.end_date, ctx.locale),
                     "venue": _venue_line(edition.venue),
                 }
                 for edition in editions
@@ -63,7 +64,7 @@ async def _list_editions(db: AsyncSession) -> list[PageInstance]:
     editions = await past_editions_service.load_public_editions(db)
     if not editions:
         return []
-    return [PageInstance(lastmod=max(edition.updated_at for edition in editions).date())]
+    return [PageInstance(lastmod=max(past_editions_service.last_modified(edition) for edition in editions))]
 
 
 async def _render_edition(ctx: PageContext) -> RenderedPage:
@@ -73,11 +74,7 @@ async def _render_edition(ctx: PageContext) -> RenderedPage:
         raise NotFoundError("Edition not found.")
     name = _name(payload, ctx.locale)
     venue = _venue_line(payload.venue)
-    dates = (
-        payload.start_date.isoformat()
-        if payload.start_date == payload.end_date
-        else f"{payload.start_date.isoformat()} – {payload.end_date.isoformat()}"
-    )
+    dates = format_date_range(payload.start_date, payload.end_date, ctx.locale)
     image = jsonld_service.edition_share_image(payload.model_dump(), base_url=settings.public_url)
     return RenderedPage(
         title=f"{name} — {FESTIVAL_NAME}",
@@ -88,7 +85,7 @@ async def _render_edition(ctx: PageContext) -> RenderedPage:
             venue=venue,
             events=[
                 {
-                    "date": event.date.isoformat(),
+                    "date": format_date(event.date, ctx.locale),
                     "start_time": event.start_time,
                     "title": event.title,
                     "description": event.description,
@@ -106,7 +103,7 @@ async def _render_edition(ctx: PageContext) -> RenderedPage:
 
 async def _list_edition_instances(db: AsyncSession) -> list[PageInstance]:
     return [
-        PageInstance(params={"id": edition.id}, lastmod=edition.updated_at.date())
+        PageInstance(params={"id": edition.id}, lastmod=past_editions_service.last_modified(edition))
         for edition in await past_editions_service.load_public_editions(db)
     ]
 

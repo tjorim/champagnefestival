@@ -272,16 +272,15 @@ export default function EditionCard({
               label={m.admin_edit_item({ name: displayName })}
               onClick={() => setEditionModalOpen(true)}
             />
-            {/* Publication applies to a previous edition; the current one is on the landing page. */}
-            {!edition.is_current && (
-              <PublishUnpublishButton
-                published={edition.published}
-                name={displayName}
-                disabled={publishMutation.isPending}
-                onPublish={() => handleSetPublished(true)}
-                onUnpublish={() => handleSetPublished(false)}
-              />
-            )}
+            {/* Offered on every edition, so one published in advance (it goes public once it has
+                ended and is no longer current) can always be seen and undone. */}
+            <PublishUnpublishButton
+              published={edition.published}
+              name={displayName}
+              disabled={publishMutation.isPending}
+              onPublish={() => handleSetPublished(true)}
+              onUnpublish={() => handleSetPublished(false)}
+            />
           </RowActions>
         </CardHeader>
 

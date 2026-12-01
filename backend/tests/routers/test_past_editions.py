@@ -303,7 +303,7 @@ async def test_the_list_and_detail_pages_are_rendered_per_locale_with_translated
     nl = await client.get("/edities")
     assert nl.status_code == 200
     assert "<title>Eerdere edities — Champagnefestival</title>" in nl.text
-    assert 'href="/edities/ed-public"' in nl.text
+    assert 'href="/edities/ed-public"' in nl.text and "15 – 16 maart 2024" in nl.text
     assert "Champagnefestival maart 2024" in nl.text
     assert f'<link rel="canonical" href="{BASE}/edities"' in nl.text
     for hreflang, href in (
@@ -323,7 +323,7 @@ async def test_the_list_and_detail_pages_are_rendered_per_locale_with_translated
     detail = await client.get("/en/editions/ed-public")
     assert detail.status_code == 200
     assert "<title>Champagnefestival March 2024 — Champagnefestival</title>" in detail.text
-    assert "Tasting 1" in detail.text and "Ayala" in detail.text and "2024-03-15 – 2024-03-16" in detail.text
+    assert "Tasting 1" in detail.text and "Ayala" in detail.text and "15 – 16 March 2024" in detail.text
     assert "Zeedijk" not in detail.text and "Test Venue, Bredene" in detail.text
     assert f'<link rel="canonical" href="{BASE}/en/editions/ed-public"' in detail.text
     assert f'hreflang="fr" href="{BASE}/fr/editions-precedentes/ed-public"' in detail.text

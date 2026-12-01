@@ -47,6 +47,11 @@ def is_public(edition: Edition, *, today: date | None = None) -> bool:
     return events[-1].date < (today or datetime.now(UTC).date())
 
 
+def last_modified(edition: Edition) -> date:
+    """When the edition or one of its events last changed (what the sitemap's `lastmod` says)."""
+    return max(edition.updated_at, *(event.updated_at for event in edition.events)).date()
+
+
 def end_date(edition: Edition) -> date:
     return programme(edition)[-1].date
 

@@ -507,7 +507,7 @@ the interface never invents a variant ("Deactivate", a switch, a checkbox):
 | --- | --- | --- | --- |
 | archived | `archived_at` | Kept for history, no longer offered for new use. Existing records that use it keep working and keep showing it. Reversible. | Archive / Restore. Archiving a venue asks (it hides it from new editions); the others do not. |
 | published | `published` (boolean) | Visitor-facing content that visitors can see. Reversible, and nothing is lost by unpublishing. | Publish / Unpublish (`PublishUnpublishButton`, a globe icon). A badge "Unpublished" shows the state in the row. |
-| published (edition) | `published` on editions (#1803) | Opts a previous edition into the public archive; visible only when it has also ended and is not current. | Publish / Unpublish on the edition's row, shown for previous editions only. |
+| published (edition) | `published` on editions (#1803) | Opts a previous edition into the public archive; visible only when it has also ended and is not current. | Publish / Unpublish on the edition's row; the "Unpublished" badge shows on previous editions. |
 | current | `is_current` on editions only, unique per edition type | The edition the site, the selector and the dashboard default to. Making one current supersedes the previous one of its type. | The "Current edition" checkbox in the edition editor; the card shows a "Current" / "Not current" badge. Ticking it replaces the current edition of the same type. |
 | revoked | `revoked_at` | A credential that was switched off for good. One-way; there is no restore, create a new one. | Revoke (destructive, asks). |
 
@@ -573,8 +573,9 @@ Rules that apply to every entity:
   `GET /api/editions/past/{id}`, the server-rendered pages and the sitemap all use it.
   "Ended" means the last programme date (active events that are not volunteers-only) is
   before today. The edition list shows the usual Publish / Unpublish button and the
-  "Unpublished" badge on a previous edition; the current edition has neither, as it is on the
-  landing page. Making a published edition current takes it out of the archive again.
+  "Unpublished" badge on a previous edition; the current edition has the button too (so one
+  published in advance can be seen and undone) but no badge, as it is on the landing page.
+  Making a published edition current takes it out of the archive again.
 - **Events keep `active`.** Event is "published" in the table above, but its column
   and API field stay `active` for now: the public events payload is also read by the
   installed Android app, the dashboard has no control for it today, and renaming it

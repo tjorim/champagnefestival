@@ -167,16 +167,12 @@ def render_privacy_content(*, title: str, html_body: str) -> str:
     return f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}"><h1>{_text(title)}</h1>{html_body}</div>'
 
 
-def _date_range(start: str, end: str) -> str:
-    return start if start == end else f"{start} – {end}"
-
-
 def render_past_editions_list_content(*, title: str, lead: str, editions: Sequence[Mapping]) -> str:
     """Fragment for the archive list's `<!--ssr:content-->` slot: each edition as a link with its dates
-    and venue. Every item holds `name`, `href`, `start_date`, `end_date` and `venue` (already text)."""
+    and venue. Every item holds `name`, `href`, `dates` and `venue` (already formatted text)."""
     items_html = "".join(
         f'<li><a href="{_attr(item["href"])}">{_text(item["name"])}</a> — '
-        f"{_text(_date_range(item['start_date'], item['end_date']))}, {_text(item['venue'])}</li>"
+        f"{_text(item['dates'])}, {_text(item['venue'])}</li>"
         for item in editions
     )
     return (
