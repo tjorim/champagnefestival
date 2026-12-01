@@ -20,7 +20,7 @@ async def _edition_with_table(client, edition_id: str, date: str, venue_id: str,
             "year": 2026,
             "month": "march",
             "venue_id": venue_id,
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )

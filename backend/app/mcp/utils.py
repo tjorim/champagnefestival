@@ -88,16 +88,16 @@ def as_value_error(exc: HTTPException | ServiceError) -> MCPToolError:
     return MCPToolError(detail)
 
 
-async def get_active_edition_obj(db: Any, edition_type: str | None = "festival") -> Edition | None:
-    """Return the current or next upcoming active edition, or None.
+async def get_current_edition_obj(db: Any, edition_type: str | None = "festival") -> Edition | None:
+    """Return the current edition that is on now or next upcoming, or None.
 
     Defaults to festival editions only, so a nearer Bourse or capsule-exchange
-    edition can never stand in for the active festival in tools that omit an
+    edition can never stand in for the current festival in tools that omit an
     explicit edition. Pass ``edition_type=None`` to search across all types.
     """
     from sqlalchemy.orm import selectinload
 
-    stmt = select(Edition).options(selectinload(Edition.events)).where(Edition.active.is_(True))
+    stmt = select(Edition).options(selectinload(Edition.events)).where(Edition.is_current.is_(True))
     if edition_type is not None:
         stmt = stmt.where(Edition.edition_type == edition_type)
     result = await db.execute(stmt)
@@ -122,7 +122,7 @@ def edition_dict(edition: Edition) -> dict:
         "year": edition.year,
         "month": edition.month,
         "edition_type": edition.edition_type,
-        "active": edition.active,
+        "is_current": edition.is_current,
         "event_count": len(events),
         "dates": sorted({str(ev.date) for ev in events}),
         "venue_id": edition.venue_id,
@@ -140,7 +140,7 @@ def edition_discovery_dict(edition: Edition, dates: list[date] | None = None) ->
             "start": str(dates[0]) if dates else None,
             "end": str(dates[-1]) if dates else None,
         },
-        "is_active": edition.active,
+        "is_current": edition.is_current,
     }
 
 

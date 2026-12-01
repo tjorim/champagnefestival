@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.mcp.utils import get_active_edition_obj
+from app.mcp.utils import get_current_edition_obj
 from app.models import Edition, Registration
 
 
@@ -22,9 +22,9 @@ async def get_check_in_summary(session_factory: Any, edition_id: str | None = No
             if edition is None:
                 return {"message": f"Edition '{edition_id}' not found."}
         else:
-            edition = await get_active_edition_obj(db)
+            edition = await get_current_edition_obj(db)
             if edition is None:
-                return {"message": "No active edition found."}
+                return {"message": "No current edition found."}
 
         event_ids = [ev.id for ev in edition.events]
         if not event_ids:

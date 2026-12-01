@@ -28,18 +28,18 @@ async def list_active_faq_items(
     locale: FaqLocale = Query(default="nl"),
     db: AsyncSession = Depends(get_db),
 ) -> list[FaqItemPublicOut]:
-    """Public: active FAQ items in display order, in `locale`.
+    """Public: published FAQ items in display order, in `locale`.
 
     An item that is not fully translated (question and answer) into `locale`
     is shown in Dutch instead of being omitted.
     """
-    result = await db.execute(select(FaqItem).where(FaqItem.active.is_(True)).order_by(FaqItem.sort_order))
+    result = await db.execute(select(FaqItem).where(FaqItem.published.is_(True)).order_by(FaqItem.sort_order))
     return [faq_item_to_public_out(f, locale) for f in result.scalars().all()]
 
 
 @router.get("", response_model=list[FaqItemOut], dependencies=[Depends(require_admin)])
 async def list_faq_items(db: AsyncSession = Depends(get_db)) -> list[FaqItemOut]:
-    """Admin: every FAQ item and every locale, active or not, in display order."""
+    """Admin: every FAQ item and every locale, published or not, in display order."""
     return await faq_service.list_faq_items(db)
 
 

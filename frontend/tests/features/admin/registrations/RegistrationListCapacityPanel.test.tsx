@@ -72,7 +72,7 @@ function buildRegistration(overrides: Partial<Registration> = {}): Registration 
         year: 2026,
         month: "november",
         edition_type: "bourse",
-        active: true,
+        is_current: true,
       },
     }),
     guest_count: 2,

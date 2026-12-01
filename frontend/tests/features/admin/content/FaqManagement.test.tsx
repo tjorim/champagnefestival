@@ -18,7 +18,7 @@ const item = {
   answer_fr: null,
   answer_en: "On 2 October.",
   sort_order: 0,
-  active: true,
+  published: true,
 };
 
 function mount() {
@@ -43,6 +43,28 @@ describe("FaqManagement", () => {
     expect(screen.getByText("Op 2 oktober.")).toBeInTheDocument();
     expect(screen.getByText("NL")).toHaveAttribute("data-variant", "success");
     expect(screen.getByText("FR")).toHaveAttribute("data-variant", "outline");
+  });
+
+  it("unpublishes a published item with one Unpublish control and marks it Unpublished", async () => {
+    const bodies: unknown[] = [];
+    let current = item;
+    server.use(
+      http.get("/api/faq", () => jsonResponse<import("@/api-types").FaqItemOut[]>([current])),
+      http.put("/api/faq/:id", async ({ request }) => {
+        bodies.push(await request.json());
+        current = { ...item, published: false };
+        return jsonResponse<import("@/api-types").FaqItemOut>(current);
+      }),
+    );
+    mount();
+    await screen.findByText("Wanneer?");
+    expect(screen.queryByText("Unpublished")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Unpublish: Wanneer?" }));
+
+    await waitFor(() => expect(bodies).toEqual([{ published: false }]));
+    expect(await screen.findByRole("button", { name: "Publish: Wanneer?" })).toBeInTheDocument();
+    expect(await screen.findByText("Unpublished")).toBeInTheDocument();
   });
 
   it("requires the Dutch question and answer", async () => {

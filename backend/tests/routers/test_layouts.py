@@ -58,7 +58,7 @@ async def test_list_layouts_filters_by_edition_id_and_room_id(client):
     room_b = r.json()["id"]
     r = await client.post(
         "/api/editions",
-        json={"id": "edition-834", "year": 2099, "month": "march", "venue_id": venue_id, "active": False},
+        json={"id": "edition-834", "year": 2099, "month": "march", "venue_id": venue_id, "is_current": False},
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 201

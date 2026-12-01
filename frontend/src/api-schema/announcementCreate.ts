@@ -12,7 +12,7 @@ export type AnnouncementCreate = {
   text_fr?: string | null;
   text_en?: string | null;
   level?: AnnouncementCreateLevel;
-  active?: boolean;
+  published?: boolean;
   starts_at?: string | null;
   ends_at?: string | null;
   link_url?: string | null;

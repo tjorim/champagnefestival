@@ -11,7 +11,7 @@
     <string name="error_network_unavailable">Kan de server niet bereiken. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="error_certificate_untrusted">Het certificaat van de server kon niet worden geverifieerd. Werk de app bij.</string>
     <string name="error_unauthorized">De check-in code is niet meer geldig.</string>
-    <string name="error_no_active_edition">Er is momenteel geen actieve of aankomende festivaleditie.</string>
+    <string name="error_no_active_edition">Er is momenteel geen huidige of aankomende festivaleditie.</string>
     <string name="error_server">De server heeft het verzoek geweigerd. Probeer het opnieuw.</string>
     <string name="error_unknown">Er is een fout opgetreden. Probeer het opnieuw.</string>
 
@@ -75,12 +75,12 @@
     <string name="lock_prompt_title">Champagnefestival ontgrendelen</string>
     <string name="lock_prompt_subtitle">Verifieer jezelf om verder te gaan</string>
 
-    <string name="edition_title">Actieve editie</string>
+    <string name="edition_title">Huidige editie</string>
     <string name="nav_scan_label">Scannen</string>
     <string name="nav_lookup_label">Zoeken</string>
     <string name="nav_settings_label">Instellingen</string>
-    <string name="edition_active_label">Momenteel actief</string>
-    <string name="edition_inactive_label">Inactief</string>
+    <string name="edition_active_label">Huidige editie</string>
+    <string name="edition_inactive_label">Niet de huidige editie</string>
     <string name="edition_no_events">Er zijn nog geen evenementen beschikbaar voor de actieve editie.</string>
     <string name="edition_checkin_progress_format">%1$d / %2$d ingecheckt</string>
 

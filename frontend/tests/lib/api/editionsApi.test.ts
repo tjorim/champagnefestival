@@ -29,7 +29,7 @@ describe("saveEdition", () => {
     year: 2026,
     month: "march" as const,
     venueId: "venue-1",
-    active: true,
+    isCurrent: true,
   };
 
   it("sends the lineup entries for a festival edition", async () => {
@@ -179,7 +179,7 @@ describe("error handling", () => {
           month: "march",
           edition_type: "festival",
           venueId: "venue-1",
-          active: true,
+          isCurrent: true,
           lineup: [],
         },
 
@@ -201,7 +201,7 @@ describe("error handling", () => {
           month: "march",
           edition_type: "festival",
           venueId: "venue-1",
-          active: true,
+          isCurrent: true,
           lineup: [],
         },
 

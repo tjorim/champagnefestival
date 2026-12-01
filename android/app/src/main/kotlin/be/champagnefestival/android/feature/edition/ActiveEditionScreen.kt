@@ -104,7 +104,7 @@ private fun EditionContent(edition: EditionOut, checkInStats: Map<String, EventC
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
-                        if (edition.active) {
+                        if (edition.is_current) {
                             stringResource(R.string.edition_active_label)
                         } else {
                             stringResource(R.string.edition_inactive_label)

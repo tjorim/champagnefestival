@@ -16,7 +16,7 @@ from app.services.errors import ServiceError
 
 
 async def list_announcements(session_factory: Any) -> dict:
-    """Every announcement, active or not, in display order (admin shape)."""
+    """Every announcement, published or not, in display order (admin shape)."""
     async with session_factory() as db:
         return {"announcements": [item.model_dump() for item in await service.list_all(db)]}
 
@@ -29,7 +29,7 @@ async def create_announcement(
     text_fr: str | None = None,
     text_en: str | None = None,
     level: AnnouncementLevel = "info",
-    active: bool = False,
+    published: bool = False,
     starts_at: datetime | None = None,
     ends_at: datetime | None = None,
     link_url: str | None = None,
@@ -43,7 +43,7 @@ async def create_announcement(
         text_fr=text_fr,
         text_en=text_en,
         level=level,
-        active=active,
+        published=published,
         starts_at=starts_at,
         ends_at=ends_at,
         link_url=link_url,
@@ -67,7 +67,7 @@ async def update_announcement(
     text_fr: str | None = None,
     text_en: str | None = None,
     level: AnnouncementLevel | None = None,
-    active: bool | None = None,
+    published: bool | None = None,
     starts_at: datetime | None = None,
     clear_starts_at: bool = False,
     ends_at: datetime | None = None,
@@ -92,7 +92,7 @@ async def update_announcement(
             "text_fr": text_fr,
             "text_en": text_en,
             "level": level,
-            "active": active,
+            "published": published,
             "starts_at": starts_at,
             "ends_at": ends_at,
             "link_url": link_url,

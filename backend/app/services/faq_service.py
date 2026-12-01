@@ -43,7 +43,7 @@ _MAX_APPEND_ATTEMPTS = 5
 
 
 async def list_faq_items(db: AsyncSession) -> list[FaqItemOut]:
-    """Every FAQ item and every locale, active or not, in display order (admin shape)."""
+    """Every FAQ item and every locale, published or not, in display order (admin shape)."""
     result = await db.execute(select(FaqItem).order_by(FaqItem.sort_order))
     return [FaqItemOut.model_validate(f) for f in result.scalars().all()]
 
@@ -57,7 +57,7 @@ async def create_faq_item(
             id=make_id("faq"),
             **body.model_dump(include=set(TEXT_FIELDS)),
             sort_order=0 if current_max is None else current_max + 1,
-            active=body.active,
+            published=body.published,
         )
         db.add(f)
         await write_audit_entry(
@@ -96,8 +96,8 @@ async def update_faq_item(
         raise ValidationFailedError(str(exc)) from exc
     for field in TEXT_FIELDS:
         setattr(f, field, getattr(validated, field))
-    if body.active is not None:
-        f.active = body.active
+    if body.published is not None:
+        f.published = body.published
     await write_audit_entry(
         db,
         actor=actor,

@@ -88,7 +88,7 @@ async def test_home_page_renders_faq_and_schedule_and_json_ld(client):
         json={
             "question_nl": "Wat is dit?",
             "answer_nl": "Een champagnefestival.",
-            "active": True,
+            "published": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -147,7 +147,7 @@ async def test_home_page_escapes_admin_authored_faq_content(client):
         json={
             "question_nl": "<script>alert('xss')</script>",
             "answer_nl": "Safe? <img src=x onerror=alert(1)>",
-            "active": True,
+            "published": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -170,7 +170,7 @@ async def test_home_page_respects_locale_path(client):
             "answer_en": "EN answer",
             "question_fr": "FR question",
             "answer_fr": "FR réponse",
-            "active": True,
+            "published": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -263,7 +263,7 @@ async def test_faq_mutation_invalidates_the_cache_within_the_ttl(client):
 
     created = await client.post(
         "/api/faq",
-        json={"question_nl": "Nieuwe FAQ vraag", "answer_nl": "Nieuw antwoord.", "active": True},
+        json={"question_nl": "Nieuwe FAQ vraag", "answer_nl": "Nieuw antwoord.", "published": True},
         headers=ADMIN_HEADERS,
     )
     assert created.status_code == 201

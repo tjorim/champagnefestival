@@ -54,7 +54,7 @@ ADMIN_REGISTRATION_SCOPE = "registrations.admin_create"
 
 
 def _ensure_public_registration_allowed(event: Event) -> None:
-    if not event.active or not event.edition.active:
+    if not event.active or not event.edition.is_current:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Registrations are not available for this event.",

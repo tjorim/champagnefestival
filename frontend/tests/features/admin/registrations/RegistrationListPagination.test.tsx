@@ -69,7 +69,7 @@ function buildRawRegistration(index: number): RegistrationListOut {
           year: 2026,
           month: "march",
           edition_type: "festival",
-          active: true,
+          is_current: true,
         },
       }),
       status: "confirmed",

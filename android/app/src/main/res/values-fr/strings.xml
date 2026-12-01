@@ -11,7 +11,7 @@
     <string name="error_network_unavailable">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
     <string name="error_certificate_untrusted">Le certificat du serveur n\'a pas pu être vérifié. Veuillez mettre à jour l\'application.</string>
     <string name="error_unauthorized">Le code d\'enregistrement n\'est plus valide.</string>
-    <string name="error_no_active_edition">Aucune édition du festival n\'est active ou à venir pour le moment.</string>
+    <string name="error_no_active_edition">Aucune édition du festival n\'est en cours ou à venir pour le moment.</string>
     <string name="error_server">Le serveur a rejeté la demande. Veuillez réessayer.</string>
     <string name="error_unknown">Une erreur s\'est produite. Veuillez réessayer.</string>
 
@@ -75,12 +75,12 @@
     <string name="lock_prompt_title">Déverrouiller Champagnefestival</string>
     <string name="lock_prompt_subtitle">Vérifiez votre identité pour continuer</string>
 
-    <string name="edition_title">Édition active</string>
+    <string name="edition_title">Édition actuelle</string>
     <string name="nav_scan_label">Scanner</string>
     <string name="nav_lookup_label">Recherche</string>
     <string name="nav_settings_label">Paramètres</string>
-    <string name="edition_active_label">Actuellement active</string>
-    <string name="edition_inactive_label">Inactive</string>
+    <string name="edition_active_label">Édition actuelle</string>
+    <string name="edition_inactive_label">Pas l’édition actuelle</string>
     <string name="edition_no_events">Aucun événement disponible pour l\'édition active pour le moment.</string>
     <string name="edition_checkin_progress_format">%1$d / %2$d enregistrés</string>
 

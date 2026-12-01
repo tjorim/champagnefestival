@@ -99,7 +99,7 @@ export const seedEvents: EventOut[] = [
       year: 2027,
       month: "march",
       edition_type: "festival",
-      active: true,
+      is_current: true,
     },
     products: [],
     created_at: "2024-01-01T00:00:00Z",
@@ -129,7 +129,7 @@ export const seedEvents: EventOut[] = [
       year: 2027,
       month: "march",
       edition_type: "festival",
-      active: true,
+      is_current: true,
     },
     products: [
       {
@@ -218,7 +218,7 @@ export const seedEvents: EventOut[] = [
       year: 2027,
       month: "march",
       edition_type: "festival",
-      active: true,
+      is_current: true,
     },
     products: [
       {
@@ -268,7 +268,7 @@ export const seedEvents: EventOut[] = [
       year: 2027,
       month: "march",
       edition_type: "festival",
-      active: true,
+      is_current: true,
     },
     products: [],
     created_at: "2024-01-01T00:00:00Z",
@@ -298,7 +298,7 @@ export const seedEvents: EventOut[] = [
       year: 2027,
       month: "march",
       edition_type: "festival",
-      active: true,
+      is_current: true,
     },
     products: [],
     created_at: "2024-01-01T00:00:00Z",
@@ -369,7 +369,7 @@ export const seedEditions: EditionOut[] = [
       },
     ],
     vendors: [],
-    active: true,
+    is_current: true,
     created_at: "2024-01-01T00:00:00Z",
     updated_at: "2024-01-01T00:00:00Z",
   },
@@ -389,11 +389,11 @@ export const seedEditions: EditionOut[] = [
     producers: [],
     sponsors: [],
     vendors: [],
-    active: false,
+    is_current: false,
     created_at: "2023-06-01T00:00:00Z",
     updated_at: "2024-01-01T00:00:00Z",
   },
 ];
 
 /** The currently active edition (returned by /api/editions/active). */
-export const activeEdition = seedEditions.find((e) => e.active) ?? seedEditions[0];
+export const activeEdition = seedEditions.find((e) => e.is_current) ?? seedEditions[0];

@@ -51,7 +51,7 @@ class EventDayTools(McpBackendBase):
         return await mcp_seating.get_guest_registration(self.session_factory, role, registration_id)
 
     async def get_table_seating(self, table_id: str | None = None) -> dict:
-        """Return seating information for a table, or all tables for the active edition.
+        """Return seating information for a table, or all tables for the current edition.
 
         Answers "who is seated at table N" and "who sits where": shows which guests are
         assigned to each table and their check-in status.
@@ -60,7 +60,7 @@ class EventDayTools(McpBackendBase):
         Parameters
         ----------
         table_id:
-            Specific table ID. When omitted, all tables for the active festival edition
+            Specific table ID. When omitted, all tables for the current festival edition
             are returned.
         """
         self._require_volunteer()
@@ -122,7 +122,7 @@ class EventDayTools(McpBackendBase):
         Parameters
         ----------
         edition_id:
-            The edition ID. When omitted, the active festival edition is used.
+            The edition ID. When omitted, the current festival edition is used.
         """
         self._require_volunteer()
         return await mcp_delivery.get_champagne_delivery_summary(self.session_factory, edition_id)
@@ -135,7 +135,7 @@ class EventDayTools(McpBackendBase):
         Parameters
         ----------
         edition_id:
-            The edition ID. When omitted, the active festival edition is used.
+            The edition ID. When omitted, the current festival edition is used.
         """
         self._require_volunteer()
         return await mcp_delivery.get_undelivered_champagne_by_table(self.session_factory, edition_id)
@@ -150,7 +150,7 @@ class EventDayTools(McpBackendBase):
         Parameters
         ----------
         edition_id:
-            The edition ID. When omitted, the active festival edition is used.
+            The edition ID. When omitted, the current festival edition is used.
         """
         self._require_volunteer()
         return await mcp_check_in.get_check_in_summary(self.session_factory, edition_id)

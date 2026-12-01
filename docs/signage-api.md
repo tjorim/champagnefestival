@@ -3,8 +3,8 @@
 ## Scope and clock contract
 
 Channels explicitly reference one edition. Changing the active festival edition does
-not silently change a screen. A channel may remain active while its edition is
-inactive (for preparation and replay); disabling the channel returns 404 publicly.
+not silently change a screen. A channel may remain published while its edition is
+not current (for preparation and replay); unpublishing the channel returns 404 publicly.
 
 The channel epoch is assigned in UTC on creation and remains fixed through edits.
 This resolves #1261's epoch choice in favour of its fixed-epoch alternative.
@@ -36,10 +36,10 @@ snapshot contract. Do not claim cycle-boundary switching is implemented here.
   enumerate allowed fields; integration tests recursively check privacy.
 - `ETag` is the quoted public revision. Weak and strong `If-None-Match` validators
   (or `*`) return an empty 304 with cache headers. Cache is public for at most
-  five seconds, capped at the next active slide's schedule edge (rounded down).
-  Unknown/inactive channels return 404 with `code=signage_not_found`.
+  five seconds, capped at the next published slide's schedule edge (rounded down).
+  Unknown/unpublished channels return 404 with `code=signage_not_found`.
 
-Slides sort by `sort_order`, then stable id. Only active slides with
+Slides sort by `sort_order`, then stable id. Only published slides with
 `starts_at <= now < ends_at` are included (missing bounds are unbounded).
 An `organizations` slide expands to one slide per active organisation: producers
 alphabetically, vendors alphabetically, sponsors by main/partner/supporter/untiered
@@ -61,10 +61,10 @@ For each of `channels`, `templates`, `slides` under `/api/signage`:
 - `POST /{resource}` creates (201); `PUT /{resource}/{id}` fully replaces editable
   fields (200); `DELETE /{resource}/{id}` deletes (204).
 
-Channels accept `{slug, name, edition_id, active}` (default inactive). Templates
+Channels accept `{slug, name, edition_id, published}` (default unpublished). Templates
 accept `{name, background, layers}`. Slides accept `{channel_id, template_id,
-sort_order, kind, duration, active, starts_at, ends_at, content}`. Default duration
-is 10 seconds, range 1–3600; slides default inactive. `kind` is `organizations`,
+sort_order, kind, duration, published, starts_at, ends_at, content}`. Default duration
+is 10 seconds, range 1–3600; slides default unpublished. `kind` is `organizations`,
 `notice` or `image`. Notices require text (the title is optional); images require an
 uploaded image. UTC offsets are mandatory on schedule timestamps. Unknown fields,
 invalid schedules, layer documents and text lengths return 422.
@@ -125,7 +125,7 @@ are private/no-store. No worker credential, worker ID or artifact URL is exposed
   readable credential file are configured; it is not a worker health promise.
 - `POST /api/signage/video-exports`, with `Idempotency-Key` (16–128 ASCII
   letters/digits/underscore/hyphen) and `{channel_id, locale}` (locale defaults
-  to `nl`), records the active channel's current published playlist, revision,
+  to `nl`), records the published channel's current published playlist, revision,
   epoch and expanded organisation/schedule projection. It returns
   job metadata and `playlist` for capture. Empty/over-limit cycles fail before
   capture; drafts and later channel edits never enter this snapshot.

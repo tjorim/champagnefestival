@@ -49,7 +49,7 @@ class EditionsTools(McpBackendBase):
         edition_type: EditionType = "festival",
         lineup: list[EditionLineupEntryIn] | None = None,
         co_organizer_organization_id: int | None = None,
-        active: bool = True,
+        is_current: bool = True,
     ) -> dict:
         """Create a festival/bourse/capsule-exchange edition. Requires the ``admin`` role.
 
@@ -71,7 +71,7 @@ class EditionsTools(McpBackendBase):
             edition_type=edition_type,
             lineup=lineup,
             co_organizer_organization_id=co_organizer_organization_id,
-            active=active,
+            is_current=is_current,
         )
 
     async def get_edition(self, edition_id: str) -> dict:
@@ -89,7 +89,7 @@ class EditionsTools(McpBackendBase):
         lineup: list[EditionLineupEntryIn] | None = None,
         co_organizer_organization_id: int | None = None,
         clear_co_organizer: bool = False,
-        active: bool | None = None,
+        is_current: bool | None = None,
     ) -> dict:
         """Partially update an edition; omitted fields are left unchanged.
 
@@ -111,7 +111,7 @@ class EditionsTools(McpBackendBase):
             lineup=lineup,
             co_organizer_organization_id=co_organizer_organization_id,
             clear_co_organizer=clear_co_organizer,
-            active=active,
+            is_current=is_current,
         )
 
     async def delete_edition(self, edition_id: str) -> dict:

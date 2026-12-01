@@ -167,7 +167,9 @@ async def playlist(
     channel = (
         SignageChannel(id="preview", epoch=now, **preview.channel.model_dump())
         if preview
-        else await db.scalar(select(SignageChannel).where(SignageChannel.slug == slug, SignageChannel.active.is_(True)))
+        else await db.scalar(
+            select(SignageChannel).where(SignageChannel.slug == slug, SignageChannel.published.is_(True))
+        )
     )
     if channel is None:
         fail(404, "signage_not_found", "Channel not found.")
@@ -210,7 +212,7 @@ async def playlist(
         await db.execute(
             select(SignageSlide, SignageTemplate)
             .join(SignageTemplate, SignageSlide.template_id == SignageTemplate.id)
-            .where(SignageSlide.channel_id == channel.id, SignageSlide.active.is_(True))
+            .where(SignageSlide.channel_id == channel.id, SignageSlide.published.is_(True))
             .order_by(SignageSlide.sort_order, SignageSlide.id)
         )
     ).all()
@@ -222,7 +224,7 @@ async def playlist(
                 fail(422, "signage_missing_placeholders", "Template is missing required visible placeholders.")
             validate_assets(draft.model_dump(mode="json"))
             slide = SignageSlide(id=f"preview-{index}", **draft.model_dump(mode="python"))
-            if slide.active:
+            if slide.published:
                 rows.append((slide, template))
         rows.sort(key=lambda row: (row[0].sort_order, row[0].id))
     slides = []

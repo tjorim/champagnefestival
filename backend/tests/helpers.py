@@ -128,7 +128,7 @@ async def _create_event(
             "month": "march",
             "venue_id": venue_id,
             "edition_type": edition_type,
-            "active": edition_active,
+            "is_current": edition_active,
         },
         headers=ADMIN_HEADERS,
     )
@@ -211,7 +211,7 @@ async def event_for_room(client, room_id: str, number: int = 1, edition_id: str 
     if edition.status_code == 404:
         response = await client.post(
             "/api/editions",
-            json={"id": edition_id, "venue_id": room["venue_id"], "year": 2099, "month": "march", "active": False},
+            json={"id": edition_id, "venue_id": room["venue_id"], "year": 2099, "month": "march", "is_current": False},
         )
         assert response.status_code == 201, response.text
     events = (await client.get("/api/events", params={"edition_id": edition_id})).json()
@@ -247,7 +247,7 @@ async def seed_layout_event(db, room_id: str = "room-1", number: int = 1) -> str
         return event_id
     edition_id = f"ed-{room.venue_id}"
     if await db.get(Edition, edition_id) is None:
-        db.add(Edition(id=edition_id, year=2099, month="march", venue_id=room.venue_id, active=False))
+        db.add(Edition(id=edition_id, year=2099, month="march", venue_id=room.venue_id, is_current=False))
         await db.flush()
     if await db.get(EventCategory, "other") is None:
         db.add(EventCategory(key="other", label_nl="Overig"))

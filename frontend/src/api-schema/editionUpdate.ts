@@ -17,5 +17,5 @@ export type EditionUpdate = {
   /** Replaces the whole lineup (organizations, roles, tiers and order) when given. */
   lineup?: EditionLineupEntryIn[] | null;
   co_organizer_organization_id?: number | null;
-  active?: boolean | null;
+  is_current?: boolean | null;
 };

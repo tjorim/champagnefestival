@@ -211,7 +211,7 @@ export default function EditionModal({
       month: record?.month.toLowerCase().trim() ?? "",
       edition_type: (record?.edition_type ?? "festival") as EditionType,
       venueId: record?.venue?.id ?? fallbackVenueId,
-      active: record?.active ?? true,
+      isCurrent: record?.is_current ?? true,
       coOrganizerId: record?.co_organizer?.id ? String(record.co_organizer.id) : "",
       // One entry per organisation with its own role and sponsor level, in lineup order:
       // the public site lists sponsors in this order (#1226, #1654).
@@ -239,7 +239,7 @@ export default function EditionModal({
           month,
           edition_type: value.edition_type,
           venueId: value.venueId,
-          active: value.active,
+          isCurrent: value.isCurrent,
           lineup: value.lineup.map((entry: DraftEntry) => ({
             organization_id: entry.id,
             role: entry.role,
@@ -284,7 +284,7 @@ export default function EditionModal({
       month: EditionCreate["month"];
       edition_type: EditionType;
       venueId: string;
-      active: boolean;
+      isCurrent: boolean;
       lineup: EditionLineupEntryIn[];
       coOrganizerOrganizationId: number | null;
     }) => saveEdition(payload, record?.id),
@@ -483,12 +483,12 @@ export default function EditionModal({
                   )}
                 </form.Field>
               </AdminField>
-              <form.Field name="active">
+              <form.Field name="isCurrent">
                 {(field) => (
                   <AdminCheck
                     type="checkbox"
-                    id="modal-edition-active"
-                    label={m.admin_content_edition_active()}
+                    id="modal-edition-current"
+                    label={m.admin_edition_current_label()}
                     checked={field.value}
                     onCheckedChange={(e) => field.handleChange(e)}
                     className="text-content self-end mb-1"

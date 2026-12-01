@@ -20,7 +20,7 @@ async def _linked_producer(client) -> int:
             "month": "march",
             "venue_id": venue_id,
             "lineup": [{"organization_id": producer_id, "role": "producer"}],
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )

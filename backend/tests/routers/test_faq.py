@@ -55,7 +55,7 @@ async def test_faq_crud(client):
     assert item["question_nl"] == "Wanneer?"
     assert item["question_en"] is None
     assert item["question_fr"] is None
-    assert item["active"] is True
+    assert item["published"] is True
     faq_id = item["id"]
 
     # Admin listing shows every locale field.
@@ -168,7 +168,7 @@ async def test_faq_translation_can_be_cleared_to_fall_back(client):
 async def test_active_faq_excludes_inactive_items(client):
     r = await client.post(
         "/api/faq",
-        json={**DUTCH_ONLY, "active": False},
+        json={**DUTCH_ONLY, "published": False},
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 201

@@ -31,7 +31,7 @@ const edition: Edition = editionOut({
   dates: [],
   venue: venueOut({ name: "MEC Staf Versluys" }),
   events: [],
-  active: true,
+  is_current: true,
   created_at: "2026-01-01T00:00:00.000Z",
   updated_at: "2026-01-01T00:00:00.000Z",
 });
@@ -436,8 +436,8 @@ describe("EditionPollModal questions", () => {
     const user = userEvent.setup();
     renderModal([], {
       editions: [
-        editionOut({ id: "2026-october", year: 2026, month: "october", active: true }),
-        editionOut({ id: "2025-october", year: 2025, month: "october", active: false }),
+        editionOut({ id: "2026-october", year: 2026, month: "october", is_current: true }),
+        editionOut({ id: "2025-october", year: 2025, month: "october", is_current: false }),
       ],
     });
 

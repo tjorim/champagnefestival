@@ -72,7 +72,7 @@ async def _registration(client, *, amount_due: str | None = None, person_id: str
             "month": "november",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )

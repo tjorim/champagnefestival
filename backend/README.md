@@ -559,7 +559,7 @@ single-language `title`/`description` input and no original-language field.
 
 Every event response carries all stored languages plus `title`/`description`
 resolved for the `locale` query parameter (`nl`, `fr`, `en`) of the public
-`GET /api/editions/active` and `/upcoming` (MCP `get_event_schedule` takes the
+`GET /api/editions/active` (the current edition; the name is a stable URL) and `/upcoming` (MCP `get_event_schedule` takes the
 same `locale`). A missing translation falls back to Dutch; with no
 `locale` the Dutch text is returned, so clients that predate translations keep
 working. The server-rendered home page (`/?lng=`) and its JSON-LD (`subEvent`
@@ -589,7 +589,7 @@ geometry (`id`, `name`, `width_m`, `length_m`, `color`) and its areas (`id`, `la
 `x`, `y`, `rotation`, `width_m`, `length_m`, `organization_id`). It includes areas without an
 organization (stage, entrance, ...) but never tables, registrations, guests, capacities,
 allocations or layout ids (`EditionPlanOut`; asserted in `tests/routers/test_edition_plan.py`), uses
-the same publication window as the stands and returns 404 for inactive editions. See the
+the same publication window as the stands and returns 404 for editions that are not current. See the
 "Public floor plan subset" section of `docs/floor-plan-coordinates.md`.
 
 ### Event categories
@@ -646,7 +646,7 @@ database check constraints enforce the same rule.
 | Policy | `title_*`; version `content_*` | publishing needs Dutch content only (`required_locales` is gone) |
 | Product | `name_*`, `description_*` | an order line keeps the name in every language |
 
-Public reads (`/api/faq/active`, `/api/policies/{key}/current`, the edition
+Public reads (`/api/faq/active`, published items only, `/api/policies/{key}/current`, the edition
 endpoints) take `locale` and return the text
 resolved for it plus every stored language. A policy response names the language
 actually served in `locale`. Emails (registration confirmations, composed messages)

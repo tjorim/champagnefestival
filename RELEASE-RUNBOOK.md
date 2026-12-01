@@ -32,6 +32,10 @@ For every release that includes Alembic migrations, complete this before merging
    docker compose -f /opt/apps/infra/compose.yaml exec -T postgres pg_dump -c -U postgres champagnefestival > backup-$(date +%Y%m%d%H%M%S).sql
    ```
 
+## Release notes that need a coordinated deploy
+
+- **Migration `023` (#1798):** the public edition payloads (`/api/editions/active`, `/upcoming`) carry `is_current` instead of `active`. Installed Android apps older than this release cannot decode the edition screen's response, so ship the new APK before or together with the deploy, and avoid deploying on an event day. Stop the previous release before migrating: old code selects the renamed `active` columns.
+
 ## Post-deploy verification checklist
 
 Publishing a draft does not deploy the VPS. From `/opt/apps`, run

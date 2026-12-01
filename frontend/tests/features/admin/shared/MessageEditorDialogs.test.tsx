@@ -32,7 +32,7 @@ const cases = [
       text_en: null,
       text_fr: null,
       level: "info",
-      active: false,
+      published: false,
       sort_order: 0,
       starts_at: null,
       ends_at: null,

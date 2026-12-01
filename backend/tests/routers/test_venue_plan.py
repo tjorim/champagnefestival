@@ -40,7 +40,7 @@ async def _setup_edition_with_layout(client) -> tuple[str, str, str]:
         "month": "march",
         "venue_id": venue_id,
         "edition_type": "festival",
-        "active": True,
+        "is_current": True,
     }
     r = await client.post("/api/editions", json=edition_payload, headers=ADMIN_HEADERS)
     assert r.status_code == 201

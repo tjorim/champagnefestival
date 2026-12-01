@@ -337,7 +337,7 @@ async def test_update_registration_rejects_table_from_another_event(db_session):
     # Inactive: `edition-1` from `_seed_event` is already the active festival edition,
     # and only one may be active per type (#832) — irrelevant here since this test is
     # about table/edition mismatch, not edition activation.
-    other_edition = Edition(id="edition-2", year=2099, month="april", venue_id="venue-1", active=False)
+    other_edition = Edition(id="edition-2", year=2099, month="april", venue_id="venue-1", is_current=False)
     db_session.add(other_edition)
     await db_session.flush()
     layout = Layout(id="lay-other", room_id="room-1", event_id=await seed_layout_event(db_session, "room-1", 1))

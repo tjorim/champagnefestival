@@ -18,7 +18,7 @@ export type FaqItemOut = {
   answer_fr: string | null;
   answer_en: string | null;
   sort_order: number;
-  active: boolean;
+  published: boolean;
   created_at: string;
   updated_at: string;
 };

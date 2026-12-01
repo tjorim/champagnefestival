@@ -101,7 +101,7 @@ for (const viewport of [
       }),
     );
     await expect(
-      page.getByRole("checkbox", { name: t.signage_channels_active, exact: true }),
+      page.getByRole("checkbox", { name: t.admin_content_published_badge, exact: true }),
     ).not.toBeChecked();
   });
 }

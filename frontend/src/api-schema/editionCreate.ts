@@ -26,5 +26,5 @@ export type EditionCreate = {
   /** The lineup entries in display order. */
   lineup?: EditionLineupEntryIn[];
   co_organizer_organization_id?: number | null;
-  active?: boolean;
+  is_current?: boolean;
 };

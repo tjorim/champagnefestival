@@ -97,7 +97,7 @@ describe("ScratchpadManagement", () => {
 
     expect(
       screen.getByText(
-        "No active edition yet — the scratchpad will be available once one is set up.",
+        "No current edition yet — the scratchpad will be available once one is set up.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Write anything here…")).not.toBeInTheDocument();

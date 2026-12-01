@@ -55,7 +55,7 @@ async def setup(client, db_session):
             "slug": "hall",
             "name": "Hall",
             "edition_id": edition.id,
-            "active": True,
+            "published": True,
         },
     )
     assert channel.status_code == 201, channel.text
@@ -77,7 +77,7 @@ async def slide(client, channel, template, **kwargs):
         "channel_id": channel["id"],
         "template_id": template["id"],
         "kind": "notice",
-        "active": True,
+        "published": True,
         "content": {"text": "Hello"},
         **kwargs,
     }
@@ -98,7 +98,7 @@ async def test_public_playlist_privacy_order_translation_and_cache(client, db_se
         content={"title": "Hi", "text": "Bonjour"},
     )
     now = datetime.now(UTC)
-    await slide(client, channel, template, active=False)
+    await slide(client, channel, template, published=False)
     await slide(client, channel, template, starts_at=(now + timedelta(hours=1)).isoformat())
     await slide(client, channel, template, ends_at=(now - timedelta(hours=1)).isoformat())
     first = await client.get("/api/signage/hall/playlist?locale=en")
@@ -130,7 +130,7 @@ async def test_public_playlist_privacy_order_translation_and_cache(client, db_se
         "contact_person_id",
         "edition_id",
         "channel_id",
-        "active",
+        "published",
         "sort_order",
         "created_at",
         "updated_at",
@@ -155,8 +155,8 @@ async def test_public_playlist_privacy_order_translation_and_cache(client, db_se
     assert (await client.get("/api/signage/hall/playlist?locale=en")).headers["etag"] != first.headers["etag"]
     assert (await client.get("/api/signage/time")).headers["cache-control"] == "no-store"
     assert (await client.get("/api/signage/missing/playlist")).status_code == 404
-    channel["active"] = False
-    body = {k: channel[k] for k in ("slug", "name", "edition_id", "active")}
+    channel["published"] = False
+    body = {k: channel[k] for k in ("slug", "name", "edition_id", "published")}
     assert (await client.put(f"/api/signage/channels/{channel['id']}", json=body)).status_code == 200
     assert (await client.get("/api/signage/hall/playlist")).status_code == 404
 
@@ -274,14 +274,14 @@ async def test_draft_preview_filters_schedules_and_never_publishes(client, db_se
     channel, template, _ = await setup(client, db_session)
     now = datetime.now(UTC)
     body = {
-        "channel": {key: channel[key] for key in ("name", "slug", "edition_id", "active")},
+        "channel": {key: channel[key] for key in ("name", "slug", "edition_id", "published")},
         "at": now.isoformat(),
         "slides": [
             {
                 "channel_id": channel["id"],
                 "template_id": template["id"],
                 "kind": "organizations",
-                "active": True,
+                "published": True,
                 "duration": 7,
                 "content": {"organization_type": kind},
                 "sort_order": index,
@@ -289,7 +289,7 @@ async def test_draft_preview_filters_schedules_and_never_publishes(client, db_se
             for index, kind in enumerate(("vendor", "sponsor", "producer"))
         ],
     }
-    body["channel"]["active"] = False
+    body["channel"]["published"] = False
     response = await client.post("/api/signage/preview", json=body)
     assert response.status_code == 200, response.text
     assert response.headers["cache-control"] == "no-store"
@@ -301,7 +301,7 @@ async def test_draft_preview_filters_schedules_and_never_publishes(client, db_se
         "Zulu",
     ]
     assert sum(row["duration"] for row in response.json()["slides"]) == 35
-    body["slides"][0]["active"] = False
+    body["slides"][0]["published"] = False
     body["slides"][1]["starts_at"] = (now + timedelta(hours=1)).isoformat()
     body["slides"][2]["ends_at"] = now.isoformat()
     assert (await client.post("/api/signage/preview", json=body)).json()["slides"] == []

@@ -111,7 +111,7 @@ async def get_signage_channel(session_factory: Any, channel_id: str) -> dict:
 
 
 async def create_signage_channel(
-    session_factory: Any, actor: str, *, slug: str, name: str, edition_id: str, active: bool = False
+    session_factory: Any, actor: str, *, slug: str, name: str, edition_id: str, published: bool = False
 ) -> dict:
     return await _create(
         session_factory,
@@ -122,7 +122,7 @@ async def create_signage_channel(
         slug=slug,
         name=name,
         edition_id=edition_id,
-        active=active,
+        published=published,
     )
 
 
@@ -134,9 +134,9 @@ async def update_signage_channel(
     slug: str | None = None,
     name: str | None = None,
     edition_id: str | None = None,
-    active: bool | None = None,
+    published: bool | None = None,
 ) -> dict:
-    provided = _given(slug=slug, name=name, edition_id=edition_id, active=active)
+    provided = _given(slug=slug, name=name, edition_id=edition_id, published=published)
     return await _update(session_factory, actor, "channels", ChannelWrite, ChannelOut, channel_id, provided)
 
 
@@ -209,7 +209,7 @@ async def create_signage_slide(
     template_id: str,
     kind: SlideKind,
     duration: int = 10,
-    active: bool = False,
+    published: bool = False,
     starts_at: datetime | None = None,
     ends_at: datetime | None = None,
     content: dict[str, Any] | None = None,
@@ -225,7 +225,7 @@ async def create_signage_slide(
             template_id=template_id,
             kind=kind,
             duration=duration,
-            active=active,
+            published=published,
             starts_at=starts_at,
             ends_at=ends_at,
             content=content,
@@ -242,7 +242,7 @@ async def update_signage_slide(
     template_id: str | None = None,
     kind: SlideKind | None = None,
     duration: int | None = None,
-    active: bool | None = None,
+    published: bool | None = None,
     starts_at: datetime | None = None,
     clear_starts_at: bool = False,
     ends_at: datetime | None = None,
@@ -255,7 +255,7 @@ async def update_signage_slide(
         template_id=template_id,
         kind=kind,
         duration=duration,
-        active=active,
+        published=published,
         starts_at=starts_at,
         ends_at=ends_at,
         content=content,
@@ -286,7 +286,7 @@ async def reorder_signage_slides(session_factory: Any, actor: str, channel_id: s
 
 
 async def get_signage_playlist(session_factory: Any, channel_slug: str, *, locale: FaqLocale = "nl") -> dict:
-    """The playlist a display of an active channel receives right now, in ``locale``."""
+    """The playlist a display of a published channel receives right now, in ``locale``."""
     async with session_factory() as db:
         try:
             return (await service.playlist(db, channel_slug, locale)).model_dump(mode="json")

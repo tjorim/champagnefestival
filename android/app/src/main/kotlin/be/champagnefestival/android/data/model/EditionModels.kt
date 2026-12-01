@@ -8,7 +8,7 @@ data class EditionSummary(
     val year: Int,
     val month: String,
     val edition_type: String,
-    val active: Boolean
+    val is_current: Boolean
 )
 
 @Serializable
@@ -32,7 +32,7 @@ data class EditionOut(
     val year: Int,
     val month: String,
     val edition_type: String,
-    val active: Boolean,
+    val is_current: Boolean,
     val events: List<EventSummary> = emptyList()
 )
 

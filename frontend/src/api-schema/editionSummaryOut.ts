@@ -13,5 +13,5 @@ export type EditionSummaryOut = {
   year: number;
   month: EditionSummaryOutMonth;
   edition_type: EditionSummaryOutEditionType;
-  active: boolean;
+  is_current: boolean;
 };

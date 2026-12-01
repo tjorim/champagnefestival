@@ -35,7 +35,7 @@ async def create_edition(
     edition_type: EditionType = "festival",
     lineup: list[EditionLineupEntryIn] | None = None,
     co_organizer_organization_id: int | None = None,
-    active: bool = True,
+    is_current: bool = True,
 ) -> dict:
     """Create an edition. ``lineup=None`` is treated as an empty lineup (``[]``), matching the REST
     ``EditionCreate`` schema's default."""
@@ -48,7 +48,7 @@ async def create_edition(
         edition_type=edition_type,
         lineup=lineup if lineup is not None else [],
         co_organizer_organization_id=co_organizer_organization_id,
-        active=active,
+        is_current=is_current,
     )
     async with session_factory() as db:
         try:
@@ -78,7 +78,7 @@ async def update_edition(
     lineup: list[EditionLineupEntryIn] | None = None,
     co_organizer_organization_id: int | None = None,
     clear_co_organizer: bool = False,
-    active: bool | None = None,
+    is_current: bool | None = None,
 ) -> dict:
     """Partially update an edition.
 
@@ -103,7 +103,7 @@ async def update_edition(
             "edition_type": edition_type,
             "lineup": lineup,
             "co_organizer_organization_id": co_organizer_organization_id,
-            "active": active,
+            "is_current": is_current,
         }.items()
         if v is not None
     }

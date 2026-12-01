@@ -22,7 +22,7 @@ LAYERS = [{"id": key, "kind": "binding", "binding": key} for key in ("logo", "na
 async def _channel_and_template(client, db_session, factory):
     await _create_event(client)
     channel = await mcp_signage.create_signage_channel(
-        factory, "admin-1", slug="hall", name="Hall", edition_id="edition-public", active=True
+        factory, "admin-1", slug="hall", name="Hall", edition_id="edition-public", published=True
     )
     template = await mcp_signage.create_signage_template(factory, "admin-1", name="Default", layers=LAYERS)
     return channel, template
@@ -39,7 +39,7 @@ async def test_channel_crud_and_partial_update(client, db_session):
     updated = await mcp_signage.update_signage_channel(factory, "admin-1", channel["id"], name="Main hall")
     assert updated["name"] == "Main hall"
     assert updated["slug"] == "hall"  # omitted fields survive
-    assert updated["active"] is True
+    assert updated["published"] is True
 
     with pytest.raises(ValueError, match="slug"):
         await mcp_signage.update_signage_channel(factory, "admin-1", channel["id"], slug="Not A Slug")
@@ -88,7 +88,7 @@ async def test_slide_lifecycle_schedule_clearing_and_reorder(client, db_session)
         channel_id=channel["id"],
         template_id=template["id"],
         kind="notice",
-        active=True,
+        published=True,
         starts_at=start,
         ends_at=start + timedelta(hours=1),
         content={"title": "Hello", "text": "Welkom"},
@@ -97,8 +97,8 @@ async def test_slide_lifecycle_schedule_clearing_and_reorder(client, db_session)
         factory, "admin-1", channel_id=channel["id"], template_id=template["id"], kind="organizations"
     )
     assert first["duration"] == 10
-    assert first["active"] is True
-    assert second["active"] is False
+    assert first["published"] is True
+    assert second["published"] is False
 
     cleared = await mcp_signage.update_signage_slide(
         factory, "admin-1", first["id"], duration=20, clear_starts_at=True, clear_ends_at=True
@@ -152,7 +152,7 @@ async def test_playlist_and_preview_follow_the_stored_and_unsaved_documents(clie
         channel_id=channel["id"],
         template_id=template["id"],
         kind="notice",
-        active=True,
+        published=True,
         content={"title": "Hallo", "text": "Welkom"},
     )
 
@@ -163,13 +163,13 @@ async def test_playlist_and_preview_follow_the_stored_and_unsaved_documents(clie
 
     preview = await mcp_signage.preview_signage_playlist(
         factory,
-        channel={"slug": "draft", "name": "Draft", "edition_id": "edition-public", "active": True},
+        channel={"slug": "draft", "name": "Draft", "edition_id": "edition-public", "published": True},
         slides=[
             {
                 "channel_id": channel["id"],
                 "template_id": template["id"],
                 "kind": "notice",
-                "active": True,
+                "published": True,
                 "content": {"text": "Voorbeeld"},
             }
         ],

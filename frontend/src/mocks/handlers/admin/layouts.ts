@@ -27,7 +27,7 @@ export const layoutHandlers = [
    */
   http.get("/api/editions/:editionId/stands", ({ params }) => {
     const edition = editions.find((candidate) => candidate.id === params.editionId);
-    if (!edition?.active)
+    if (!edition?.is_current)
       return HttpResponse.json({ detail: "Edition not found." }, { status: 404 });
     const stands = new Map<number, import("@/api-types").StandOut[]>();
     for (const layout of layouts.filter((candidate) => candidate.edition_id === edition.id)) {
@@ -65,7 +65,7 @@ export const layoutHandlers = [
    */
   http.get("/api/editions/:editionId/plan", ({ params }) => {
     const edition = editions.find((candidate) => candidate.id === params.editionId);
-    if (!edition?.active)
+    if (!edition?.is_current)
       return HttpResponse.json({ detail: "Edition not found." }, { status: 404 });
     type PlanDay = import("@/api-types").PlanDayOut;
     const days = new Map<string, PlanDay>();

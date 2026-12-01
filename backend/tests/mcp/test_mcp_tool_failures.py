@@ -228,19 +228,19 @@ class TestToolBodyValidationFailure:
         assert PRIVATE_NOTE not in message
 
     async def test_real_server_failure_writes_no_audit_row(self, db_session, caplog):
-        async def get_active_edition(self) -> dict:
+        async def get_current_edition(self) -> dict:
             return _StoredRow(guest_count=PRIVATE_NOTE).model_dump()
 
         before = await db_session.scalar(select(func.count()).select_from(AuditEntry))
-        with patch.object(ChampagneFestivalMcpBackend, "get_active_edition", get_active_edition):
+        with patch.object(ChampagneFestivalMcpBackend, "get_current_edition", get_current_edition):
             mcp = create_mcp_server(session_factory=mcp_session_factory(db_session))
 
         with caplog.at_level(logging.DEBUG):
-            direct = str(await _failure(mcp, "get_active_edition", {}))
-            proxied = str(await _failure(mcp, "call_tool", {"name": "get_active_edition", "arguments": {}}))
+            direct = str(await _failure(mcp, "get_current_edition", {}))
+            proxied = str(await _failure(mcp, "call_tool", {"name": "get_current_edition", "arguments": {}}))
 
         for message in (direct, proxied):
-            assert "Tool 'get_active_edition' produced invalid data (guest_count [int_parsing])" in message
+            assert "Tool 'get_current_edition' produced invalid data (guest_count [int_parsing])" in message
         assert PRIVATE_NOTE not in caplog.text
         # This server records audit rows for executed writes only; a rejected call adds none.
         assert await db_session.scalar(select(func.count()).select_from(AuditEntry)) == before
@@ -453,7 +453,7 @@ class TestSearchCatalog:
         listed = {tool.name for tool in await mcp.list_tools()}
 
         assert listed == {*ALWAYS_VISIBLE_TOOLS, "search_tools", "call_tool"}
-        assert "get_active_edition" in listed
+        assert "get_current_edition" in listed
 
     async def test_every_tool_is_found_by_its_own_name(self):
         # Hidden tools are only reachable through search; a tool whose name does not

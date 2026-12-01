@@ -40,7 +40,8 @@ class FaqItem(Base):
     answer_fr: Mapped[str | None] = mapped_column(Text, nullable=True)
     answer_en: Mapped[str | None] = mapped_column(Text, nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
-    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    published: Mapped[bool] = mapped_column(Boolean, default=True)
+    """Whether visitors see the item (Publish / Unpublish, #1798). Unpublishing keeps the item."""
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)

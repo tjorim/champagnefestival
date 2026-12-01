@@ -39,7 +39,7 @@ export const seedFaqItems: FaqItemOut[] = [
     answer_fr: null,
     answer_en: "In the village hall.",
     sort_order: 0,
-    active: true,
+    published: true,
     created_at: "2026-09-01T09:00:00Z",
     updated_at: "2026-09-01T09:00:00Z",
   },

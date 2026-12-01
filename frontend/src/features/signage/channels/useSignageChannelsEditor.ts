@@ -23,7 +23,7 @@ import type { Playlist } from "../types";
 
 export const channelPath = (slug: string) => `/signage/${slug}`;
 
-const newChannel = (): ChannelDraft => ({ name: "", slug: "", edition_id: "", active: false });
+const newChannel = (): ChannelDraft => ({ name: "", slug: "", edition_id: "", published: false });
 
 /** Everything the signage channels screen shares: queries, selection, drafts and the save/move/remove flows. */
 export function useSignageChannelsEditor() {
@@ -76,7 +76,7 @@ export function useSignageChannelsEditor() {
           name: selected.name,
           slug: selected.slug,
           edition_id: selected.edition_id,
-          active: selected.active,
+          published: selected.published,
         }
       : newChannel();
     setSyncedChannelId(channelId);
@@ -160,7 +160,12 @@ export function useSignageChannelsEditor() {
     setChannelId(item?.id ?? null);
     setChannel(
       item
-        ? { name: item.name, slug: item.slug, edition_id: item.edition_id, active: item.active }
+        ? {
+            name: item.name,
+            slug: item.slug,
+            edition_id: item.edition_id,
+            published: item.published,
+          }
         : newChannel(),
     );
     setDraft(null);
@@ -173,7 +178,12 @@ export function useSignageChannelsEditor() {
     selectChannel(item);
     setChannelInitial(
       item
-        ? { name: item.name, slug: item.slug, edition_id: item.edition_id, active: item.active }
+        ? {
+            name: item.name,
+            slug: item.slug,
+            edition_id: item.edition_id,
+            published: item.published,
+          }
         : newChannel(),
     );
     setChannelOpen(true);

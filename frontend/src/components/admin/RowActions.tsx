@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArchiveIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
+import { ArchiveIcon, GlobeIcon, GlobeLockIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
@@ -120,6 +120,43 @@ export function ArchiveRestoreButton({
       icon={ArchiveIcon}
       label={`${m.admin_content_archive()}: ${name}`}
       onClick={onArchive}
+    />
+  );
+}
+
+/**
+ * The one Publish / Unpublish control for visitor-facing content (FAQ items,
+ * announcements; docs/frontend-ui.md, "Active, archived, published, current and
+ * revoked"). A published row offers Unpublish, an unpublished row Publish; the
+ * label names the action and the row ("Unpublish: Opening hours").
+ */
+export function PublishUnpublishButton({
+  published,
+  name,
+  onPublish,
+  onUnpublish,
+  ...props
+}: Omit<ComponentProps<typeof RowActionButton>, "icon" | "label" | "onClick" | "destructive"> & {
+  published: boolean;
+  /** The row's name, appended to the action label. */
+  name: string;
+  onPublish: () => void;
+  onUnpublish: () => void;
+}) {
+  return published ? (
+    <RowActionButton
+      {...props}
+      icon={GlobeLockIcon}
+      label={`${m.admin_content_unpublish()}: ${name}`}
+      onClick={onUnpublish}
+    />
+  ) : (
+    <RowActionButton
+      variant="outline-success"
+      {...props}
+      icon={GlobeIcon}
+      label={`${m.admin_content_publish()}: ${name}`}
+      onClick={onPublish}
     />
   );
 }

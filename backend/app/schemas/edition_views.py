@@ -36,7 +36,7 @@ class EditionOut(ResponseModel):
     share_image: str | None = Field(
         default=None, description="Uploaded 1200x630 sharing image path (`og:image`), or null for the default."
     )
-    active: bool
+    is_current: bool
     created_at: datetime
     updated_at: datetime
 
@@ -65,7 +65,7 @@ class EditionPublicOut(ResponseModel):
     share_image: str | None = Field(
         default=None, description="Uploaded 1200x630 sharing image path (`og:image`), or null for the default."
     )
-    active: bool
+    is_current: bool
     created_at: datetime
     updated_at: datetime
 

@@ -139,7 +139,7 @@ async def test_event_rejects_registration_window_without_registration_required(c
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )

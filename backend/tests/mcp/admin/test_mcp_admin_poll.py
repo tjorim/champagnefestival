@@ -16,7 +16,7 @@ async def _create_edition(db_session, *, edition_id: str = "edition-1") -> str:
     venue = Venue(id=f"venue-{edition_id}", name="Test Venue")
     db_session.add(venue)
     await db_session.flush()
-    edition = Edition(id=edition_id, year=2099, month="march", venue_id=venue.id, active=False)
+    edition = Edition(id=edition_id, year=2099, month="march", venue_id=venue.id, is_current=False)
     db_session.add(edition)
     await db_session.commit()
     return edition.id

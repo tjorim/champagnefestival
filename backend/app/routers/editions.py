@@ -45,7 +45,10 @@ async def get_active_edition(
     edition_type: EditionType | None = Query(default=None),
     locale: Language | None = Query(default=None),
 ) -> EditionOut | EditionPublicOut:
-    """Return the current or next upcoming active edition, optionally filtered by type.
+    """Return the current edition that is on now or next upcoming, optionally filtered by type.
+
+    The URL keeps the name `active` (a stable public path); the editions it returns are the
+    ones with `is_current` set.
 
     `locale` resolves each event's `title`/`description` for that language, falling
     back to Dutch; every stored language is returned too.
@@ -55,10 +58,10 @@ async def get_active_edition(
     appears in the response. Unauthenticated — products are the visitor-safe
     shape (see `EditionPublicOut`), not the admin one `EditionOut` carries.
     """
-    active = await editions_service.find_active_edition(db, edition_type=edition_type)
-    if active is None:
+    current = await editions_service.find_current_edition(db, edition_type=edition_type)
+    if current is None:
         raise HTTPException(status_code=404, detail="No active or upcoming editions found.")
-    return await editions_service.edition_payload(db, active, active_only=True, public=True, locale=locale)
+    return await editions_service.edition_payload(db, current, active_only=True, public=True, locale=locale)
 
 
 @router.get("/upcoming", response_model=list[EditionPublicOut])
@@ -67,7 +70,7 @@ async def list_upcoming_editions(
     edition_type: EditionType | None = Query(default=None),
     locale: Language | None = Query(default=None),
 ) -> list[EditionOut | EditionPublicOut]:
-    """List upcoming active editions across all supported edition types.
+    """List upcoming current editions across all supported edition types.
 
     `locale` behaves as on `get_active_edition`.
 
@@ -75,7 +78,7 @@ async def list_upcoming_editions(
     active events are serialized in the response; see `get_active_edition`.
     """
     today = datetime.now(UTC).date()
-    editions = await editions_service.load_editions(db, include_inactive=False, edition_type=edition_type)
+    editions = await editions_service.load_editions(db, include_not_current=False, edition_type=edition_type)
     upcoming = [
         edition
         for edition in editions
@@ -92,17 +95,17 @@ async def get_edition_stands(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> EditionStandsOut:
-    """Public "where is producer X?" lookup for an active edition (#1223).
+    """Public "where is producer X?" lookup for a current edition (#1223).
 
     Unauthenticated and safe to cache: per lineup organization, the label, room
     and day of each stand — nothing from tables, registrations or allocations
     (see `app.services.stands_service`). Stands are only published while the
     festival is on (first event day through a short grace period after the
-    last); outside that window `organizations` is empty. Inactive editions 404
+    last); outside that window `organizations` is empty. Editions that are not current 404
     so a draft's plan is never exposed.
     """
     edition = await editions_service.get_edition_or_404(db, edition_id)
-    if not edition.active:
+    if not edition.is_current:
         raise HTTPException(status_code=404, detail="Edition not found.")
     response.headers["Cache-Control"] = "public, max-age=60"
     return await stands_service.load_edition_stands(db, edition)
@@ -114,15 +117,15 @@ async def get_edition_plan(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> EditionPlanOut:
-    """Public floor plan of an active edition (#1253).
+    """Public floor plan of a current edition (#1253).
 
     Unauthenticated and safe to cache: per active event day and room, the room
     geometry and its areas (stands, stage, entrance, ...) — nothing from tables,
     registrations or allocations (see `app.services.stands_service`). Published in
-    the same window as the stands and empty outside it. Inactive editions 404.
+    the same window as the stands and empty outside it. Editions that are not current 404.
     """
     edition = await editions_service.get_edition_or_404(db, edition_id)
-    if not edition.active:
+    if not edition.is_current:
         raise HTTPException(status_code=404, detail="Edition not found.")
     response.headers["Cache-Control"] = "public, max-age=60"
     return await stands_service.load_edition_plan(db, edition)
@@ -131,10 +134,10 @@ async def get_edition_plan(
 @router.get("", response_model=list[EditionOut], dependencies=[Depends(require_admin)])
 async def list_editions(
     db: AsyncSession = Depends(get_db),
-    include_inactive: bool = Query(False),
+    include_not_current: bool = Query(False),
 ) -> list[EditionOut | EditionPublicOut]:
     """Admin listing: exposes every event (active or not) for management purposes."""
-    editions = await editions_service.load_editions(db, include_inactive=include_inactive)
+    editions = await editions_service.load_editions(db, include_not_current=include_not_current)
     return await editions_service.edition_payloads(
         db, editions_service.sorted_editions(editions, active_only=False), active_only=False
     )
@@ -147,10 +150,10 @@ async def list_edition_attendance_stats(
 ) -> list[dict]:
     """Per-edition attendance/check-in totals, oldest first, for a cross-edition trend view.
 
-    Includes inactive (past) editions since the point is historical comparison.
+    Includes editions that are not current (past) since the point is historical comparison.
     Registered but cancelled bookings are excluded from every count.
     """
-    editions = await editions_service.load_editions(db, include_inactive=True, edition_type=edition_type)
+    editions = await editions_service.load_editions(db, include_not_current=True, edition_type=edition_type)
     editions = editions_service.sorted_editions(editions, active_only=False)
 
     stmt = (

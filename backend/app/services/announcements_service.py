@@ -42,7 +42,7 @@ async def _create_uncommitted(
     values = body.model_dump()
     values.update(id=make_id("ann"), sort_order=0 if maximum is None else maximum + 1)
     item = Announcement(**values)
-    if item.active:
+    if item.published:
         item.published_at, item.published_by = datetime.now(UTC), actor
     db.add(item)
     await write_audit_entry(
@@ -52,9 +52,9 @@ async def _create_uncommitted(
         resource_type="announcement",
         resource_id=item.id,
         request_id=request_id,
-        details={"active": item.active},
+        details={"published": item.published},
     )
-    if item.active:
+    if item.published:
         await write_audit_entry(
             db,
             actor=actor,
@@ -79,7 +79,7 @@ async def update(
     item = await db.get(Announcement, item_id)
     if item is None:
         raise NotFoundError(f"Announcement '{item_id}' not found.")
-    was_active = item.active
+    was_published = item.published
     # Validate the merged state before mutating: a partial update may change a single translation.
     fields_set = body.model_fields_set
     merged = {name: getattr(item, name) for name in AnnouncementWrite.model_fields}
@@ -100,9 +100,9 @@ async def update(
         resource_id=item.id,
         request_id=request_id,
     )
-    if item.active != was_active:
-        action = "announcement_published" if item.active else "announcement_unpublished"
-        if item.active:
+    if item.published != was_published:
+        action = "announcement_published" if item.published else "announcement_unpublished"
+        if item.published:
             item.published_at, item.published_by = datetime.now(UTC), actor
         await write_audit_entry(
             db,

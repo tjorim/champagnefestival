@@ -16,5 +16,5 @@ export type FaqItemUpdate = {
   answer_nl?: string | null;
   answer_fr?: string | null;
   answer_en?: string | null;
-  active?: boolean | null;
+  published?: boolean | null;
 };

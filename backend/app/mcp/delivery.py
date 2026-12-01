@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.mcp.utils import get_active_edition_obj, order_item_dict
+from app.mcp.utils import get_current_edition_obj, order_item_dict
 from app.models import Edition, Registration, Table
 
 
@@ -22,9 +22,9 @@ async def get_champagne_delivery_summary(session_factory: Any, edition_id: str |
             if edition is None:
                 return {"edition_id": edition_id, "products": [], "message": f"Edition '{edition_id}' not found."}
         else:
-            edition = await get_active_edition_obj(db)
+            edition = await get_current_edition_obj(db)
             if edition is None:
-                return {"edition_id": None, "products": [], "message": "No active edition found."}
+                return {"edition_id": None, "products": [], "message": "No current edition found."}
 
         event_ids = [ev.id for ev in edition.events]
         if not event_ids:
@@ -88,9 +88,9 @@ async def get_undelivered_champagne_by_table(session_factory: Any, edition_id: s
             if edition is None:
                 return {"tables": [], "message": f"Edition '{edition_id}' not found."}
         else:
-            edition = await get_active_edition_obj(db)
+            edition = await get_current_edition_obj(db)
             if edition is None:
-                return {"tables": [], "message": "No active edition found."}
+                return {"tables": [], "message": "No current edition found."}
 
         event_ids = [ev.id for ev in edition.events]
         if not event_ids:

@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.mcp.utils import (
     MCPToolError,
-    get_active_edition_obj,
+    get_current_edition_obj,
     order_item_dict,
     person_dict,
     registration_base_dict,
@@ -127,9 +127,9 @@ async def get_table_seating(
             if not tables:
                 return {"tables": [], "message": f"Table '{table_id}' not found."}
         else:
-            edition = await get_active_edition_obj(db)
+            edition = await get_current_edition_obj(db)
             if edition is None:
-                return {"tables": [], "message": "No active edition found."}
+                return {"tables": [], "message": "No current edition found."}
 
             layouts_result = await db.execute(select(Layout).where(Layout.edition_id == edition.id))
             layout_ids = [lay.id for lay in layouts_result.scalars().all()]

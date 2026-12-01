@@ -15,7 +15,7 @@ export type AnnouncementUpdate = {
   text_fr?: string | null;
   text_en?: string | null;
   level?: AnnouncementUpdateLevel;
-  active?: boolean | null;
+  published?: boolean | null;
   starts_at?: string | null;
   ends_at?: string | null;
   link_url?: string | null;

@@ -83,7 +83,7 @@ async def test_inactive_event_and_inactive_organization_areas_are_excluded(clien
 
 @pytest.mark.anyio
 async def test_inactive_or_unknown_edition_is_not_found(client):
-    await _setup(client, active=False)
+    await _setup(client, is_current=False)
 
     assert (await _public_get(client, _url())).status_code == 404
     assert (await _public_get(client, "/api/editions/nope/plan")).status_code == 404

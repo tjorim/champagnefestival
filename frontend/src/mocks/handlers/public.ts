@@ -176,7 +176,7 @@ export const publicHandlers = [
   http.get("/api/editions/active", ({ request }) => {
     const edition_type = new URL(request.url).searchParams.get("edition_type");
     const matching = editions.filter(
-      (e) => e.active && (!edition_type || e.edition_type === edition_type),
+      (e) => e.is_current && (!edition_type || e.edition_type === edition_type),
     );
     if (!matching[0]) return HttpResponse.json(null, { status: 404 });
     return jsonResponse<import("@/api-types").EditionPublicOut>(hydrateEditionEvents(matching[0]));
@@ -187,18 +187,18 @@ export const publicHandlers = [
     const edition_type = new URL(request.url).searchParams.get("edition_type");
     const result = editions
       .filter(
-        (edition) => edition.active && (!edition_type || edition.edition_type === edition_type),
+        (edition) => edition.is_current && (!edition_type || edition.edition_type === edition_type),
       )
       .map(hydrateEditionEvents)
       .filter(isUpcomingEdition);
     return jsonResponse<import("@/api-types").EditionPublicOut[]>(result);
   }),
 
-  /** GET /api/editions — returns all editions (also used by admin with include_inactive). */
+  /** GET /api/editions — returns all editions (also used by admin with include_not_current). */
   http.get("/api/editions", ({ request }) => {
     const url = new URL(request.url);
-    const includeInactive = url.searchParams.get("include_inactive") === "true";
-    const result = includeInactive ? editions : editions.filter((e) => e.active);
+    const includeNotCurrent = url.searchParams.get("include_not_current") === "true";
+    const result = includeNotCurrent ? editions : editions.filter((e) => e.is_current);
     return jsonResponse<import("@/api-types").EditionOut[]>(result);
   }),
 

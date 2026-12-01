@@ -40,7 +40,7 @@ from app.schemas import (
 )
 from app.services import poll_event_registrations, poll_options_service
 from app.services.audit_service import write_audit_entry
-from app.services.editions_service import find_active_edition
+from app.services.editions_service import find_current_edition
 from app.services.errors import ApiHTTPException
 from app.services.events_service import ensure_edition_exists
 from app.services.people_listing import role_active
@@ -575,7 +575,7 @@ async def set_volunteer_poll_order(
 
 async def volunteer_poll_view(db: AsyncSession, volunteer_id: str | None, locale: str) -> VolunteerPollOut:
     """The active festival edition's questions in `locale` with this volunteer's own answers and note."""
-    edition = await find_active_edition(db, edition_type="festival")
+    edition = await find_current_edition(db, edition_type="festival")
     if edition is None:
         return VolunteerPollOut(edition_id=None, questions=[], note=None)
     questions = await _questions(db, edition.id)
@@ -640,7 +640,7 @@ async def answer_poll_question(
     Locks the question, linked event/registration, then person so a double-submit serializes."""
     question = await get_question_or_404(db, question_id, lock=True)
     await poll_event_registrations.lock_scope(db, [question], volunteer_id)
-    edition = await find_active_edition(db, edition_type="festival")
+    edition = await find_current_edition(db, edition_type="festival")
     if edition is None or question.edition_id != edition.id:
         raise ApiHTTPException(404, "poll_question_not_found", "Poll question not found.")
     ensure_open(question)
@@ -677,7 +677,7 @@ async def save_poll_note(
     """Save the volunteer's dietary note for the active festival edition's meals (empty clears it). It stays
     editable while at least one meals question is open."""
     await db.execute(select(Person.id).where(Person.id == volunteer_id).with_for_update())
-    edition = await find_active_edition(db, edition_type="festival")
+    edition = await find_current_edition(db, edition_type="festival")
     if edition is None:
         raise ApiHTTPException(404, "poll_question_not_found", "There is no poll to leave a note on.")
     noted = [q for q in await _questions(db, edition.id) if kind_of(q).has_note]

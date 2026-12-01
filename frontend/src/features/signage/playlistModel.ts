@@ -17,7 +17,7 @@ export function emptySlide(channel_id: string, sort_order: number): SlideDraft {
     template_id: "",
     kind: "organizations",
     duration: 10,
-    active: true,
+    published: true,
     starts_at: null,
     ends_at: null,
     content: {

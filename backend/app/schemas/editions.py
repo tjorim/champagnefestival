@@ -19,7 +19,7 @@ class EditionSummaryOut(ResponseModel):
     year: int
     month: EditionMonthOut
     edition_type: EditionType
-    active: bool
+    is_current: bool
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -110,7 +110,7 @@ class EditionCreate(EditionMonthInput):
     edition_type: EditionType = "festival"
     lineup: Lineup = Field(default_factory=list, description="The lineup entries in display order.")
     co_organizer_organization_id: int | None = None
-    active: bool = True
+    is_current: bool = True
 
 
 class EditionUpdate(EditionMonthInput):
@@ -122,11 +122,11 @@ class EditionUpdate(EditionMonthInput):
         default=None, description="Replaces the whole lineup (organizations, roles, tiers and order) when given."
     )
     co_organizer_organization_id: int | None = None
-    active: bool | None = None
+    is_current: bool | None = None
 
     @model_validator(mode="after")
     def reject_null_required_fields(self) -> Self:
-        for field in ("month", "edition_type", "active"):
+        for field in ("month", "edition_type", "is_current"):
             if field in self.model_fields_set and getattr(self, field) is None:
                 raise ValueError(f"{field} may be omitted but cannot be null.")
         return self

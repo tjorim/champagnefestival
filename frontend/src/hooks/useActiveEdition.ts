@@ -137,7 +137,7 @@ function createFallbackEdition(): ActiveEdition {
     flyer_image: null,
     hero_image: null,
     share_image: null,
-    active: false,
+    is_current: false,
     created_at: "",
     updated_at: "",
   };

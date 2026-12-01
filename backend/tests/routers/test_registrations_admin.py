@@ -390,7 +390,7 @@ async def _create_standalone_event(client, *, edition_id: str, edition_type: str
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "active": True,
+            "is_current": True,
             "edition_type": edition_type,
         },
         headers=ADMIN_HEADERS,

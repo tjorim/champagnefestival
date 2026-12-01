@@ -352,7 +352,7 @@ def test_edition_organization_and_floor_plan_composition():
         year=2026,
         month="november",
         edition_type="festival",
-        active=True,
+        is_current=True,
         lineup=[SimpleNamespace(organization_id=1, role="producer", sponsor_tier=None, position=0)],
         flyer_image=None,
         hero_image="hero.jpg",
@@ -387,7 +387,7 @@ def test_edition_organization_and_floor_plan_composition():
         "year": 2026,
         "month": "november",
         "edition_type": "festival",
-        "active": True,
+        "is_current": True,
     }
     layout: Any = SimpleNamespace(
         id="l", edition_id="ed", event_id="e", event=event(), room_id="r", label="Lunch", **TIMESTAMPS

@@ -50,7 +50,7 @@ To run as a specific role (e.g., `volunteer`) in local development against a rea
 | Tool | Auth required | Description |
 |------|---------------|-------------|
 | `whoami` | public | Resolved identity for the current session: auth source (`keycloak`/`integration`/`none`), subject, and effective role. Never returns token material. |
-| `get_active_edition` | public | Current/next upcoming active festival edition |
+| `get_current_edition` | public | Current festival edition that is on now or next upcoming |
 | `list_editions` | public | Past and upcoming festival editions for historical discovery |
 | `get_event_schedule` | public | Event schedule for an edition |
 | `get_venue_plan_summary` | public | Room names for a venue (no table counts or other numbers) |
@@ -85,7 +85,7 @@ complete regardless of which surface made the change. All are `admin`-only excep
 | Layouts | `create_layout`, `copy_layout`, `list_layouts` (`edition_id`/`room_id` filters), `get_layout` (`include_tables` to also return its tables/areas), `delete_layout` |
 | Areas | `create_area`, `list_areas` (`layout_id` filter), `get_area`, `update_area`, `delete_area` |
 | FAQ | `create_faq_item`, `list_faq_items`, `update_faq_item`, `delete_faq_item`, `reorder_faq_items` |
-| Announcements | `list_announcements`, `create_announcement`, `update_announcement` (`active` publishes or unpublishes; `clear_starts_at`/`clear_ends_at`/`clear_link_url`), `reorder_announcements`, `delete_announcement` |
+| Announcements | `list_announcements`, `create_announcement`, `update_announcement` (`published` publishes or unpublishes; `clear_starts_at`/`clear_ends_at`/`clear_link_url`), `reorder_announcements`, `delete_announcement` |
 | Composer | `list_composed_messages`, `get_composed_message`, `create_composed_message` (always a draft), `update_composed_message` (drafts only), `schedule_composed_message` (sends to visitors; omit `scheduled_at` to send now) |
 | Policies | `list_policies`, `get_policy`, `preview_policy_markdown`, `create_policy_draft` (`source_version_number` seeds a rollback), `update_policy_draft`, `discard_policy_draft`, `publish_policy_draft` |
 | Signage | `list_`/`get_`/`create_`/`update_`/`delete_` `signage_channel`, `signage_template` and `signage_slide` (`list_` uses the plural), `reorder_signage_slides`, `get_signage_playlist`, `preview_signage_playlist`. Image uploads stay in the admin UI, so image backgrounds, layers and slides can only reference an image uploaded there. |
@@ -297,7 +297,7 @@ Every failed tool call reaches the agent as a tool error it can act on (`app/mcp
 
 The request id is logged with the traceback (unexpected errors) or the failing field paths
 (validation errors), so an operator can find the cause from the id alone. `whoami` and
-`get_active_edition` are listed directly; everything else is discovered with `search_tools`.
+`get_current_edition` are listed directly; everything else is discovered with `search_tools`.
 
 ## Delivery state note
 

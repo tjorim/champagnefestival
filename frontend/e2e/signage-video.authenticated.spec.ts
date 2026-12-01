@@ -126,7 +126,7 @@ test("captures a frozen playlist, finds the job after navigation, downloads and 
             id: "video-channel",
             slug: "video",
             name: "Video channel",
-            active: true,
+            published: true,
             edition_id: "edition",
             epoch: snapshot.epoch,
             revision: 1,

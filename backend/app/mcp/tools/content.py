@@ -28,7 +28,7 @@ class ContentTools(McpBackendBase):
         answer_nl: str | None = None,
         answer_fr: str | None = None,
         answer_en: str | None = None,
-        active: bool = True,
+        published: bool = True,
     ) -> dict:
         """Create an FAQ item, appended after the current last one. Requires the ``admin`` role.
 
@@ -36,6 +36,8 @@ class ContentTools(McpBackendBase):
         optionally in the other languages; a language is shown only when both its
         question and answer are filled, otherwise visitors see Dutch.
         Display position isn't settable here — use ``reorder_faq_items`` to change it.
+        ``published`` (default true) says whether visitors see the item; ``update_faq_item`` with
+        ``published=false`` unpublishes it without deleting it.
         """
         self._require_admin()
         return await mcp_admin_faq.create_faq_item(
@@ -47,11 +49,11 @@ class ContentTools(McpBackendBase):
             answer_nl=answer_nl,
             answer_fr=answer_fr,
             answer_en=answer_en,
-            active=active,
+            published=published,
         )
 
     async def list_faq_items(self) -> dict:
-        """List every FAQ item and locale, active or not (admin shape). Requires the ``admin`` role."""
+        """List every FAQ item and locale, published or not (admin shape). Requires the ``admin`` role."""
         self._require_admin()
         return await mcp_admin_faq.list_faq_items(self.session_factory)
 
@@ -64,13 +66,14 @@ class ContentTools(McpBackendBase):
         answer_nl: str | None = None,
         answer_fr: str | None = None,
         answer_en: str | None = None,
-        active: bool | None = None,
+        published: bool | None = None,
     ) -> dict:
         """Partially update an FAQ item; omitted fields are left unchanged.
 
         An explicit empty string clears a translation; the Dutch question
         and answer must be kept. Display position isn't
-        settable here — use ``reorder_faq_items`` to change it. Requires the ``admin`` role.
+        settable here — use ``reorder_faq_items`` to change it. ``published`` publishes or
+        unpublishes the item. Requires the ``admin`` role.
         """
         self._require_admin()
         return await mcp_admin_faq.update_faq_item(
@@ -83,7 +86,7 @@ class ContentTools(McpBackendBase):
             answer_nl=answer_nl,
             answer_fr=answer_fr,
             answer_en=answer_en,
-            active=active,
+            published=published,
         )
 
     async def delete_faq_item(self, faq_item_id: str) -> dict:
@@ -103,7 +106,7 @@ class ContentTools(McpBackendBase):
         return await mcp_admin_faq.reorder_faq_items(self.session_factory, self._actor(), ordered_ids=ordered_ids)
 
     async def list_announcements(self) -> dict:
-        """List every site announcement, active or not, in display order (admin shape).
+        """List every site announcement, published or not, in display order (admin shape).
         Requires the ``admin`` role."""
         self._require_admin()
         return await mcp_admin_announcements.list_announcements(self.session_factory)
@@ -114,7 +117,7 @@ class ContentTools(McpBackendBase):
         text_fr: str | None = None,
         text_en: str | None = None,
         level: AnnouncementLevel = "info",
-        active: bool = False,
+        published: bool = False,
         starts_at: datetime | None = None,
         ends_at: datetime | None = None,
         link_url: str | None = None,
@@ -125,8 +128,9 @@ class ContentTools(McpBackendBase):
         """Create a site announcement, appended after the current last one. Requires the ``admin`` role.
 
         The Dutch text is required; other languages are
-        optional and visitors fall back to Dutch. A ``link_url`` needs a Dutch link label. It is shown to visitors only while ``active`` and inside
-        the ``starts_at``/``ends_at`` window (timestamps must carry a timezone).
+        optional and visitors fall back to Dutch. A ``link_url`` needs a Dutch link label. It is shown to visitors only while ``published`` (default false) and inside
+        the ``starts_at``/``ends_at`` window, which only schedules a published announcement
+        (timestamps must carry a timezone).
         """
         self._require_admin()
         return await mcp_admin_announcements.create_announcement(
@@ -136,7 +140,7 @@ class ContentTools(McpBackendBase):
             text_fr=text_fr,
             text_en=text_en,
             level=level,
-            active=active,
+            published=published,
             starts_at=starts_at,
             ends_at=ends_at,
             link_url=link_url,
@@ -152,7 +156,7 @@ class ContentTools(McpBackendBase):
         text_fr: str | None = None,
         text_en: str | None = None,
         level: AnnouncementLevel | None = None,
-        active: bool | None = None,
+        published: bool | None = None,
         starts_at: datetime | None = None,
         clear_starts_at: bool = False,
         ends_at: datetime | None = None,
@@ -167,7 +171,7 @@ class ContentTools(McpBackendBase):
 
         An explicit empty string clears a translation or a link label; ``clear_starts_at``,
         ``clear_ends_at`` and ``clear_link_url`` remove the window ends and the link. The
-        Dutch text must be kept. Setting ``active`` publishes or unpublishes it.
+        Dutch text must be kept. Setting ``published`` publishes or unpublishes it.
         Display position isn't settable here — use ``reorder_announcements``. Requires the
         ``admin`` role.
         """
@@ -180,7 +184,7 @@ class ContentTools(McpBackendBase):
             text_fr=text_fr,
             text_en=text_en,
             level=level,
-            active=active,
+            published=published,
             starts_at=starts_at,
             clear_starts_at=clear_starts_at,
             ends_at=ends_at,

@@ -30,7 +30,7 @@ async def test_bourse_can_be_co_organized_by_a_producer(client):
             "venue_id": venue_id,
             "edition_type": "bourse",
             "co_organizer_organization_id": producer_id,
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -54,7 +54,7 @@ async def test_co_organizer_can_be_set_and_cleared(client):
             "month": "november",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -88,7 +88,7 @@ async def test_unknown_co_organizer_is_rejected(client):
             "venue_id": venue_id,
             "edition_type": "bourse",
             "co_organizer_organization_id": 999999,
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -109,7 +109,7 @@ async def test_deleting_the_co_organizer_leaves_the_edition_intact(client):
             "venue_id": venue_id,
             "edition_type": "bourse",
             "co_organizer_organization_id": producer_id,
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )

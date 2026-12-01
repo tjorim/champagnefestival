@@ -10,7 +10,7 @@ import pytest
 from app.mcp.server import (
     ChampagneFestivalMcpBackend,
 )
-from app.mcp.utils import get_active_edition_obj
+from app.mcp.utils import get_current_edition_obj
 from tests.helpers import ADMIN_HEADERS, VENUE_PAYLOAD, mcp_session_factory
 from tests.mcp_fakes import make_db_execute, make_edition, make_event, make_layout, make_session_factory, make_venue
 
@@ -24,7 +24,9 @@ class TestListEditions:
     async def test_returns_editions_in_chronological_order(self):
         past_event = make_event(event_id="ev-past", event_date=date(2025, 10, 18))
         upcoming_event = make_event(event_id="ev-upcoming", event_date=date(2026, 3, 21))
-        past = make_edition(edition_id="2025-october", year=2025, month="october", active=False, events=[past_event])
+        past = make_edition(
+            edition_id="2025-october", year=2025, month="october", is_current=False, events=[past_event]
+        )
         upcoming = make_edition(events=[upcoming_event])
 
         db = make_db_execute([[upcoming, past]])
@@ -38,14 +40,14 @@ class TestListEditions:
                 "year": 2025,
                 "type": "festival",
                 "date_range": {"start": "2025-10-18", "end": "2025-10-18"},
-                "is_active": False,
+                "is_current": False,
             },
             {
                 "id": "2026-march",
                 "year": 2026,
                 "type": "festival",
                 "date_range": {"start": "2026-03-21", "end": "2026-03-21"},
-                "is_active": True,
+                "is_current": True,
             },
         ]
 
@@ -58,7 +60,7 @@ class TestListEditions:
 
 
 # ---------------------------------------------------------------------------
-# get_active_edition
+# get_current_edition
 # ---------------------------------------------------------------------------
 
 
@@ -70,8 +72,8 @@ class TestGetActiveEdition:
 
         db = make_db_execute([[edition]])
         backend = ChampagneFestivalMcpBackend(make_session_factory(db))
-        result = await backend.get_active_edition()
-        ae = result["active_edition"]
+        result = await backend.get_current_edition()
+        ae = result["current_edition"]
         assert ae["id"] == "2026-march"
         assert ae["year"] == 2026
         assert ae["month"] == "march"
@@ -82,8 +84,8 @@ class TestGetActiveEdition:
     async def test_returns_empty_when_no_active_editions(self):
         db = make_db_execute([[]])
         backend = ChampagneFestivalMcpBackend(make_session_factory(db))
-        result = await backend.get_active_edition()
-        assert result["active_edition"] is None
+        result = await backend.get_current_edition()
+        assert result["current_edition"] is None
         assert "message" in result
 
     @pytest.mark.anyio
@@ -92,25 +94,25 @@ class TestGetActiveEdition:
         edition = make_edition(events=[ev])
         db = make_db_execute([[edition]])
         backend = ChampagneFestivalMcpBackend(make_session_factory(db))
-        result = await backend.get_active_edition()
-        assert result["active_edition"] is None
+        result = await backend.get_current_edition()
+        assert result["current_edition"] is None
 
     @pytest.mark.anyio
     async def test_edition_without_events_treated_as_no_upcoming(self):
         edition = make_edition(events=[])
         db = make_db_execute([[edition]])
         backend = ChampagneFestivalMcpBackend(make_session_factory(db))
-        result = await backend.get_active_edition()
-        assert result["active_edition"] is None
+        result = await backend.get_current_edition()
+        assert result["current_edition"] is None
 
 
 # ---------------------------------------------------------------------------
-# get_active_edition_obj — edition_type scoping against real mixed data
+# get_current_edition_obj — edition_type scoping against real mixed data
 # ---------------------------------------------------------------------------
 
 
 class TestGetActiveEditionObjEditionTypeScoping:
-    """Exercises `get_active_edition_obj` against a real DB session (not the MagicMock
+    """Exercises `get_current_edition_obj` against a real DB session (not the MagicMock
     fixtures used above) so the actual SQL `edition_type` filter is under test, using a
     mix of active festival, Bourse, and capsule-exchange editions.
     """
@@ -134,7 +136,7 @@ class TestGetActiveEditionObjEditionTypeScoping:
                     "month": "march",
                     "venue_id": venue_id,
                     "edition_type": edition_type,
-                    "active": True,
+                    "is_current": True,
                 },
                 headers=ADMIN_HEADERS,
             )
@@ -160,7 +162,7 @@ class TestGetActiveEditionObjEditionTypeScoping:
     async def test_default_selects_festival_over_nearer_bourse_and_capsule_exchange(self, client, db_session):
         await self._seed_mixed_editions(client)
 
-        edition = await get_active_edition_obj(db_session)
+        edition = await get_current_edition_obj(db_session)
 
         assert edition is not None
         assert edition.id == "edition-festival-farthest"
@@ -169,7 +171,7 @@ class TestGetActiveEditionObjEditionTypeScoping:
     async def test_explicit_type_none_falls_back_to_nearest_ending_edition_of_any_type(self, client, db_session):
         await self._seed_mixed_editions(client)
 
-        edition = await get_active_edition_obj(db_session, edition_type=None)
+        edition = await get_current_edition_obj(db_session, edition_type=None)
 
         assert edition is not None
         assert edition.id == "edition-bourse-nearest"
@@ -178,19 +180,19 @@ class TestGetActiveEditionObjEditionTypeScoping:
     async def test_explicit_type_selects_that_type(self, client, db_session):
         await self._seed_mixed_editions(client)
 
-        edition = await get_active_edition_obj(db_session, edition_type="capsule_exchange")
+        edition = await get_current_edition_obj(db_session, edition_type="capsule_exchange")
 
         assert edition is not None
         assert edition.id == "edition-capsule-exchange-mid"
 
     @pytest.mark.anyio
-    async def test_mcp_get_active_edition_tool_never_returns_a_community_edition(self, client, db_session):
+    async def test_mcp_get_current_edition_tool_never_returns_a_community_edition(self, client, db_session):
         await self._seed_mixed_editions(client)
 
         backend = ChampagneFestivalMcpBackend(make_session_factory(db_session))
-        result = await backend.get_active_edition()
+        result = await backend.get_current_edition()
 
-        assert result["active_edition"]["id"] == "edition-festival-farthest"
+        assert result["current_edition"]["id"] == "edition-festival-farthest"
 
 
 # ---------------------------------------------------------------------------
@@ -341,7 +343,7 @@ class TestFindProducerStand:
         backend = ChampagneFestivalMcpBackend(make_session_factory(db))
         result = await backend.find_stand()
         assert result["organizations"] == []
-        assert "No active edition" in result["message"]
+        assert "No current edition" in result["message"]
 
     @pytest.mark.anyio
     async def test_filters_by_name_and_returns_only_the_public_subset(self, monkeypatch):

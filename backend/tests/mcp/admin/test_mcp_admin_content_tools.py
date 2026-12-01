@@ -30,8 +30,10 @@ async def test_announcement_and_composer_wrappers(admin_backend):
     created = await admin_backend.create_announcement(
         text_nl="Welkom", link_url="https://example.com", link_label_nl="Meer"
     )
-    updated = await admin_backend.update_announcement(created["id"], active=True, clear_link_url=True, link_label_nl="")
-    assert updated["active"] is True
+    updated = await admin_backend.update_announcement(
+        created["id"], published=True, clear_link_url=True, link_label_nl=""
+    )
+    assert updated["published"] is True
     assert updated["link_url"] is None
     second = await admin_backend.create_announcement(text_nl="Twee")
     reordered = await admin_backend.reorder_announcements([second["id"], created["id"]])
@@ -63,13 +65,13 @@ async def test_policy_wrappers(admin_backend, db_session):
 
 async def test_signage_and_video_wrappers(admin_backend, client):
     await _create_event(client)
-    channel = await admin_backend.create_signage_channel("hall", "Hall", "edition-public", active=True)
+    channel = await admin_backend.create_signage_channel("hall", "Hall", "edition-public", published=True)
     template = await admin_backend.create_signage_template(
         "Default",
         layers=[{"id": key, "kind": "binding", "binding": key} for key in ("logo", "name", "sponsor", "title", "text")],
     )
     slide = await admin_backend.create_signage_slide(
-        channel["id"], template["id"], "notice", active=True, content={"text": "Welkom"}
+        channel["id"], template["id"], "notice", published=True, content={"text": "Welkom"}
     )
     assert (await admin_backend.update_signage_slide(slide["id"], duration=30))["duration"] == 30
     assert (await admin_backend.update_signage_channel(channel["id"], name="Main"))["name"] == "Main"

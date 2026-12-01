@@ -90,7 +90,7 @@ class ChannelWrite(Document):
     slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     name: NonEmptyText200
     edition_id: ResourceKey
-    active: bool = False
+    published: bool = False
 
 
 class ChannelOut(ChannelWrite):
@@ -119,7 +119,7 @@ class SlideWrite(Document):
     sort_order: NonNegativeQuantity = 0
     kind: SlideKind
     duration: int = Field(default=10, ge=1, le=3600)
-    active: bool = False
+    published: bool = False
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     content: Content = Field(default_factory=Content)

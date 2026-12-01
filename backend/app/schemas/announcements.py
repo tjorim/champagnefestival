@@ -25,7 +25,7 @@ def _validate_safe_announcement_url(value: str | None) -> str | None:
 _BLANK_TO_NONE = ("text_nl", "text_fr", "text_en", "link_label_nl", "link_label_fr", "link_label_en")
 
 
-class _AnnouncementFields[LevelT: AnnouncementLevel | None, ActiveT: bool | None](RequestModel):
+class _AnnouncementFields[LevelT: AnnouncementLevel | None, PublishedT: bool | None](RequestModel):
     """Announcement text and link label per language (#1222): Dutch must have the
     text (and the link label when there is a link), the others are optional
     translations, and visitors fall back to Dutch."""
@@ -34,7 +34,7 @@ class _AnnouncementFields[LevelT: AnnouncementLevel | None, ActiveT: bool | None
     text_fr: Text500 | None = None
     text_en: Text500 | None = None
     level: LevelT
-    active: ActiveT
+    published: PublishedT
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     link_url: Text1000 | None = None
@@ -63,14 +63,14 @@ class AnnouncementFields(_AnnouncementFields[AnnouncementLevel | None, bool | No
     translations, and visitors fall back to Dutch."""
 
     level: AnnouncementLevel | None = None
-    active: bool | None = None
+    published: bool | None = None
 
 
 class AnnouncementWrite(_AnnouncementFields[AnnouncementLevel, bool]):
     """The complete, validated state of an announcement (create body, and what an update merges into)."""
 
     level: AnnouncementLevel = "info"
-    active: bool = False
+    published: bool = False
 
     @model_validator(mode="after")
     def validate_announcement(self):
@@ -101,7 +101,7 @@ class AnnouncementOut(ResponseModel):
     text_fr: str | None
     text_en: str | None
     level: AnnouncementLevel
-    active: bool
+    published: bool
     sort_order: int
     starts_at: datetime | None
     ends_at: datetime | None

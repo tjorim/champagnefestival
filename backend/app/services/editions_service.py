@@ -1,8 +1,8 @@
 """Shared application-service operations for editions.
 
 Used by both ``app.routers.editions`` (REST) and ``app.mcp.admin.editions``
-(MCP) so the deferred ``active``/``edition_type`` application, target-value
-computation, implicit lineup clearing, the ``deactivate_conflicting_editions``
+(MCP) so the deferred ``is_current``/``edition_type`` application, target-value
+computation, implicit lineup clearing, the ``supersede_current_editions``
 call, and audit-detail assembly for ``create_edition``/``apply_edition_update``
 live in exactly one place instead of two near-identical copies (#860, following
 on from #832 and #855). The payload-building and lookup helpers below back
@@ -57,12 +57,12 @@ logger = logging.getLogger(__name__)
 
 async def load_editions(
     db: AsyncSession,
-    include_inactive: bool,
+    include_not_current: bool,
     edition_type: EditionType | None = None,
 ) -> list[Edition]:
     stmt = select(Edition).options(selectinload(Edition.events).selectinload(Event.products))
-    if not include_inactive:
-        stmt = stmt.where(Edition.active.is_(True))
+    if not include_not_current:
+        stmt = stmt.where(Edition.is_current.is_(True))
     if edition_type is not None:
         stmt = stmt.where(Edition.edition_type == edition_type)
     return list((await db.execute(stmt)).scalars().all())
@@ -101,7 +101,7 @@ async def update_edition_scratchpad(
     return EditionScratchpadOut(content=edition.scratchpad, updated_at=edition.updated_at)
 
 
-async def deactivate_conflicting_editions(
+async def supersede_current_editions(
     db: AsyncSession,
     *,
     edition_type: str,
@@ -109,28 +109,28 @@ async def deactivate_conflicting_editions(
     actor: str,
     request_id: str | None,
 ) -> list[str]:
-    """Deactivate any other active edition of the same type in the same transaction.
+    """End the current edition of the same type, if another one holds it, in the same transaction.
 
-    Backs the "at most one active edition per type" invariant (#832) on the normal
-    single-request path: activating an edition transparently supersedes whichever
-    edition of that type was active before, rather than requiring the caller to
-    deactivate it first. Rows are locked with ``FOR UPDATE`` before being flipped so a
-    concurrent activation targeting one of them can't interleave. That still leaves one
-    race unresolved — two brand-new editions of the same type activated at once, with no
-    existing active row for either to lock — which is why this alone isn't the
-    invariant's backstop: the ``uq_editions_active_type`` partial unique index
-    (migration 009) is, and ``commit_or_conflict`` turns its violation into a 409.
+    Backs the "at most one current edition per type" invariant (#832) on the normal
+    single-request path: making an edition current transparently supersedes whichever
+    edition of that type was current before, rather than requiring the caller to
+    unset it first. Rows are locked with ``FOR UPDATE`` before being flipped so a
+    concurrent change targeting one of them can't interleave. That still leaves one
+    race unresolved — two brand-new editions of the same type made current at once, with no
+    existing current row for either to lock — which is why this alone isn't the
+    invariant's backstop: the ``uq_editions_current_type`` partial unique index
+    (migration 009, renamed by 023) is, and ``commit_or_conflict`` turns its violation into a 409.
     """
-    stmt = select(Edition).where(Edition.edition_type == edition_type, Edition.active.is_(True))
+    stmt = select(Edition).where(Edition.edition_type == edition_type, Edition.is_current.is_(True))
     if exclude_id is not None:
         stmt = stmt.where(Edition.id != exclude_id)
     conflicting = list((await db.execute(stmt.with_for_update())).scalars().all())
     for other in conflicting:
-        other.active = False
+        other.is_current = False
         await write_audit_entry(
             db,
             actor=actor,
-            action="edition_deactivated",
+            action="edition_deactivated",  # stored audit vocabulary: past entries keep this name
             resource_type="edition",
             resource_id=other.id,
             request_id=request_id,
@@ -143,10 +143,10 @@ async def deactivate_conflicting_editions(
 
 async def commit_or_conflict(db: AsyncSession) -> None:
     """Queue the render-cache invalidation and commit, translating a
-    ``uq_editions_active_type`` violation into a 409.
+    ``uq_editions_current_type`` violation into a 409.
 
-    A concurrent activation of two editions of the same type can race past
-    `deactivate_conflicting_editions` with nothing to lock; see that function's
+    Making two editions of the same type current at once can race past
+    `supersede_current_editions` with nothing to lock; see that function's
     docstring. The violation surfaces at the first flush of the pending insert or
     update — which ``notify_render_cache_invalidate``'s ``db.execute`` triggers
     via autoflush — or at commit, so both sit inside the guarded block. Other
@@ -161,11 +161,11 @@ async def commit_or_conflict(db: AsyncSession) -> None:
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
-        if violated_constraint_name(exc) != "uq_editions_active_type":
+        if violated_constraint_name(exc) != "uq_editions_current_type":
             raise
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Another edition of this type was activated concurrently. Please retry.",
+            detail="Another edition of this type was made current concurrently. Please retry.",
         ) from exc
 
 
@@ -285,14 +285,14 @@ def edition_end_date(events: list[Event]) -> date | None:
     return events[-1].date if events else None
 
 
-async def find_active_edition(db: AsyncSession, *, edition_type: EditionType | None = None) -> Edition | None:
-    """The current or next upcoming active edition, or ``None`` — never raises.
+async def find_current_edition(db: AsyncSession, *, edition_type: EditionType | None = None) -> Edition | None:
+    """The current or next upcoming edition, or ``None`` — never raises.
 
     Shared by ``app.routers.editions.get_active_edition`` (404s on ``None``)
     and ``app.routers.public_pages`` (renders without a hero/JSON-LD section
     on ``None`` instead — see #992's "never advertise a fake event").
     """
-    editions = await load_editions(db, include_inactive=False, edition_type=edition_type)
+    editions = await load_editions(db, include_not_current=False, edition_type=edition_type)
     if not editions:
         return None
     today = datetime.now(UTC).date()
@@ -428,22 +428,22 @@ async def create_edition(
         venue_id=body.venue_id,
         edition_type=body.edition_type,
         co_organizer_organization_id=body.co_organizer_organization_id,
-        active=body.active,
+        is_current=body.is_current,
     )
     await validate_lineup(db, body.lineup)
     set_lineup(edition, body.lineup)
     await validate_co_organizer(db, edition.co_organizer_organization_id)
 
-    deactivated: list[str] = []
-    if edition.active:
-        deactivated = await deactivate_conflicting_editions(
+    superseded: list[str] = []
+    if edition.is_current:
+        superseded = await supersede_current_editions(
             db, edition_type=edition.edition_type, exclude_id=None, actor=actor, request_id=request_id
         )
 
     db.add(edition)
     details: dict = {"year": edition.year, "month": edition.month, "edition_type": edition.edition_type}
-    if deactivated:
-        details["deactivated_conflicting_editions"] = deactivated
+    if superseded:
+        details["deactivated_conflicting_editions"] = superseded
     await write_audit_entry(
         db,
         actor=actor,
@@ -473,17 +473,17 @@ async def apply_edition_update(
         await load_venue(db, body.venue_id)
         edition.venue_id = body.venue_id
 
-    # `active`/`edition_type` are deliberately not applied to `edition` yet: doing so
-    # here would dirty the object before `deactivate_conflicting_editions` runs below,
+    # `is_current`/`edition_type` are deliberately not applied to `edition` yet: doing so
+    # here would dirty the object before `supersede_current_editions` runs below,
     # and any autoflush in between (the organization/co-organizer validations above already
     # ran, but `validate_organization_ids` below issues one too) could flush this row into
-    # an (edition_type, active) state that collides with the still-active conflicting
-    # row — the exact violation the deactivation step exists to avoid causing.
+    # an (edition_type, is_current) state that collides with the still-current conflicting
+    # row — the exact violation the superseding step exists to avoid causing.
     persisted_edition_type = edition.edition_type
     if persisted_edition_type not in ("festival", "bourse", "capsule_exchange"):
         raise ValueError(f"Unsupported persisted edition type: {persisted_edition_type}")
     target_edition_type: EditionType = body.edition_type or persisted_edition_type
-    target_active = body.active if body.active is not None else edition.active
+    target_current = body.is_current if body.is_current is not None else edition.is_current
 
     lineup_implicitly_cleared = False
     if "lineup" in body.model_fields_set and body.lineup is not None:
@@ -501,23 +501,23 @@ async def apply_edition_update(
 
     validate_lineup_allowed(target_edition_type, edition.lineup)
 
-    deactivated: list[str] = []
-    if target_active:
-        deactivated = await deactivate_conflicting_editions(
+    superseded: list[str] = []
+    if target_current:
+        superseded = await supersede_current_editions(
             db, edition_type=target_edition_type, exclude_id=edition.id, actor=actor, request_id=request_id
         )
 
-    # Safe to apply now: any conflicting active row of `target_edition_type` has
-    # already been deactivated and flushed above.
-    for field in ("active", "edition_type"):
+    # Safe to apply now: any conflicting current row of `target_edition_type` has
+    # already been superseded and flushed above.
+    for field in ("is_current", "edition_type"):
         if field in body.model_fields_set and getattr(body, field) is not None:
             setattr(edition, field, getattr(body, field))
 
     details: dict = {"fields_changed": sorted(body.model_fields_set)}
     if lineup_implicitly_cleared:
         details["lineup_cleared"] = True
-    if deactivated:
-        details["deactivated_conflicting_editions"] = deactivated
+    if superseded:
+        details["deactivated_conflicting_editions"] = superseded
     await write_audit_entry(
         db,
         actor=actor,

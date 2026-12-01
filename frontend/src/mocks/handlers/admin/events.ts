@@ -172,7 +172,7 @@ export const eventHandlers = [
             year: edition.year,
             month: edition.month,
             edition_type: edition.edition_type,
-            active: edition.active,
+            is_current: edition.is_current,
           }
         : null,
       products: [],

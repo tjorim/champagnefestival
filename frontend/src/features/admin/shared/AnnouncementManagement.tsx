@@ -14,8 +14,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EyeIcon, EyeOffIcon, PencilIcon, TrashIcon } from "lucide-react";
-import { AdminAddButton, RowActionButton, RowActions } from "@/components/admin/RowActions";
+import { PencilIcon, TrashIcon } from "lucide-react";
+import {
+  AdminAddButton,
+  PublishUnpublishButton,
+  RowActionButton,
+  RowActions,
+} from "@/components/admin/RowActions";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 import {
@@ -42,7 +47,7 @@ const empty: Draft = {
   text_en: "",
   text_fr: "",
   level: "info",
-  active: false,
+  published: false,
   starts_at: null,
   ends_at: null,
   link_url: "",
@@ -78,7 +83,7 @@ function writePayload(item: Draft) {
     text_en: item.text_en,
     text_fr: item.text_fr,
     level: item.level,
-    active: item.active,
+    published: item.published,
     starts_at: item.starts_at,
     ends_at: item.ends_at,
     link_url: item.link_url || null,
@@ -154,7 +159,7 @@ export default function AnnouncementManagement() {
             text_en: item.text_en,
             text_fr: item.text_fr,
             level: item.level,
-            active: item.active,
+            published: item.published,
             starts_at: localDate(item.starts_at),
             ends_at: localDate(item.ends_at),
             link_url: item.link_url,
@@ -213,6 +218,13 @@ export default function AnnouncementManagement() {
       ),
     [],
   );
+  const setPublished = useCallback(
+    (item: Announcement, published: boolean) =>
+      void update(item, { published })
+        .then(refresh)
+        .catch((reason) => setError(apiErrorMessage(reason, m.admin_error_update_announcement()))),
+    [update, refresh],
+  );
   const move = useCallback(
     async (index: number, direction: number) => {
       const ordered = [...items];
@@ -237,28 +249,28 @@ export default function AnnouncementManagement() {
     [items, refresh],
   );
   const now = useNow();
-  type AnnouncementStatus = "disabled" | "scheduled" | "expired" | "active";
+  type AnnouncementStatus = "unpublished" | "scheduled" | "expired" | "published";
   const status = useCallback(
     (item: Announcement): AnnouncementStatus =>
-      !item.active
-        ? "disabled"
+      !item.published
+        ? "unpublished"
         : item.starts_at && new Date(item.starts_at).getTime() > now
           ? "scheduled"
           : item.ends_at && new Date(item.ends_at).getTime() <= now
             ? "expired"
-            : "active",
+            : "published",
     [now],
   );
   const statusLabel = (value: AnnouncementStatus) => {
     switch (value) {
-      case "disabled":
-        return m.admin_announcement_status_disabled();
+      case "unpublished":
+        return m.admin_content_unpublished_badge();
       case "scheduled":
         return m.admin_announcement_status_scheduled();
       case "expired":
         return m.admin_announcement_status_expired();
-      case "active":
-        return m.admin_announcement_status_active();
+      case "published":
+        return m.admin_content_published_badge();
     }
   };
 
@@ -288,26 +300,17 @@ export default function AnnouncementManagement() {
                 label={m.admin_edit_item({ name })}
                 onClick={() => openEditor(item)}
               />
-              <RowActionButton
-                icon={item.active ? EyeOffIcon : EyeIcon}
-                label={
-                  item.active
-                    ? m.admin_announcement_disable_named({ name })
-                    : m.admin_announcement_publish_named({ name })
-                }
-                onClick={() =>
-                  void update(item, { active: !item.active })
-                    .then(refresh)
-                    .catch((reason) =>
-                      setError(apiErrorMessage(reason, m.admin_error_update_announcement())),
-                    )
-                }
+              <PublishUnpublishButton
+                published={item.published}
+                name={name}
+                onPublish={() => setPublished(item, true)}
+                onUnpublish={() => setPublished(item, false)}
               />
             </RowActions>
           );
         },
       }),
-    [update, refresh, handleDelete, openEditor],
+    [setPublished, handleDelete, openEditor],
   );
 
   const columns = useMemo(
@@ -372,7 +375,7 @@ export default function AnnouncementManagement() {
           header: m.admin_status_label(),
           enableSorting: false,
           cell: ({ row }) => (
-            <Badge variant={status(row.original) === "active" ? "success" : "secondary"}>
+            <Badge variant={status(row.original) === "published" ? "success" : "secondary"}>
               {statusLabel(status(row.original))}
             </Badge>
           ),
@@ -524,7 +527,7 @@ export default function AnnouncementManagement() {
                     </AdminField>
                   ))}
                 </div>
-                <form.Field name="active">
+                <form.Field name="published">
                   {(field) => (
                     <AdminCheck
                       className="mt-4"

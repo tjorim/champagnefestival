@@ -44,7 +44,11 @@ export function ChannelList({ editor }: ChannelListProps) {
                 }
               />
             </RowActions>
-            <span>{item.active ? m.signage_channels_active() : m.signage_channels_inactive()}</span>
+            <span>
+              {item.published
+                ? m.admin_content_published_badge()
+                : m.admin_content_unpublished_badge()}
+            </span>
             <a href={channelPath(item.slug)} target="_blank" rel="noreferrer">
               {channelPath(item.slug)}
             </a>

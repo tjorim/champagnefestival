@@ -24,7 +24,7 @@ async def create_faq_item(
     answer_nl: str | None = None,
     answer_fr: str | None = None,
     answer_en: str | None = None,
-    active: bool = True,
+    published: bool = True,
 ) -> dict:
     body = validate_with_schema(
         FaqItemCreate,
@@ -34,7 +34,7 @@ async def create_faq_item(
         answer_nl=answer_nl,
         answer_fr=answer_fr,
         answer_en=answer_en,
-        active=active,
+        published=published,
     )
     async with session_factory() as db:
         try:
@@ -44,7 +44,7 @@ async def create_faq_item(
 
 
 async def list_faq_items(session_factory: Any) -> dict:
-    """Every FAQ item and every locale, active or not, in display order (admin shape)."""
+    """Every FAQ item and every locale, published or not, in display order (admin shape)."""
     async with session_factory() as db:
         return {"faq_items": [item.model_dump() for item in await faq_service.list_faq_items(db)]}
 
@@ -60,7 +60,7 @@ async def update_faq_item(
     answer_nl: str | None = None,
     answer_fr: str | None = None,
     answer_en: str | None = None,
-    active: bool | None = None,
+    published: bool | None = None,
 ) -> dict:
     """Update an FAQ item.
 
@@ -76,7 +76,7 @@ async def update_faq_item(
             "answer_nl": answer_nl,
             "answer_fr": answer_fr,
             "answer_en": answer_en,
-            "active": active,
+            "published": published,
         }.items()
         if v is not None
     }

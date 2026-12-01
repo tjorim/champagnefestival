@@ -109,7 +109,7 @@ test("edits channels and playlists, previews drafts and supports accessible reor
   const notice = page.getByRole("button", { name: "Opgelet", exact: true });
   await expect(notice).toBeVisible();
   await notice.click();
-  await page.getByRole("checkbox", { name: "Slide active", exact: true }).uncheck();
+  await page.getByRole("checkbox", { name: "Slide published", exact: true }).uncheck();
   const hiddenResponse = page.waitForResponse(
     (response) =>
       response.url().includes("/api/signage/preview") && response.request().method() === "POST",
@@ -120,7 +120,7 @@ test("edits channels and playlists, previews drafts and supports accessible reor
       (slide: { kind: string }) => slide.kind === "notice",
     ),
   ).toBe(false);
-  await page.getByRole("checkbox", { name: "Slide active", exact: true }).check();
+  await page.getByRole("checkbox", { name: "Slide published", exact: true }).check();
   await page.getByLabel("Starts at (local time)").fill("2099-01-01T12:00");
   const scheduledResponse = page.waitForResponse(
     (response) =>
@@ -144,5 +144,5 @@ test("edits channels and playlists, previews drafts and supports accessible reor
     .click();
   await notice.click();
   await expect(page.getByLabel("Starts at (local time)")).toHaveValue("");
-  await expect(page.getByRole("checkbox", { name: "Slide active", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Slide published", exact: true })).toBeChecked();
 });
