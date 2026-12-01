@@ -2162,5 +2162,7 @@
   "public_offline_updated": "Last updated: {time}.",
   "public_offline_write": "You're offline. Reconnect before sending this form. Nothing has been queued.",
   "admin_person_matches_unavailable": "Existing people could not be checked. Search the directory before creating a new person.",
-  "page_breadcrumb_label": "Breadcrumb"
+  "page_breadcrumb_label": "Breadcrumb",
+  "nav_this_edition": "This edition",
+  "nav_main_label": "Main navigation"
 }

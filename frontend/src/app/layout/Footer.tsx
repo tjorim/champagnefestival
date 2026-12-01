@@ -1,12 +1,18 @@
+import { cn } from "@/lib/utils";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { Link } from "@tanstack/react-router";
+import { isCurrentPath } from "@/config/navigation";
 import { useNavigationItems } from "./useNavigationItems";
+import { useCurrentPath } from "./PublicShellContext";
 import { getLocale } from "@/paraglide/runtime";
 import { localizedPublicPath } from "@/config/localePath";
 import { m } from "@/paraglide/messages";
 
 const Footer = () => {
-  const navigationItems = useNavigationItems();
+  const { pages, sections } = useNavigationItems();
+  const currentPath = useCurrentPath();
+  const privacyPath = localizedPublicPath("/privacy", getLocale());
+  const privacyIsCurrent = isCurrentPath(privacyPath, currentPath);
   const currentYear = Number(useTodayKey().slice(0, 4));
 
   return (
@@ -16,9 +22,18 @@ const Footer = () => {
           aria-label={m.footer_navigation_label()}
           className="mb-6 flex flex-wrap justify-center gap-x-6 gap-y-2 site-md:justify-start"
         >
-          {navigationItems.map((item) => (
-            <a key={item.href} href={item.href} className="text-inverse no-underline footer-link">
-              {item.getLabel()}
+          {[...pages, ...sections].map((link) => (
+            <a
+              key={link.id}
+              href={link.href}
+              className={cn(
+                "text-inverse footer-link",
+                // The current page is underlined, so it is not marked by colour alone.
+                link.current ? "underline underline-offset-4" : "no-underline",
+              )}
+              aria-current={link.current ? "page" : undefined}
+            >
+              {link.label}
             </a>
           ))}
         </nav>
@@ -30,8 +45,12 @@ const Footer = () => {
           </div>
           <div className="site-md:w-6/12 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1 site-md:justify-end">
             <a
-              href={localizedPublicPath("/privacy", getLocale())}
-              className="text-inverse no-underline footer-link"
+              href={privacyPath}
+              className={cn(
+                "text-inverse footer-link",
+                privacyIsCurrent ? "underline underline-offset-4" : "no-underline",
+              )}
+              aria-current={privacyIsCurrent ? "page" : undefined}
             >
               {m.footer_privacy()}
             </a>

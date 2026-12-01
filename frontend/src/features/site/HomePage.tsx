@@ -1,4 +1,5 @@
 import { useNow } from "@/hooks/useNow";
+import { useScrollToHash } from "@/hooks/useScrollToHash";
 import {
   CalendarPlusIcon,
   CircleArrowDownIcon,
@@ -107,6 +108,8 @@ export function HomePage() {
 
   // Fetch live edition data; keep an empty fallback shape on API errors.
   const { edition, hasEdition, hasLoadError, isLoaded } = useActiveEdition();
+  // A link from an inner page (`/en#faq`) arrives before the sections have rendered.
+  useScrollToHash(isLoaded && !isMaintenanceMode);
   const { producers, sponsors, vendors = [] } = edition;
   useEditionHeroImage(edition.hero_image);
   // Stand labels are an enhancement: a failed or empty lookup just shows no stand lines.

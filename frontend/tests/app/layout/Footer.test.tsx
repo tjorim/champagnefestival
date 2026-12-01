@@ -15,6 +15,8 @@ vi.mock("@/paraglide/messages", () => ({
     nav_faq: () => "FAQ",
     nav_location: () => "Location",
     nav_contact: () => "Contact",
+    nav_main_label: () => "Main navigation",
+    nav_this_edition: () => "This edition",
   },
 }));
 

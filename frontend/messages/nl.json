@@ -2162,5 +2162,7 @@
   "public_offline_updated": "Laatst bijgewerkt: {time}.",
   "public_offline_write": "Je bent offline. Herstel de verbinding voordat je dit formulier verstuurt. Er is niets in een wachtrij geplaatst.",
   "admin_person_matches_unavailable": "Bestaande personen konden niet worden gecontroleerd. Zoek in de personenlijst voordat u een nieuwe persoon aanmaakt.",
-  "page_breadcrumb_label": "Kruimelpad"
+  "page_breadcrumb_label": "Kruimelpad",
+  "nav_this_edition": "Deze editie",
+  "nav_main_label": "Hoofdnavigatie"
 }

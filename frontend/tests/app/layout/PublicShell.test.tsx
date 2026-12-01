@@ -107,6 +107,25 @@ describe("PublicShell", () => {
     expect(within(nav).getAllByRole("link")[0]).toHaveAttribute("href", "/en#schedule");
   });
 
+  it("marks the privacy policy link as the current page in the footer", async () => {
+    renderAt("/en/privacy");
+
+    const footer = await screen.findByRole("contentinfo");
+    expect(within(footer).getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("does not mark the privacy policy link on the landing page", async () => {
+    renderAt("/en");
+
+    const footer = await screen.findByRole("contentinfo");
+    expect(within(footer).getByRole("link", { name: "Privacy Policy" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
   it("offers no registration call to action in the page header", async () => {
     renderAt("/privacy");
 

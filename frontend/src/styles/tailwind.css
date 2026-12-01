@@ -470,6 +470,26 @@
     color: var(--surface-primary);
   }
 
+  /* The current page in the header and menu: an underline in the link's own colour,
+     so it reads in every theme and both colour modes. The extra specificity beats the
+     themes' own link rules, which set `text-decoration: none`. */
+  :root .site-nav-link[aria-current="page"],
+  :root .site-mobile-link[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+
+  /* Small label above a group of links in the slide-in menu. It borrows the links' box so it
+     lines up with them in every theme, and is inert. */
+  .site-mobile-heading {
+    pointer-events: none;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
   .site-mobile-menu-panel {
     color: var(--surface-foreground);
     background: var(--surface-muted);

@@ -132,10 +132,28 @@ header and footer; inner pages keep the shell.
   the `h1` title and an optional lead) and the suspended, error-bounded content.
   The page header never carries a registration call to action; the festival is free
   to enter. A page that adds `PublicPage` needs no header or footer code of its own.
+- **Navigation**: `navigationItems` in `src/config/navigation.ts` is the one list the
+  header, `MobileMenu` and footer read, through `useNavigationItems`. An item is a landing-page
+  anchor (`kind: "anchor"`, optionally hidden by `isVisible`, as Other events is while there
+  is nothing to show) or a page link (`kind: "page"`, with a slug per locale, for example
+  `{ nl: "geschiedenis", en: "history", fr: "histoire" }`, matching the backend's public
+  page registry). A page link appears only when its id is in `usePublishedPages()`, so the
+  menu never links to a page that does not exist; no page is published yet. The current
+  page's link carries `aria-current="page"` and is underlined (`site-nav-link`,
+  `site-mobile-link` and the footer links), which reads in every theme without a
+  per-theme rule. The "My orders" entry (#953) stays out until its email gate passes, and no
+  entry presents registering as the way in.
+- **Grouping**: with page links present, the header groups the landing sections under one
+  "This edition" menu button (`NavigationSectionsMenu`, a Base UI Menu: arrow keys, Escape
+  and focus return come with it) and the mobile menu lists the pages and then a labelled
+  "This edition" list. Without page links the sections stay a flat row, so nothing changes
+  until the first page ships. The footer always lists pages and then sections.
 - **Anchors**: on the landing page the navigation stays `#section`; on an inner page
   `useNavigationItems` and the brand link prefix the landing page's localised path
-  (`/en#faq`) through `PublicShellProvider`. Components outside the shell fall back
-  to plain anchors.
+  (`/en#faq`) through `PublicShellProvider`, which also carries the current path. Components
+  outside the shell fall back to plain anchors. The landing page scrolls to the fragment
+  once its content has rendered (`useScrollToHash`), because the browser's own scroll runs
+  before the sections exist.
 - **Theme variant**: `useVisualTheme` reads the variant from `<html data-visual-theme>`
   through `useSyncExternalStore`, so the shell's switcher and the landing page's
   themed top (Affiche's tile grid, Billet's ticket and the other heroes) stay in step.
@@ -178,8 +196,8 @@ header and footer; inner pages keep the shell.
 - Header and HeaderClassic share `MobileMenu`, a Base UI Dialog sheet that slides
   in from the right below the large breakpoint and holds the section links and
   the staff-only admin entry. The language switcher stays in the header.
-- Navigation comes from `useNavigationItems`, which drops links to sections that
-  are not rendered: Other events is omitted while there are no upcoming bourses
+- Navigation comes from `useNavigationItems` (see "Navigation" above), which drops links to
+  sections that are not rendered: Other events is omitted while there are no upcoming bourses
   or capsule exchanges (`useOtherEventItems`).
 - Web Push opt-in sits inside the contact section (`#notifications`). Its button
   stays enabled; pressing it without consent shows an inline error and focuses
