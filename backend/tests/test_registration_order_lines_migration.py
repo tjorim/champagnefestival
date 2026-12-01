@@ -15,8 +15,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, lazyload
 
 from alembic import command
-from app.models import Edition, Event, Product, Registration, Venue
-from tests.helpers import requires_postgres
+from app.models import Event, Product, Registration, Venue
+from tests.helpers import insert_edition_before_023, requires_postgres
 
 pytestmark = requires_postgres("the Alembic migrations target PostgreSQL")
 
@@ -43,7 +43,7 @@ def test_relational_order_lines_round_trip(monkeypatch):
                 VALUES ('person', 'Person', '{}', '{}', false)
             """)
             )
-            connection.execute(insert(Edition).values(id="edition", year=2026, month="october", venue_id="venue"))
+            insert_edition_before_023(connection)
             connection.execute(
                 insert(Event).values(
                     id="event",

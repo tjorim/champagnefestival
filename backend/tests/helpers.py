@@ -284,3 +284,16 @@ async def _add_consent(db_session, person_id: str, category_key: str = "new_edit
     db_session.add(consent)
     await db_session.commit()
     return consent
+
+
+def insert_edition_before_023(connection: Any, *, id: str = "edition", year: int = 2026, active: bool = True) -> None:
+    """Insert an edition into a database migrated to a revision before 023, where the flag was still ``active``."""
+    from sqlalchemy import text
+
+    connection.execute(
+        text(
+            "INSERT INTO editions (id, year, month, venue_id, edition_type, active, scratchpad, created_at, updated_at) "
+            "VALUES (:id, :year, 'october', 'venue', 'festival', :active, '', now(), now())"
+        ),
+        {"id": id, "year": year, "active": active},
+    )
