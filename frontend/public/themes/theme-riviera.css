@@ -191,8 +191,9 @@
       padding-left: 18rem;
     }
 
-    /* Standalone pages have no side rail: keep the body inset for the fixed top navbar instead. */
-    html[data-visual-theme="riviera"] body:has(.standalone-app) {
+    /* Standalone pages have no side rail: keep the body inset for the fixed top navbar instead.
+       Inner pages of the public shell (also .standalone-app) keep the rail like the home page. */
+    html[data-visual-theme="riviera"] body:has(.standalone-navbar) {
       padding-top: var(--header-height);
       padding-left: 0;
     }
@@ -730,6 +731,12 @@
     box-shadow: var(--shadow-sm);
   }
 
+  /* The default warning yellow disappears on the cream page: inner page titles use the ink. */
+  .site-page-header .site-page-title {
+    color: var(--ink) !important;
+    --layout-highlight: var(--ink) !important;
+  }
+
   .standalone-document-main #privacy-policy .site-content-column {
     color: var(--text-color) !important;
     background-color: var(--surface-color-strong) !important;
@@ -756,6 +763,12 @@
   .standalone-document-main #privacy-policy .text-content {
     color: var(--text-color) !important;
     --layout-content: var(--text-color) !important;
+  }
+
+  /* The default subtle grey is too faint on the cream document card. */
+  .standalone-document-main #privacy-policy .text-subtle {
+    color: var(--ink) !important;
+    --layout-subtle: var(--ink) !important;
   }
 
   @media (max-width: 767.98px) {

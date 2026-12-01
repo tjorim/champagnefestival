@@ -1,4 +1,3 @@
-import { PublicOfflineNotice } from "@/features/site/PublicOfflineNotice";
 import { useNow } from "@/hooks/useNow";
 import {
   CalendarPlusIcon,
@@ -17,10 +16,6 @@ import { lazy, useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import Footer from "@/app/layout/Footer";
-import Header from "@/app/layout/Header";
-import HeaderClassic from "@/app/layout/HeaderClassic";
-import ThemeSwitcher from "@/app/theme/ThemeSwitcher";
 import RivieraFeatureGrid from "@/features/site/riviera/RivieraFeatureGrid";
 import RivieraHero from "@/features/site/riviera/RivieraHero";
 import CuveeHero from "@/features/site/cuvee/CuveeHero";
@@ -38,7 +33,6 @@ import SectionHeading from "@/features/site/SectionHeading";
 import SuspenseWithBoundary from "@/components/SuspenseWithBoundary";
 import LoadWhenVisible from "@/features/site/LoadWhenVisible";
 import LazyRegistrationModal from "@/features/registration/LazyRegistrationModal";
-import AnnouncementBanner from "@/features/site/AnnouncementBanner";
 import MaintenancePage from "@/features/maintenance/MaintenancePage";
 import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { useVisualTheme } from "@/app/theme/useVisualTheme";
@@ -51,7 +45,6 @@ import { dayjs, endOfDay, formatDate, formatDateRange } from "@/lib/format/dateU
 import { generateGoogleMapsUrl } from "@/lib/venue/maps";
 import { editionStandsQueryOptions, type OrganizationStands } from "@/lib/api/standsApi";
 import type { SliderItem } from "@/config/editions";
-import { useBubblesEasterEgg } from "./useBubblesEasterEgg";
 
 const FEATURE_ICON_BY_ID: Record<number, LucideIcon> = {
   1: DoorOpenIcon,
@@ -60,7 +53,6 @@ const FEATURE_ICON_BY_ID: Record<number, LucideIcon> = {
 };
 
 // Components - Lazy loaded
-const BubbleBackground = lazy(() => import("@/features/site/BubbleBackground"));
 // Important visible components with deferred loading
 const Countdown = lazy(() => import("@/features/site/Countdown"));
 const FAQ = lazy(() => import("@/features/site/FAQ"));
@@ -110,7 +102,7 @@ function SuspendedLogoWall({
 }
 
 export function HomePage() {
-  const { variant, setVariant } = useVisualTheme();
+  const { variant } = useVisualTheme();
   const { isMaintenanceMode } = useMaintenanceMode();
 
   // Fetch live edition data; keep an empty fallback shape on API errors.
@@ -131,7 +123,6 @@ export function HomePage() {
   );
 
   const [showRegistrationModal, setShowRegistrationModal] = useState(false);
-  const { showBubbles, handleBrandClick } = useBubblesEasterEgg();
 
   const nowTimestamp = useNow();
   const registrableEvents = useMemo(() => {
@@ -200,34 +191,13 @@ export function HomePage() {
   };
 
   if (isMaintenanceMode) {
-    return (
-      <>
-        <MaintenancePage flyerImage={edition.flyer_image} />
-        {/* Preview-only switcher between the classic and refreshed visual designs */}
-        <ThemeSwitcher variant={variant} onChange={setVariant} />
-      </>
-    );
+    return <MaintenancePage flyerImage={edition.flyer_image} />;
   }
 
   // --- Main marketing page ---
 
   return (
-    <div className="App">
-      {/* Skip link for keyboard users */}
-      <a href="#main-content" className="skip-link">
-        {m.accessibility_skip_to_content()}
-      </a>
-
-      {showBubbles && (
-        <SuspenseWithBoundary fallback={null} errorFallback={null}>
-          <BubbleBackground />
-        </SuspenseWithBoundary>
-      )}
-
-      {/* Header & Navigation */}
-      {variant === "classic" ? <HeaderClassic /> : <Header onBrandClick={handleBrandClick} />}
-      <PublicOfflineNotice />
-      <AnnouncementBanner />
+    <>
       <EventStructuredData />
 
       <main id="main-content">
@@ -718,18 +688,12 @@ export function HomePage() {
         )}
       </main>
 
-      {/* Footer */}
-      <Footer />
-
       {/* VIP Registration Modal */}
       <LazyRegistrationModal
         show={showRegistrationModal}
         onHide={() => setShowRegistrationModal(false)}
         event={registrableEvents[0] ?? null}
       />
-
-      {/* Preview-only switcher between the classic and refreshed visual designs */}
-      <ThemeSwitcher variant={variant} onChange={setVariant} />
-    </div>
+    </>
   );
 }
