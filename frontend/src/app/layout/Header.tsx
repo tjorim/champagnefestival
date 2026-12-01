@@ -1,7 +1,9 @@
+import { m } from "@/paraglide/messages";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useNavigationItems } from "./useNavigationItems";
 import BrandWordmark from "./BrandWordmark";
 import MobileMenu from "./MobileMenu";
+import { NavigationSectionsMenu } from "./NavigationSectionsMenu";
 import { useLandingAnchorBase } from "./PublicShellContext";
 
 interface HeaderProps {
@@ -9,7 +11,7 @@ interface HeaderProps {
 }
 
 const Header = ({ onBrandClick }: HeaderProps) => {
-  const navigationItems = useNavigationItems();
+  const { pages, sections, grouped } = useNavigationItems();
   const anchorBase = useLandingAnchorBase();
   return (
     <header className="site-header fixed z-header flex items-center riviera:site-lg:items-start">
@@ -22,13 +24,30 @@ const Header = ({ onBrandClick }: HeaderProps) => {
           <BrandWordmark />
         </a>
 
-        <div className="site-nav hidden site-lg:flex riviera:site-lg:grid">
-          {navigationItems.map((item) => (
-            <a key={item.href} href={item.href} className="site-nav-link">
-              {item.getLabel()}
+        <nav
+          aria-label={m.nav_main_label()}
+          className="site-nav hidden site-lg:flex riviera:site-lg:grid"
+        >
+          {pages.map((link) => (
+            <a
+              key={link.id}
+              href={link.href}
+              className="site-nav-link"
+              aria-current={link.current ? "page" : undefined}
+            >
+              {link.label}
             </a>
           ))}
-        </div>
+          {grouped ? (
+            <NavigationSectionsMenu links={sections} triggerClassName="site-nav-link" />
+          ) : (
+            sections.map((link) => (
+              <a key={link.id} href={link.href} className="site-nav-link">
+                {link.label}
+              </a>
+            ))
+          )}
+        </nav>
 
         <div className="flex items-center gap-2">
           <LanguageSwitcher />

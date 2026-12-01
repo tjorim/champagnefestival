@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import {
+  isCurrentPath,
+  navigationItems,
+  pageLinkPath,
+  resolveNavigation,
+  type NavigationContext,
+  type NavigationItem,
+  type PageNavigationItem,
+} from "@/config/navigation";
+
+// An example page link: production has none yet, so the mechanism is tested with this one.
+const history: PageNavigationItem = {
+  kind: "page",
+  id: "history",
+  slugs: { nl: "geschiedenis", en: "history", fr: "histoire" },
+  getLabel: () => "History",
+};
+const editions: PageNavigationItem = {
+  kind: "page",
+  id: "editions",
+  slugs: { nl: "edities", en: "editions", fr: "editions" },
+  getLabel: () => "Previous editions",
+};
+const list: NavigationItem[] = [editions, history, ...navigationItems];
+
+function context(overrides: Partial<NavigationContext> = {}): NavigationContext {
+  return {
+    locale: "nl",
+    currentPath: "/",
+    anchorBase: "",
+    hasOtherEvents: false,
+    publishedPages: new Set(),
+    ...overrides,
+  };
+}
+
+describe("navigation list", () => {
+  it("has no page link and no registration or orders entry in production", () => {
+    expect(navigationItems.filter((item) => item.kind === "page")).toEqual([]);
+    expect(navigationItems.map((item) => item.id)).toEqual([
+      "schedule",
+      "other-events",
+      "faq",
+      "map",
+      "contact",
+    ]);
+  });
+});
+
+describe("pageLinkPath", () => {
+  it("leaves Dutch unprefixed and puts the translated slug under /en and /fr", () => {
+    expect(pageLinkPath(history, "nl")).toBe("/geschiedenis");
+    expect(pageLinkPath(history, "en")).toBe("/en/history");
+    expect(pageLinkPath(history, "fr")).toBe("/fr/histoire");
+  });
+});
+
+describe("isCurrentPath", () => {
+  it("matches the page itself, a trailing slash and the pages below it", () => {
+    expect(isCurrentPath("/en/editions", "/en/editions")).toBe(true);
+    expect(isCurrentPath("/en/editions", "/en/editions/")).toBe(true);
+    expect(isCurrentPath("/en/editions", "/en/editions/2026")).toBe(true);
+  });
+
+  it("does not match a sibling that starts with the same letters, or an unknown path", () => {
+    expect(isCurrentPath("/en/editions", "/en/editions-archive")).toBe(false);
+    expect(isCurrentPath("/en/editions", "/en")).toBe(false);
+    expect(isCurrentPath("/en/editions", "")).toBe(false);
+  });
+});
+
+describe("resolveNavigation", () => {
+  it("shows a page link only once its page is published", () => {
+    const none = resolveNavigation(list, context());
+    expect(none.pages).toEqual([]);
+    expect(none.grouped).toBe(false);
+
+    const some = resolveNavigation(list, context({ publishedPages: new Set(["history"]) }));
+    expect(some.pages.map((link) => link.id)).toEqual(["history"]);
+  });
+
+  it("keeps page links in list order with translated paths per locale", () => {
+    const published = new Set(["history", "editions"]);
+    const nl = resolveNavigation(list, context({ publishedPages: published }));
+    expect(nl.pages.map((link) => link.href)).toEqual(["/edities", "/geschiedenis"]);
+
+    const fr = resolveNavigation(list, context({ locale: "fr", publishedPages: published }));
+    expect(fr.pages.map((link) => link.href)).toEqual(["/fr/editions", "/fr/histoire"]);
+  });
+
+  it("marks only the page being shown as current", () => {
+    const published = new Set(["history", "editions"]);
+    const resolved = resolveNavigation(
+      list,
+      context({ locale: "en", currentPath: "/en/editions/2026", publishedPages: published }),
+    );
+    expect(resolved.pages.map((link) => [link.id, link.current])).toEqual([
+      ["editions", true],
+      ["history", false],
+    ]);
+    expect(resolved.sections.every((link) => !link.current)).toBe(true);
+  });
+
+  it("keeps anchors in-page on the landing page and prefixes them on an inner page", () => {
+    const home = resolveNavigation(list, context());
+    expect(home.sections.map((link) => link.href)).toEqual([
+      "#schedule",
+      "#faq",
+      "#map",
+      "#contact",
+    ]);
+
+    const inner = resolveNavigation(list, context({ anchorBase: "/en", locale: "en" }));
+    expect(inner.sections.map((link) => link.href)).toEqual([
+      "/en#schedule",
+      "/en#faq",
+      "/en#map",
+      "/en#contact",
+    ]);
+
+    const dutchInner = resolveNavigation(list, context({ anchorBase: "/" }));
+    expect(dutchInner.sections[0]?.href).toBe("/#schedule");
+  });
+
+  it("shows Other events only while there is something to show", () => {
+    const without = resolveNavigation(list, context());
+    expect(without.sections.map((link) => link.id)).not.toContain("other-events");
+    const withEvents = resolveNavigation(list, context({ hasOtherEvents: true }));
+    expect(withEvents.sections.map((link) => link.id)).toContain("other-events");
+  });
+
+  it("groups the sections only when page links sit next to them", () => {
+    expect(resolveNavigation(list, context()).grouped).toBe(false);
+    expect(resolveNavigation(list, context({ publishedPages: new Set(["history"]) })).grouped).toBe(
+      true,
+    );
+  });
+});

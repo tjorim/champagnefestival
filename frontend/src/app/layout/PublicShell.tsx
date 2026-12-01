@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Outlet, useMatches } from "@tanstack/react-router";
+import { Outlet, useMatches, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { localizedPublicPath } from "@/config/localePath";
 import { m } from "@/paraglide/messages";
@@ -29,6 +29,7 @@ export function PublicShellFrame({ isHome, children }: { isHome: boolean; childr
   const { variant, setVariant } = useVisualTheme();
   const { isMaintenanceMode } = useMaintenanceMode();
   const { showBubbles, handleBrandClick } = useBubblesEasterEgg();
+  const currentPath = useRouterState({ select: (state) => state.location.pathname });
   const anchorBase = isHome ? "" : localizedPublicPath("/", getLocale());
   const themeSwitcher = <ThemeSwitcher variant={variant} onChange={setVariant} />;
 
@@ -42,7 +43,7 @@ export function PublicShellFrame({ isHome, children }: { isHome: boolean; childr
   }
 
   return (
-    <PublicShellProvider value={{ anchorBase }}>
+    <PublicShellProvider value={{ anchorBase, currentPath }}>
       {/* Inner pages share the standalone document styling every theme already has. */}
       <div className={cn("App", !isHome && "standalone-app")}>
         <a href="#main-content" className="skip-link">

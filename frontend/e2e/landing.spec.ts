@@ -76,3 +76,55 @@ test("privacy locale switching keeps the document and hash", async ({ page }) =>
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("#privacy-policy")).toBeVisible();
 });
+
+test.describe("Navigation from an inner page", () => {
+  // An unprefixed path takes the browser's language, so pin Dutch for the unprefixed case.
+  test.use({ locale: "nl-BE" });
+
+  const inner = [
+    { path: "/privacy", landing: "/", lang: "nl" },
+    { path: "/en/privacy", landing: "/en", lang: "en" },
+    { path: "/fr/privacy", landing: "/fr", lang: "fr" },
+  ];
+
+  for (const { path, landing, lang } of inner) {
+    test(`header and footer sections lead back to the landing page from ${path}`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator(".site-nav").locator('a[href$="#faq"]')).toHaveAttribute(
+        "href",
+        `${landing}#faq`,
+      );
+
+      await page.locator("footer nav").locator('a[href$="#faq"]').click();
+      await expect(page).toHaveURL(new RegExp(`${landing === "/" ? "/" : landing}#faq$`));
+      await expect(page.locator("main#main-content #welcome")).toBeVisible();
+      await expect(page.locator("#faq")).toBeInViewport();
+    });
+
+    test(`marks the privacy policy as the current page on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('footer a[aria-current="page"]')).toHaveAttribute("href", path);
+      await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveCount(0);
+    });
+  }
+
+  test("the landing page marks no page as current", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("footer")).toBeVisible();
+    await expect(page.locator('[aria-current="page"]')).toHaveCount(0);
+  });
+
+  test("the mobile menu leads back to a section of the landing page", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/en/privacy");
+
+    await page.locator(".site-menu-button").click();
+    const menu = page.getByRole("dialog");
+    await menu.getByRole("link", { name: "FAQ" }).click();
+    await expect(page).toHaveURL(/\/en#faq$/);
+    await expect(page.locator("#faq")).toBeInViewport();
+  });
+});

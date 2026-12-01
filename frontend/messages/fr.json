@@ -2162,5 +2162,7 @@
   "public_offline_updated": "Dernière mise à jour : {time}.",
   "public_offline_write": "Vous êtes hors ligne. Reconnectez-vous avant d’envoyer ce formulaire. Rien n’a été mis en attente.",
   "admin_person_matches_unavailable": "Les personnes existantes n’ont pas pu être vérifiées. Recherchez dans l’annuaire avant de créer une nouvelle personne.",
-  "page_breadcrumb_label": "Fil d'Ariane"
+  "page_breadcrumb_label": "Fil d'Ariane",
+  "nav_this_edition": "Cette édition",
+  "nav_main_label": "Navigation principale"
 }

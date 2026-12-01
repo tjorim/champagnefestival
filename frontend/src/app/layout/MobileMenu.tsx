@@ -13,11 +13,11 @@ interface MobileMenuProps {
 }
 
 /**
- * Slide-in navigation sheet for narrow screens: the page sections as large tap
- * targets, with the staff-only admin entry kept out of the crowded header.
+ * Slide-in navigation sheet for narrow screens: the page links and sections as
+ * large tap targets, with the staff-only admin entry kept out of the crowded header.
  */
 const MobileMenu = ({ triggerClassName }: MobileMenuProps) => {
-  const navigationItems = useNavigationItems();
+  const { pages, sections, grouped } = useNavigationItems();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -40,17 +40,47 @@ const MobileMenu = ({ triggerClassName }: MobileMenuProps) => {
               <XIcon aria-hidden="true" />
             </Dialog.Close>
           </div>
-          <nav aria-label={m.admin_toggle_navigation()} className="flex flex-col gap-1">
-            {navigationItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="site-mobile-link text-xl"
-                onClick={close}
-              >
-                {item.getLabel()}
-              </a>
-            ))}
+          <nav aria-label={m.nav_main_label()} className="flex flex-col gap-6">
+            {pages.length > 0 && (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {pages.map((link) => (
+                  <li key={link.id}>
+                    <a
+                      href={link.href}
+                      className="site-mobile-link text-xl"
+                      aria-current={link.current ? "page" : undefined}
+                      onClick={close}
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {sections.length > 0 && (
+              <div className="flex flex-col gap-1">
+                {grouped && (
+                  <p
+                    id="site-mobile-sections"
+                    className="site-mobile-link site-mobile-heading m-0 text-sm"
+                  >
+                    {m.nav_this_edition()}
+                  </p>
+                )}
+                <ul
+                  aria-labelledby={grouped ? "site-mobile-sections" : undefined}
+                  className="m-0 flex list-none flex-col gap-1 p-0"
+                >
+                  {sections.map((link) => (
+                    <li key={link.id}>
+                      <a href={link.href} className="site-mobile-link text-xl" onClick={close}>
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </nav>
           <Link
             to="/admin"
