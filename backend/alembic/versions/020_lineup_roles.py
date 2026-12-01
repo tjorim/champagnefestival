@@ -14,7 +14,8 @@ its organization's current type, so what the public site, signage and exports sh
   still is not: the API exposes a tier only for sponsors.
 
 The column is added nullable, filled and only then made ``NOT NULL`` with its CHECK, so a row never exists
-without a role.
+without a role. Adding the CHECK validates the existing rows under a brief table lock, which is acceptable for
+this tiny table.
 
 Downgrade drops the column and its CHECK. The role itself is not kept: older code derives it again from
 ``organizations.type``, so a role that was changed away from the organization's type reverts to that type.

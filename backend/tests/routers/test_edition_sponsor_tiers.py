@@ -397,3 +397,39 @@ async def test_the_lineup_can_be_sent_back_after_an_organization_is_archived(cli
         headers=ADMIN_HEADERS,
     )
     assert rejected.status_code == 400
+
+
+@pytest.mark.anyio
+async def test_a_sponsor_changing_role_without_a_tier_key_loses_its_stored_level(client, db_session):
+    from sqlalchemy import select
+
+    from app.models import EditionOrganization
+
+    venue_id = await _venue(client)
+    ids = await _lineup(client)
+    await client.post(
+        "/api/editions",
+        json={
+            "id": "tiers-role-change",
+            "year": 2099,
+            "month": "march",
+            "venue_id": venue_id,
+            "lineup": [_entry(ids["alpha"], "sponsor", "main")],
+        },
+        headers=ADMIN_HEADERS,
+    )
+    changed = await client.put(
+        "/api/editions/tiers-role-change",
+        json={"lineup": [{"organization_id": ids["alpha"], "role": "producer"}]},
+        headers=ADMIN_HEADERS,
+    )
+    assert changed.status_code == 200, changed.text
+    back = await client.put(
+        "/api/editions/tiers-role-change",
+        json={"lineup": [{"organization_id": ids["alpha"], "role": "sponsor"}]},
+        headers=ADMIN_HEADERS,
+    )
+    assert back.json()["lineup"][0]["sponsor_tier"] is None
+    # The stored row, not only the response, must have lost the level in between.
+    stored = await db_session.scalar(select(EditionOrganization.sponsor_tier))
+    assert stored is None

@@ -1,4 +1,4 @@
-"""Marker replacement into the built frontend shell for `/` and `/privacy` (#992).
+"""Marker replacement into the built frontend shell for the public pages (#992, #1801).
 
 The shell (`index.html`
 as built by Vite) stays owned by the frontend; this module only fills
@@ -17,8 +17,7 @@ from __future__ import annotations
 import html
 import json
 import re
-from collections.abc import Mapping
-from urllib.parse import urlsplit
+from collections.abc import Mapping, Sequence
 
 from app.services.frontend_i18n_snippets import FAQ_TITLE, SCHEDULE_TITLE, Locale
 
@@ -71,12 +70,21 @@ def _rewrite_html_lang(shell_html: str, lang: str) -> str:
 
 
 def rewrite_head_meta(
-    shell_html: str, *, title: str, description: str, url: str, locale: Locale, image: str | None = None
+    shell_html: str,
+    *,
+    title: str,
+    description: str,
+    url: str,
+    locale: Locale,
+    alternates: Sequence[tuple[str, str]],
+    image: str | None = None,
 ) -> str:
     """Rewrite the shell's static title/description/og:*/twitter:*/canonical/lang
     in place — see module docstring. *image* (an absolute URL, the active
     edition's uploaded sharing image) replaces `og:image`/`twitter:image`; without
-    it the shell keeps its static default. Each substitution is `count=1` and
+    it the shell keeps its static default. *alternates* are the page's `(hreflang, URL)`
+    pairs from the public page registry (`alternate_urls`): translated slugs differ per
+    locale, so they cannot be derived from *url*. Each substitution is `count=1` and
     matched by attribute name/value, not by the placeholder text Vite already
     replaced at build time (this process only ever sees the built output)."""
     html_out = _rewrite_title(shell_html, title)
@@ -92,18 +100,12 @@ def rewrite_head_meta(
         html_out = _rewrite_meta_content(html_out, attr="property", value="og:image", content=image)
         html_out = _rewrite_meta_content(html_out, attr="name", value="twitter:image", content=image)
     html_out = _rewrite_link_href(html_out, rel="canonical", href=url)
-    # Alternates must follow the current document (including privacy), not the shell's homepage.
-    parsed = urlsplit(url)
-    path = parsed.path
-    if path.split("/")[1:2] in (["en"], ["fr"]):
-        path = path[3:]
-    base = f"{parsed.scheme}://{parsed.netloc}"
+    # Alternates must follow the current document, not the shell's homepage.
     html_out = re.sub(r'<link\b(?=[^>]*\brel=["\']alternate["\'])(?=[^>]*\bhreflang=)[^>]*>', "", html_out)
-    alternates = "".join(
-        f'<link rel="alternate" hreflang="{language}" href="{html.escape(base + prefix + path, quote=True)}">'
-        for language, prefix in (("nl", ""), ("en", "/en"), ("fr", "/fr"), ("x-default", ""))
+    alternate_links = "".join(
+        f'<link rel="alternate" hreflang="{_attr(language)}" href="{_attr(href)}">' for language, href in alternates
     )
-    html_out = html_out.replace("</head>", alternates + "</head>")
+    html_out = html_out.replace("</head>", alternate_links + "</head>")
     html_out = _rewrite_html_lang(html_out, locale)
     return html_out
 

@@ -515,12 +515,15 @@ organization's part in an edition (#1654): an ordered list of entries
 `{organization_id, role, sponsor_tier, position}`, read and written as one list by REST
 (`lineup` on `EditionCreate`/`EditionUpdate`, `EditionOut.lineup`) and MCP
 (`create_edition`/`update_edition`). The order of the list is the admin-defined display
-order (`position` is only returned). `role` is `producer`, `sponsor` or `vendor`
+order: requests send `{organization_id, role, sponsor_tier}` and only responses add `position`.
+On update, a sponsor entry that omits `sponsor_tier` keeps its stored level (null clears it). `role` is `producer`, `sponsor` or `vendor`
 (`LineupRole`); `sponsor_tier` (`main`, `partner` or `supporter`, `SponsorTier`) is only
 valid on the `sponsor` role (a 422 otherwise), and a sponsor without one is untiered. An
-organization appears once per lineup, must exist and be active (a 400 otherwise), and loses
-its entry (and level) when it leaves the lineup or is deleted. Omitting `lineup` on update
-keeps the entries; a list replaces them all.
+organization appears once per lineup. A newly added organization must exist and be active
+(a 400 otherwise); an entry already stored in the lineup may stay when its organization is
+archived, so a lineup can be sent back unchanged. An organization loses its entry (and level)
+when it leaves the lineup or is deleted. Omitting `lineup` on update keeps the entries; a list
+replaces them all.
 
 `organizations.type` (`producer`, `sponsor`, `vendor`) is only a default suggestion: it
 pre-fills the role when an organization is added to a lineup in the admin UI and still

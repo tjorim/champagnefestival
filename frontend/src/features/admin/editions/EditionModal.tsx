@@ -95,28 +95,34 @@ function suggestedRole(type: string | undefined): LineupRole {
   return LINEUP_ROLES.find((role) => role === type) ?? "producer";
 }
 
-/** The saved lineup in its admin-defined order, named from the organisations the response embeds. */
-function lineupDrafts(initial: Edition | null | undefined): DraftEntry[] {
+/**
+ * The saved lineup in its admin-defined order. Every stored entry is kept: the response names only
+ * active organisations, so an entry without a name belongs to an archived organisation and takes its
+ * name from the organisation list (or its id until that list has loaded). Dropping it would delete
+ * it from the edition on the next save.
+ */
+function lineupDrafts(
+  initial: Edition | null | undefined,
+  organizations: readonly Organization[] = [],
+): DraftEntry[] {
   const names = new Map<number, string>(
     [...(initial?.producers ?? []), ...(initial?.sponsors ?? []), ...(initial?.vendors ?? [])].map(
       (item) => [item.id, item.name] as const,
     ),
   );
+  const known = new Map(organizations.map((organization) => [organization.id, organization]));
   return [...(initial?.lineup ?? [])]
     .sort((left, right) => left.position - right.position)
-    .flatMap((entry) => {
-      const name = names.get(entry.organization_id);
-      // An inactive organisation is left out of the response; saving the form then drops it.
-      if (name === undefined) return [];
-      return [
-        {
-          id: entry.organization_id,
-          name,
-          role: entry.role,
-          tier: entry.sponsor_tier ?? null,
-          isArchived: false,
-        },
-      ];
+    .map((entry) => {
+      const listed = names.get(entry.organization_id);
+      const organization = known.get(entry.organization_id);
+      return {
+        id: entry.organization_id,
+        name: listed ?? organization?.name ?? String(entry.organization_id),
+        role: entry.role,
+        tier: entry.sponsor_tier ?? null,
+        isArchived: listed === undefined || organization?.active === false,
+      };
     });
 }
 
@@ -295,7 +301,7 @@ export default function EditionModal({
   const edition_type = useSelector(form.atom, (s) => s.values.edition_type as EditionType);
   const isFestival = edition_type === "festival";
 
-  // Once the organization list loads, refresh the entries' archived state from it. The
+  // Once the organization list loads, refresh the entries' names and archived state from it. The
   // ids, roles and levels stay as seeded — this only enriches them, so it must not run
   // after the user starts editing.
   useEffect(() => {
@@ -304,9 +310,9 @@ export default function EditionModal({
     const byId = new Map([...act, ...arch].map((option) => [option.value, option]));
     form.setFieldValue(
       "lineup",
-      lineupDrafts(record).map((entry) => ({
+      lineupDrafts(record, allOrganizations).map((entry) => ({
         ...entry,
-        isArchived: byId.get(entry.id)?.isArchived ?? false,
+        isArchived: byId.get(entry.id)?.isArchived ?? entry.isArchived,
       })),
     );
     hydratedRef.current = true;

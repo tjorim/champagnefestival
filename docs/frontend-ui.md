@@ -112,6 +112,46 @@ refresh pristine forms while preserving dirty contact drafts during unrelated
 maintenance refreshes. A successful save establishes a pristine baseline only
 if no newer edits arrived while that save was pending.
 
+## Public page shell (#1799)
+
+Every public page renders inside one layout route, `public-layout` in
+`frontend/src/app/router.tsx`, whose component is `PublicShell`
+(`src/app/layout/PublicShell.tsx`). The shell owns the skip link, `Header` or
+`HeaderClassic`, `PublicOfflineNotice`, `AnnouncementBanner`, `Footer`, the
+bubbles easter egg and the preview `ThemeSwitcher`; a page supplies only its own
+`<main id="main-content">`. The landing page (`/`, `/en`, `/fr`, marked with
+`staticData.publicHome`) is the first child and `/privacy` (and its `/en`, `/fr`
+variants) the second. Standalone utility routes (`/check-in`, `/venue-plan`,
+`/me`, `/admin` and the email pages) keep `StandaloneRoute` and its own navbar.
+Unknown paths still show the landing page, through `PublicShellFrame`. While
+maintenance mode is on, the landing page shows its placeholder without the
+header and footer; inner pages keep the shell.
+
+- **Inner pages** wrap their content in `PublicPage` (`src/app/layout/PublicPage.tsx`):
+  a `main` landmark holding `PageHeader` (a breadcrumb back to the landing page,
+  the `h1` title and an optional lead) and the suspended, error-bounded content.
+  The page header never carries a registration call to action; the festival is free
+  to enter. A page that adds `PublicPage` needs no header or footer code of its own.
+- **Anchors**: on the landing page the navigation stays `#section`; on an inner page
+  `useNavigationItems` and the brand link prefix the landing page's localised path
+  (`/en#faq`) through `PublicShellProvider`. Components outside the shell fall back
+  to plain anchors.
+- **Theme variant**: `useVisualTheme` reads the variant from `<html data-visual-theme>`
+  through `useSyncExternalStore`, so the shell's switcher and the landing page's
+  themed top (Affiche's tile grid, Billet's ticket and the other heroes) stay in step.
+  The themed tops belong to the landing page only; the shell does not render them.
+- **Theme styling**: inner pages carry `standalone-app` and `standalone-document-main`, so
+  every runtime theme's existing standalone-document rules give them their page and
+  content surfaces, while `.site-header` and `.site-footer` style the chrome as on the
+  landing page. `PageHeader` itself uses semantic colours only and is hooked as
+  `.site-page-header`, `.site-page-title`, `.site-page-lead` and `.site-page-breadcrumb`;
+  a theme restyles it inside its `components` layer (see Riviera, where the side rail
+  stays for inner pages and the title takes the ink colour, and Cuvée, whose title takes
+  the light foil gold). Theme rules that must beat the title's `text-highlight` utility
+  use `!important`, like the existing standalone overrides.
+- `Breadcrumb` (`@/components/ui/breadcrumb`) is the shadcn component, minus the
+  ellipsis and its hard-coded English label (the caller passes a translated one).
+
 ## Public interactions and accessibility
 
 - `FestivalFacts` sits below every hero variant with the dates, the venue and the
@@ -120,7 +160,8 @@ if no newer edits arrived while that save was pending.
   when nothing is or will become registrable. It and the venue details above the
   map use semantic colours only; themes may refine them through
   `data-slot="festival-facts"`, `"venue-details"` and `"registration-opens"`.
-  The footer repeats the navigation.
+  The footer repeats the navigation. Header, banner, footer and the theme switcher
+  come from the public page shell (see above), not from the landing page.
 - `BrandWordmark` renders the festival name after the printed logo: "CHAMPAGNE"
   over a red script "festival", stacked so the full name fits narrow headers.
   The letterforms are fixed; themes only set `--wordmark-champagne` and

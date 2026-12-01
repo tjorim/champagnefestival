@@ -116,4 +116,15 @@ describe("useVisualTheme", () => {
     expect(() => act(() => result.current.setVariant("remuage"))).not.toThrow();
     expect(result.current.variant).toBe("remuage");
   });
+
+  it("keeps every consumer on the same variant", () => {
+    // The shell's switcher and the home page's themed top are separate hook consumers.
+    const shell = renderHook(() => useVisualTheme());
+    const page = renderHook(() => useVisualTheme());
+
+    act(() => shell.result.current.setVariant("billet"));
+
+    expect(shell.result.current.variant).toBe("billet");
+    expect(page.result.current.variant).toBe("billet");
+  });
 });

@@ -250,7 +250,7 @@ def set_lineup(edition: Edition, lineup: Sequence[EditionLineupEntryIn]) -> None
     for position, item in enumerate(lineup):
         entry = existing.get(item.organization_id) or EditionOrganization(organization_id=item.organization_id)
         # A sponsor that leaves `sponsor_tier` out keeps the stored level; null clears it.
-        keep_tier = "sponsor_tier" not in item.model_fields_set and entry.role == "sponsor"
+        keep_tier = "sponsor_tier" not in item.model_fields_set and entry.role == "sponsor" and item.role == "sponsor"
         entry.sponsor_tier = entry.sponsor_tier if keep_tier else item.sponsor_tier if item.role == "sponsor" else None
         entry.role = item.role
         entry.position = position

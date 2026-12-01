@@ -25,6 +25,8 @@ from dataclasses import dataclass
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.errors import NotFoundError
+
 logger = logging.getLogger(__name__)
 
 TTL_SECONDS = 60
@@ -53,7 +55,8 @@ class RenderCache:
 
         On a refresh failure, falls back to the previous value if one exists
         (last-known-good — see module docstring) and re-raises only when
-        there is nothing to fall back to.
+        there is nothing to fall back to. A `NotFoundError` is an answer, not a
+        failure: it drops the entry and propagates.
         """
         now = time.monotonic()
         entry = self._entries.get(key)
@@ -61,6 +64,10 @@ class RenderCache:
             return entry.value
         try:
             value = await render()
+        except NotFoundError:
+            # A page that was unpublished or removed must 404, not linger as a stale render.
+            self._entries.pop(key, None)
+            raise
         except Exception:
             if entry is not None:
                 logger.warning("public_render_cache: refresh failed for key=%r, serving stale value.", key)

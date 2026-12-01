@@ -14,6 +14,7 @@ import {
   VenuePlanRoute,
 } from "@/app/StandaloneRoutes";
 import { HomePage } from "@/features/site/HomePage";
+import { PublicShell, PublicShellFrame } from "@/app/layout/PublicShell";
 import { LazyAuthProvider } from "@/app/providers/LazyAuthProvider";
 import { initializeVisualTheme } from "@/app/theme/useVisualTheme";
 import { createAppRouter } from "@/app/router";
@@ -31,8 +32,18 @@ const queryClient = new QueryClient({
   },
 });
 
+function NotFound() {
+  return (
+    <PublicShellFrame isHome>
+      <HomePage />
+    </PublicShellFrame>
+  );
+}
+
 const router = createAppRouter({
   App: HomePage,
+  PublicShell,
+  NotFound,
   AdminPage,
   CheckInRoute,
   PrivacyPolicyRoute,

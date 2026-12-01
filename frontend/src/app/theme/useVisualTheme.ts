@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import {
   DEFAULT_VISUAL_THEME,
   getVisualThemeDefinition,
@@ -30,6 +30,13 @@ function readStoredVariant(): VisualThemeVariant {
     // Storage may be unavailable (disabled, sandboxed iframe); fall back to the default variant.
   }
   return DEFAULT_VISUAL_THEME;
+}
+
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 function applyBrowserThemeColors(variant: VisualThemeVariant): void {
@@ -83,11 +90,13 @@ export function initializeVisualTheme(): void {
 }
 
 export function useVisualTheme(): UseVisualThemeResult {
-  const [variant, setVariantState] = useState<VisualThemeVariant>(readStoredVariant);
+  // The active variant lives on <html>, so the shell's switcher and the page that reads the
+  // variant (the home page's themed top) stay in step without a shared parent.
+  const variant = useSyncExternalStore(subscribe, readStoredVariant, () => DEFAULT_VISUAL_THEME);
 
   const setVariant = useCallback((next: VisualThemeVariant) => {
-    setVariantState(next);
     applyVisualTheme(next);
+    listeners.forEach((listener) => listener());
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {

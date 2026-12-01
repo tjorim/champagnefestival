@@ -27,11 +27,10 @@ export default function PrivacyPolicyPage() {
   });
 
   return (
-    <section id="privacy-policy" className="py-12">
+    <section id="privacy-policy" className="pt-6 pb-12">
       <div className="site-container mx-auto w-full">
         <div className="flex flex-wrap -mx-3 *:w-full *:px-column-gutter justify-center">
           <div className="w-full site-content-column site-md:w-content-md site-lg:w-content-lg">
-            <h1 className="mb-2 text-highlight">{m.privacy_title()}</h1>
             {query.data && (
               <p className="text-subtle mb-6">
                 {m.privacy_last_updated()}:{" "}

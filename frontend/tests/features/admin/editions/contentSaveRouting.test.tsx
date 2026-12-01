@@ -6,8 +6,8 @@ import { jsonResponse } from "@/mocks/response";
  * which the save read as "existing" and sent as an update against an id the
  * server had never seen. The modal now hands over `null` for a new one.
  *
- * EditionModal's organization payload is pinned here too: the API rejects vendor
- * ids on an edition, so the form must submit producers and sponsors only.
+ * EditionModal's lineup payload is pinned here too: every stored entry, including
+ * one for an archived organisation, goes back with its role and level.
  */
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -162,6 +162,62 @@ describe("saving a festival edition submits its lineup entries", () => {
     expect(submitted!.lineup).toEqual([
       { organization_id: 5, role: "vendor" },
       { organization_id: 1, role: "producer" },
+    ]);
+  });
+
+  it("keeps the entry of an archived organisation, which the response leaves unnamed", async () => {
+    let submitted: { lineup?: Record<string, unknown>[] } | null = null;
+    server.use(
+      http.put("/api/editions/:id", async ({ request }) => {
+        submitted = (await request.json()) as typeof submitted;
+        return new Response(null, { status: 500 });
+      }),
+    );
+    const retired = { ...seedOrganizations[0]!, id: 9901, name: "Retired Cellar", active: false };
+    const edition = {
+      id: "march-2027",
+      year: 2027,
+      month: "march",
+      edition_type: "festival",
+      active: true,
+      dates: ["2027-03-06"],
+      venue: { id: "venue-01", name: "Brussels Expo", city: "Brussels", active: true },
+      events: [],
+      // The response names active organisations only, so the archived sponsor has no name here.
+      lineup: [
+        { organization_id: 1, role: "producer", sponsor_tier: null, position: 0 },
+        { organization_id: 9901, role: "sponsor", sponsor_tier: "main", position: 1 },
+      ],
+      producers: [{ id: 1, name: "Mo\u00ebt", image: "", website: "" }],
+      sponsors: [],
+      vendors: [],
+    } as unknown as Edition;
+
+    render(
+      withQuery(
+        <EditionModal
+          show
+          initial={edition}
+          venues={
+            [{ id: "venue-01", name: "Brussels Expo", city: "Brussels", active: true }] as Venue[]
+          }
+          organizations={[...seedOrganizations, retired]}
+          onSaved={vi.fn()}
+          onHide={vi.fn()}
+        />,
+      ),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("admin_edition_loading_organizations")).not.toBeInTheDocument();
+    });
+    expect(screen.getAllByText("Retired Cellar").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: /admin_save/ }));
+
+    await waitFor(() => expect(submitted).not.toBeNull());
+    expect(submitted!.lineup).toEqual([
+      { organization_id: 1, role: "producer" },
+      { organization_id: 9901, role: "sponsor", sponsor_tier: "main" },
     ]);
   });
 });
