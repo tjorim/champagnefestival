@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, select
+from sqlalchemy import DateTime, ForeignKey, Integer, String, select
 from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.core.vocabularies import TableHeight, TableShape
@@ -42,7 +42,8 @@ class TableType(Base):
     """'low' | 'high'"""
     capacity: Mapped[int] = mapped_column(Integer)
     """Intended soft seating limit for every table of this type."""
-    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """Set when the table type is archived: kept for the tables that use it, not offered for new ones (#1661)."""
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 

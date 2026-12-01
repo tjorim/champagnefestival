@@ -12,5 +12,4 @@ export type RoomUpdate = {
   width_m?: number | null;
   length_m?: number | null;
   color?: string | null;
-  active?: boolean | null;
 };

@@ -24,8 +24,8 @@ async def _check_organization_assignable(db: AsyncSession, organization_id: int)
     organization = ex.scalar_one_or_none()
     if organization is None:
         raise NotFoundError(f"Organization '{organization_id}' not found.")
-    if not organization.active:
-        raise ValidationFailedError(f"Organization '{organization_id}' is inactive.")
+    if organization.archived_at is not None:
+        raise ValidationFailedError(f"Organization '{organization_id}' is archived.")
 
 
 async def create_area(db: AsyncSession, *, actor: str, body: AreaCreate, request_id: str | None = None) -> AreaOut:

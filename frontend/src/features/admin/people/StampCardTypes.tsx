@@ -19,12 +19,19 @@ import {
   AdminField,
   AdminLabel,
   AdminInput,
-  AdminCheck,
   AdminSelect,
   AdminOption,
 } from "@/components/admin/AdminFields";
 import AdminEditorDialog from "@/components/admin/AdminEditorDialog";
-import { AdminAddButton } from "@/components/admin/RowActions";
+import {
+  AdminAddButton,
+  ArchiveRestoreButton,
+  RowActionButton,
+  RowActions,
+} from "@/components/admin/RowActions";
+import { ShowArchivedToggle } from "@/components/admin/ShowArchivedToggle";
+import { isArchived, partitionArchived } from "@/lib/archive";
+import { PencilIcon } from "lucide-react";
 
 const empty: StampCardTypeWrite = {
   name_nl: "",
@@ -34,7 +41,6 @@ const empty: StampCardTypeWrite = {
   reward_label_fr: null,
   reward_label_en: null,
   box_count: 10,
-  active: true,
 };
 
 function TypeEditor({
@@ -64,7 +70,6 @@ function TypeEditor({
         reward_label_fr,
         reward_label_en,
         box_count,
-        active,
       } = draft;
       await stampRequest(
         `/api/stamp-cards/types${value ? `/${encodeURIComponent(value.id)}` : ""}`,
@@ -78,7 +83,6 @@ function TypeEditor({
           reward_label_fr,
           reward_label_en,
           box_count,
-          active,
         },
         value ? "PUT" : "POST",
       );
@@ -152,12 +156,6 @@ function TypeEditor({
             onChange={(event) => setDraft({ ...draft, box_count: Number(event.target.value) })}
           />
         </AdminField>
-        <AdminCheck
-          label={m.stamp_active()}
-          checked={draft.active}
-          disabled={busy}
-          onCheckedChange={(active) => setDraft({ ...draft, active: active === true })}
-        />
         <p className="text-sm text-subtle">{m.stamp_snapshot_note()}</p>
       </form>
     </AdminEditorDialog>
@@ -176,6 +174,7 @@ export default function StampCardTypes() {
       stampRequest<{ stamp_card_type_id: string | null }>("/api/settings", signal),
   });
   const [editing, setEditing] = useState<StampCardType | null | undefined>(undefined);
+  const [archivedShown, setArchivedShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function selectType(id: string) {
@@ -197,6 +196,27 @@ export default function StampCardTypes() {
       setBusy(false);
     }
   }
+  // Archive and restore are convergent: repeating one changes nothing (docs/retry-safety.md).
+  async function setArchived(type: StampCardType, archived: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await stampRequest(
+        `/api/stamp-cards/types/${encodeURIComponent(type.id)}/${archived ? "archive" : "restore"}`,
+        undefined,
+        undefined,
+        "POST",
+      );
+      await client.invalidateQueries({ queryKey: stampKeys.types });
+    } catch (err) {
+      setError(apiErrorMessage(err, archived ? m.stamp_error_archive() : m.stamp_error_restore()));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const { offered, archived } = partitionArchived(types.data ?? []);
+  const listed = archivedShown ? [...offered, ...archived] : offered;
   return (
     <Card tone="secondary" className="mt-4">
       <CardHeader>{m.stamp_types()}</CardHeader>
@@ -227,35 +247,51 @@ export default function StampCardTypes() {
               >
                 <AdminOption value="">{m.stamp_no_default()}</AdminOption>
                 {types.data.map((type) => (
-                  <AdminOption key={type.id} value={type.id} disabled={!type.active}>
+                  <AdminOption key={type.id} value={type.id} disabled={isArchived(type)}>
                     {stampTypeName(type)}
-                    {!type.active ? ` (${m.stamp_inactive()})` : ""}
+                    {isArchived(type) ? ` (${m.admin_archived_badge()})` : ""}
                   </AdminOption>
                 ))}
               </AdminSelect>
             </AdminField>
             {settings.data.stamp_card_type_id &&
-              !types.data.find((type) => type.id === settings.data?.stamp_card_type_id)?.active && (
-                <Alert variant="warning">{m.stamp_default_inactive()}</Alert>
-              )}
-            {types.data.map((type) => (
+              (() => {
+                const selected = types.data.find(
+                  (type) => type.id === settings.data?.stamp_card_type_id,
+                );
+                return selected !== undefined && isArchived(selected);
+              })() && <Alert variant="warning">{m.stamp_default_archived()}</Alert>}
+            {listed.map((type) => (
               <div key={type.id} className="flex flex-wrap items-center gap-2">
                 <span>
                   <span lang={stampTypeNameText(type).lang}>{stampTypeNameText(type).text}</span> (
                   {type.box_count})
                 </span>
-                <Badge variant={type.active ? "success" : "secondary"}>
-                  {type.active ? m.stamp_active() : m.stamp_inactive()}
-                </Badge>
-                <Button
-                  variant="outline"
-                  onClick={() => setEditing(type)}
-                  aria-label={`${m.stamp_edit_type()}: ${stampTypeName(type)}`}
-                >
-                  {m.admin_edit()}
-                </Button>
+                {isArchived(type) && <Badge variant="secondary">{m.admin_archived_badge()}</Badge>}
+                <RowActions>
+                  {!isArchived(type) && (
+                    <RowActionButton
+                      icon={PencilIcon}
+                      label={`${m.stamp_edit_type()}: ${stampTypeName(type)}`}
+                      onClick={() => setEditing(type)}
+                    />
+                  )}
+                  <ArchiveRestoreButton
+                    archived={isArchived(type)}
+                    name={stampTypeName(type)}
+                    disabled={busy}
+                    onArchive={() => void setArchived(type, true)}
+                    onRestore={() => void setArchived(type, false)}
+                  />
+                </RowActions>
               </div>
             ))}
+            <ShowArchivedToggle
+              count={archived.length}
+              shown={archivedShown}
+              onShownChange={setArchivedShown}
+              className="self-start text-subtle px-0"
+            />
           </>
         )}
         <AdminAddButton size="default" onClick={() => setEditing(null)}>

@@ -706,7 +706,7 @@ it("prefills and saves order answers alongside the booking", async () => {
     {
       id: "question",
       kind: "free_text",
-      active: true,
+      archived_at: null,
       title_nl: "Opmerking",
       title_en: null,
       title_fr: null,

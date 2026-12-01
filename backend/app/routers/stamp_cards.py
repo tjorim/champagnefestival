@@ -1,6 +1,6 @@
 """Admin stamp card operations; check-ins use the shared service."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import get_actor_id, require_admin
@@ -28,6 +28,26 @@ async def update_type(
     type_id: str, body: StampCardTypeWrite, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ) -> StampCardTypeOut:
     return await service.save_type(db, type_id=type_id, body=body, actor=actor)
+
+
+@router.post("/types/{type_id}/archive", response_model=StampCardTypeOut)
+async def archive_type(
+    type_id: str, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
+) -> StampCardTypeOut:
+    """Stop opening new cards of this type; issued cards keep it. Convergent: a repeat changes nothing."""
+    return await service.set_type_archived(
+        db, type_id=type_id, archived=True, actor=actor, request_id=getattr(request.state, "request_id", None)
+    )
+
+
+@router.post("/types/{type_id}/restore", response_model=StampCardTypeOut)
+async def restore_type(
+    type_id: str, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
+) -> StampCardTypeOut:
+    """Offer an archived stamp card type again. Convergent: restoring one that is not archived changes nothing."""
+    return await service.set_type_archived(
+        db, type_id=type_id, archived=False, actor=actor, request_id=getattr(request.state, "request_id", None)
+    )
 
 
 @router.get("/people/{person_id}", response_model=list[StampCardOut])

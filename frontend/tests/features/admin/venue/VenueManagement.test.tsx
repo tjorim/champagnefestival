@@ -47,7 +47,7 @@ const activeVenue: Venue = {
   country: "BE",
   lat: 51.05,
   lng: 3.72,
-  active: true,
+  archived_at: null,
 };
 
 const archivedVenue: Venue = {
@@ -61,7 +61,7 @@ const archivedVenue: Venue = {
   country: "BE",
   lat: 51.21,
   lng: 3.22,
-  active: false,
+  archived_at: "2025-01-01T00:00:00Z",
 };
 
 const room1: Room = {
@@ -73,7 +73,7 @@ const room1: Room = {
   width_m: 20,
   length_m: 15,
   color: "#ffc107",
-  active: true,
+  archived_at: null,
   dimensions_placeholder: false,
 };
 
@@ -86,7 +86,7 @@ const room2: Room = {
   width_m: 10,
   length_m: 10,
   color: "#123456",
-  active: false,
+  archived_at: "2025-01-01T00:00:00Z",
   dimensions_placeholder: false,
 };
 
@@ -101,7 +101,7 @@ const activeTableType: TableType = {
   length_m: 1.8,
   height_type: "low",
   capacity: 4,
-  active: true,
+  archived_at: null,
 };
 
 const archivedTableType: TableType = {
@@ -115,7 +115,7 @@ const archivedTableType: TableType = {
   length_m: 0.9,
   height_type: "high",
   capacity: 2,
-  active: false,
+  archived_at: "2025-01-01T00:00:00Z",
 };
 
 const layout1: Layout = {
@@ -166,6 +166,7 @@ interface RenderOverrides {
   onArchiveTableType?: (id: string) => Promise<void>;
   onRestoreTableType?: (id: string) => Promise<void>;
   onDeleteTableType?: (id: string) => Promise<void>;
+  venueIdsUsedByEditions?: ReadonlySet<string>;
 }
 
 function renderVenueManagement(overrides: RenderOverrides = {}) {
@@ -192,6 +193,7 @@ function renderVenueManagement(overrides: RenderOverrides = {}) {
       tableTypes={overrides.tableTypes ?? [activeTableType, archivedTableType]}
       tables={overrides.tables ?? [tableUsingActiveType]}
       layouts={overrides.layouts ?? [layout1]}
+      venueIdsUsedByEditions={overrides.venueIdsUsedByEditions ?? new Set(["venue-1"])}
       onAdd={onAdd}
       onUpdate={onUpdate}
       onArchive={onArchive}
@@ -247,6 +249,11 @@ function listItem(name: string): HTMLElement {
   return screen.getByText(name).closest('[data-slot="presentation-list-item"]') as HTMLElement;
 }
 
+/** Archived rows stay hidden until the one "show archived" toggle is pressed. */
+function showArchived() {
+  fireEvent.click(screen.getByRole("button", { name: /admin_show_archived/ }));
+}
+
 describe("VenueManagement", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -255,6 +262,7 @@ describe("VenueManagement", () => {
 
   it("renders a venue card with its location line, room list, and an archived badge on inactive venues", async () => {
     renderVenueManagement();
+    showArchived();
 
     const activeScope = within(venueCard("Grand Hall"));
     expect(activeScope.getByText("1 Main St, Ghent, 9000, BE")).toBeInTheDocument();
@@ -272,17 +280,67 @@ describe("VenueManagement", () => {
       ),
     ).toBeVisible();
 
-    expect(
-      within(venueCard("Old Barn")).getByText("admin_venue_archived_badge"),
-    ).toBeInTheDocument();
+    expect(within(venueCard("Old Barn")).getByText("admin_archived_badge")).toBeInTheDocument();
   });
 
   it("hides the rooms/table-types body for an archived venue", async () => {
     renderVenueManagement();
+    showArchived();
 
     const archivedScope = within(venueCard("Old Barn"));
     expect(archivedScope.queryByText("admin_rooms_tab")).not.toBeInTheDocument();
     expect(archivedScope.queryByText("admin_table_types_tab")).not.toBeInTheDocument();
+  });
+
+  it("hides archived venues, rooms and table types until the show-archived toggle is pressed", async () => {
+    renderVenueManagement();
+
+    expect(screen.getByText("Grand Hall")).toBeInTheDocument();
+    expect(screen.queryByText("Old Barn")).not.toBeInTheDocument();
+    expect(screen.queryByText("Room B")).not.toBeInTheDocument();
+    expect(screen.queryByText("Retired Round")).not.toBeInTheDocument();
+
+    const toggle = screen.getByRole("button", { name: 'admin_show_archived({"count":3})' });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+
+    expect(screen.getByText("Old Barn")).toBeInTheDocument();
+    expect(screen.getByText("Room B")).toBeInTheDocument();
+    expect(screen.getByText("Retired Round")).toBeInTheDocument();
+    const hide = screen.getByRole("button", { name: 'admin_hide_archived({"count":3})' });
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(hide);
+    expect(screen.queryByText("Old Barn")).not.toBeInTheDocument();
+  });
+
+  it("offers one Archive or Restore control per row and Delete only for rows nothing refers to", async () => {
+    renderVenueManagement({ venueIdsUsedByEditions: new Set(["venue-1"]) });
+    showArchived();
+
+    // Used by an edition, with rooms and table types: archive only.
+    const used = within(venueCardHeader("Grand Hall"));
+    expect(used.getByRole("button", { name: "admin_content_archive: Grand Hall" })).toBeVisible();
+    expect(used.queryByRole("button", { name: /admin_delete_item/ })).not.toBeInTheDocument();
+    // A room a layout uses, and a table type a table uses, can only be archived.
+    expect(
+      within(listItem("Room A")).queryByRole("button", { name: /admin_delete_item/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(listItem("Standard Rectangle")).queryByRole("button", { name: /admin_delete_item/ }),
+    ).not.toBeInTheDocument();
+    // An archived venue nothing refers to is restored or deleted.
+    const unused = within(venueCardHeader("Old Barn"));
+    expect(unused.getByRole("button", { name: "admin_content_restore: Old Barn" })).toBeVisible();
+    expect(unused.getByRole("button", { name: /admin_delete_item/ })).toBeVisible();
+  });
+
+  it("does not offer deleting a venue an edition is held at, archived or not", async () => {
+    renderVenueManagement({ venueIdsUsedByEditions: new Set(["venue-2"]) });
+    showArchived();
+
+    expect(
+      within(venueCardHeader("Old Barn")).queryByRole("button", { name: /admin_delete_item/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the empty state when there are no venues", async () => {
@@ -387,6 +445,7 @@ describe("VenueManagement", () => {
 
   it("does not call onDelete when the confirm dialog is cancelled", async () => {
     const { onDelete } = renderVenueManagement();
+    showArchived();
 
     fireEvent.click(
       within(venueCardHeader("Old Barn")).getByRole("button", {
@@ -403,6 +462,7 @@ describe("VenueManagement", () => {
 
   it("calls onDelete with the venue id when the confirm dialog is accepted", async () => {
     const { onDelete } = renderVenueManagement();
+    showArchived();
 
     fireEvent.click(
       within(venueCardHeader("Old Barn")).getByRole("button", {
@@ -417,6 +477,7 @@ describe("VenueManagement", () => {
 
   it("calls onRestore immediately with no confirm prompt", async () => {
     const { onRestore } = renderVenueManagement();
+    showArchived();
 
     fireEvent.click(
       within(venueCardHeader("Old Barn")).getByRole("button", {
@@ -466,6 +527,7 @@ describe("VenueManagement", () => {
       )
       .mockResolvedValueOnce(undefined);
     renderVenueManagement({ onDeleteRoom });
+    showArchived();
 
     fireEvent.click(screen.getByRole("button", { name: 'admin_delete_item({"name":"Room B"})' }));
     const dialog = within(await screen.findByRole("alertdialog"));
@@ -564,6 +626,7 @@ describe("VenueManagement", () => {
 
   it("renders table type rows within the venue card, with the archived one dimmed", async () => {
     renderVenueManagement();
+    showArchived();
 
     const activeScope = within(venueCard("Grand Hall"));
     expect(activeScope.getByText("Standard Rectangle")).toBeInTheDocument();
@@ -800,6 +863,7 @@ describe("VenueManagement", () => {
 
   it("restores an archived table type immediately, with no confirm prompt, and hides the edit button on archived rows", async () => {
     const { onRestoreTableType } = renderVenueManagement();
+    showArchived();
 
     const row = listItem("Retired Round");
     expect(within(row).queryByRole("button", { name: /admin_edit_item/ })).not.toBeInTheDocument();
@@ -814,6 +878,7 @@ describe("VenueManagement", () => {
 
   it("offers delete on archived table types only, and asks for confirmation first", async () => {
     const { onDeleteTableType } = renderVenueManagement();
+    showArchived();
 
     expect(
       within(listItem("Standard Rectangle")).queryByRole("button", { name: /admin_delete/ }),
@@ -842,6 +907,7 @@ describe("VenueManagement", () => {
       }),
     );
     renderVenueManagement({ onDeleteTableType });
+    showArchived();
 
     fireEvent.click(
       within(listItem("Retired Round")).getByRole("button", {

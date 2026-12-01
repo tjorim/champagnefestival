@@ -65,6 +65,9 @@ export function useAdminVenueActions({
     deleteVenueMutation,
     restoreLayoutRevisionMutation,
     saveLayoutRevisionMutation,
+    setRoomArchivedMutation,
+    setTableTypeArchivedMutation,
+    setVenueArchivedMutation,
     updateRoomMutation,
     updateTableTypeMutation,
     updateVenueMutation,
@@ -173,19 +176,19 @@ export function useAdminVenueActions({
   const handleArchiveVenue = useCallback(
     async (venueId: string) => {
       const isCurrent = captureAdminVenueFence();
-      const d = await updateVenueMutation.mutateAsync({ venueId, active: false });
+      const d = await setVenueArchivedMutation.mutateAsync({ venueId, archived: true });
       await applyAdminVenueRowUpdated(venues, d, isCurrent);
     },
-    [updateVenueMutation, venues],
+    [setVenueArchivedMutation, venues],
   );
 
   const handleRestoreVenue = useCallback(
     async (venueId: string) => {
       const isCurrent = captureAdminVenueFence();
-      const d = await updateVenueMutation.mutateAsync({ venueId, active: true });
+      const d = await setVenueArchivedMutation.mutateAsync({ venueId, archived: false });
       await applyAdminVenueRowUpdated(venues, d, isCurrent);
     },
-    [updateVenueMutation, venues],
+    [setVenueArchivedMutation, venues],
   );
 
   const handleDeleteVenue = useCallback(
@@ -219,14 +222,23 @@ export function useAdminVenueActions({
     [rooms, updateRoomMutation],
   );
 
+  const setRoomArchived = useCallback(
+    async (roomId: string, archived: boolean) => {
+      const isCurrent = captureAdminVenueFence();
+      const d = await setRoomArchivedMutation.mutateAsync({ id: roomId, archived });
+      await applyAdminVenueRowUpdated(rooms, d, isCurrent);
+    },
+    [rooms, setRoomArchivedMutation],
+  );
+
   const handleArchiveRoom = useCallback(
-    (roomId: string) => handleUpdateRoom(roomId, { active: false }),
-    [handleUpdateRoom],
+    (roomId: string) => setRoomArchived(roomId, true),
+    [setRoomArchived],
   );
 
   const handleRestoreRoom = useCallback(
-    (roomId: string) => handleUpdateRoom(roomId, { active: true }),
-    [handleUpdateRoom],
+    (roomId: string) => setRoomArchived(roomId, false),
+    [setRoomArchived],
   );
 
   const handleDeleteRoom = useCallback(
@@ -454,14 +466,23 @@ export function useAdminVenueActions({
     [tableTypes, updateTableTypeMutation],
   );
 
+  const setTableTypeArchived = useCallback(
+    async (id: string, archived: boolean) => {
+      const isCurrent = captureAdminVenueFence();
+      const d = await setTableTypeArchivedMutation.mutateAsync({ id, archived });
+      await applyAdminVenueRowUpdated(tableTypes, d, isCurrent);
+    },
+    [setTableTypeArchivedMutation, tableTypes],
+  );
+
   const handleArchiveTableType = useCallback(
-    (id: string) => handleUpdateTableType(id, { active: false }),
-    [handleUpdateTableType],
+    (id: string) => setTableTypeArchived(id, true),
+    [setTableTypeArchived],
   );
 
   const handleRestoreTableType = useCallback(
-    (id: string) => handleUpdateTableType(id, { active: true }),
-    [handleUpdateTableType],
+    (id: string) => setTableTypeArchived(id, false),
+    [setTableTypeArchived],
   );
 
   const handleDeleteTableType = useCallback(

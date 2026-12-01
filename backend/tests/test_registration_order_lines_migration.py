@@ -12,7 +12,7 @@ from alembic.config import Config
 from sqlalchemy import create_engine, insert, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, lazyload
 
 from alembic import command
 from app.models import Edition, Event, Product, Registration, Venue
@@ -118,7 +118,8 @@ def test_relational_order_lines_round_trip(monkeypatch):
 
         command.upgrade(config, "014")
         with Session(database) as session:
-            booking = session.get_one(Registration, "confirmed")
+            # The order answers' questions gained `archived_at` after this revision (022), so they are not loaded.
+            booking = session.get_one(Registration, "confirmed", options=[lazyload(Registration.order_answers)])
             assert booking.booked_table_quantity == 4
             assert [(line.position, line.live_product_id) for line in booking.order_lines] == [
                 (0, "live"),
@@ -144,7 +145,9 @@ def test_relational_order_lines_round_trip(monkeypatch):
                 (1, False),
                 (0, False),
             ]
-            assert session.get_one(Registration, "empty").order_items == []
+            assert (
+                session.get_one(Registration, "empty", options=[lazyload(Registration.order_answers)]).order_items == []
+            )
             assert session.scalar(select(Product.reserved_quantity).where(Product.id == "live")) == 4
             assert booking.frozen_product_graph()["live"]["included_product_id"] == "deleted"
             assert booking.frozen_product_graph()["live"]["purchasable"] is False

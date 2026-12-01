@@ -10,7 +10,7 @@ const BASE_VENUE = {
   country: "Belgium",
   lat: 50.9067,
   lng: 4.3525,
-  active: true,
+  archived_at: null,
   created_at: "2024-01-01T00:00:00Z",
   updated_at: "2024-01-01T00:00:00Z",
 };

@@ -1,7 +1,7 @@
 export interface ItemRef {
   id: number;
   name: string;
-  active: boolean;
+  archived_at: string | null;
 }
 
 /** The Add layout form. */

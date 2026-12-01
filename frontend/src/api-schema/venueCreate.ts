@@ -22,5 +22,4 @@ export type VenueCreate = {
   country?: string;
   lat?: number | null;
   lng?: number | null;
-  active?: boolean;
 };

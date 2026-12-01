@@ -25,7 +25,6 @@ class StampCardTypeWrite(RequestModel):
     reward_label_nl: NonEmptyText200
     reward_label_fr: Text200 | None = None
     reward_label_en: Text200 | None = None
-    active: bool = True
 
     @field_validator("name_nl", "reward_label_nl")
     @classmethod
@@ -44,6 +43,7 @@ class StampCardTypeOut(StampCardTypeWrite):
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
     id: str
+    archived_at: datetime | None
 
 
 class StampOut(ResponseModel):

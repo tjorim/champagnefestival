@@ -47,7 +47,7 @@ async function setup() {
     country: "",
     lat: 0,
     lng: 0,
-    active: true,
+    archived_at: null,
   });
   await collections.rooms.utils.writeUpsert([
     {
@@ -57,7 +57,7 @@ async function setup() {
       width_m: 1,
       length_m: 1,
       color: "",
-      active: true,
+      archived_at: null,
       dimensions_placeholder: false,
     },
     {
@@ -67,7 +67,7 @@ async function setup() {
       width_m: 1,
       length_m: 1,
       color: "",
-      active: true,
+      archived_at: null,
       dimensions_placeholder: false,
     },
   ]);

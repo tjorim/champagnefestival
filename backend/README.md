@@ -449,7 +449,7 @@ failure the interface can explain carries a stable `code` next to it:
   `organization_not_found`, `pending_logo_not_found`,
   `organization_change_conflict`, `organization_change_not_found`,
   `organization_change_submission_reused`, and the delete guards
-  `table_type_in_use`, `venue_has_editions`, `venue_has_rooms`, `room_has_layouts`,
+  `table_type_in_use`, `venue_has_editions`, `venue_has_rooms`, `venue_has_table_types`, `room_has_layouts`,
   `layout_has_tables`, `table_has_registrations`, `category_protected`,
   `category_in_use`, `event_has_registrations`, and for email consent (#1408)
   `email_category_not_found`, `email_category_exists`, `email_category_protected`,
@@ -519,7 +519,7 @@ order: requests send `{organization_id, role, sponsor_tier}` and only responses 
 On update, a sponsor entry that omits `sponsor_tier` keeps its stored level (null clears it). `role` is `producer`, `sponsor` or `vendor`
 (`LineupRole`); `sponsor_tier` (`main`, `partner` or `supporter`, `SponsorTier`) is only
 valid on the `sponsor` role (a 422 otherwise), and a sponsor without one is untiered. An
-organization appears once per lineup. A newly added organization must exist and be active
+organization appears once per lineup. A newly added organization must exist and not be archived
 (a 400 otherwise); an entry already stored in the lineup may stay when its organization is
 archived, so a lineup can be sent back unchanged. An organization loses its entry (and level)
 when it leaves the lineup or is deleted. Omitting `lineup` on update keeps the entries; a list
@@ -538,6 +538,9 @@ editions without a lineup (such as a bourse) and names who ran the event with th
 than who was programmed at it.
 
 MCP `create_organization` and `update_organization` expose the same fields and validation.
+An organization is archived with `POST /api/organizations/{id}/archive` and restored with `/restore` (MCP
+`archive_organization`, `restore_organization`); `archived_at` replaces the old `active` flag, an archived
+organization stays in the lineups that name it and is not offered for new use (#1797).
 Omitted/null MCP arguments leave update fields unchanged; empty text strings
 clear individual translations. Clearing the Dutch text requires clearing the
 translations in the same update. Admin edits are immediately live. Manager proposals and
@@ -1088,7 +1091,7 @@ Admin REST operations (also available as admin-only MCP tools):
 
 - `GET`/`POST /api/stamp-cards/types`, `PUT /api/stamp-cards/types/{id}`:
   list/create/replace a type (`name_nl`, optional `name_fr`/`name_en`, positive
-  `box_count`, translated `reward_label_*`, `active`). Deactivate rather than
+  `box_count`, translated `reward_label_*`; responses add `archived_at`). Archive rather than
   deleting types; past cards retain snapshots.
 - `PUT /api/settings` with `stamp_card_type_id` selects the type for new cards;
   explicit null clears it. MCP: `select_stamp_card_type`.
@@ -1097,6 +1100,9 @@ Admin REST operations (also available as admin-only MCP tools):
   MCP: `get_person_stamp_cards`.
 - `PUT /api/stamp-cards/rewards/{id}` with `{"handed_out": true|false}` records
   hand-out or undoes it. MCP: `set_stamp_reward_handed_out`.
+- `POST /api/stamp-cards/types/{id}/archive` and `/restore` (MCP `archive_stamp_card_type`, `restore_stamp_card_type`)
+  stop or resume opening new cards of a type through `archived_at`; issued cards keep their type. Both are
+  convergent. A type is never deleted, and the selected type must not be archived.
 - MCP `list_stamp_card_types` and `save_stamp_card_type` mirror type operations.
 
 Admin people lists, counts and CSV export accept `reward_due=true|false`; list

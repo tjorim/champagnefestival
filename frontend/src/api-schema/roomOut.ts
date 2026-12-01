@@ -13,7 +13,7 @@ export type RoomOut = {
   width_m: number;
   length_m: number;
   color: string;
-  active: boolean;
+  archived_at: string | null;
   dimensions_placeholder: boolean;
   created_at: string;
   updated_at: string;

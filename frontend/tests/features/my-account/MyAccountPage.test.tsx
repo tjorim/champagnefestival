@@ -212,7 +212,7 @@ describe("MyAccountPage", () => {
             name: "Shared account house",
             type: "producer",
             website: "",
-            active: true,
+            archived_at: null,
           },
         ]);
       }),
@@ -350,7 +350,7 @@ describe("MyAccountPage", () => {
                 image: "",
                 type: "vendor",
                 website: "",
-                active: false,
+                archived_at: "2025-01-01T00:00:00Z",
                 id: 1,
                 name: "Cave Dupont",
               },

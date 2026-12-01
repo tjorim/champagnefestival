@@ -17,7 +17,7 @@ export type TableTypeOut = {
   length_m: number;
   height_type: TableTypeOutHeightType;
   capacity: number;
-  active: boolean;
+  archived_at: string | null;
   created_at: string;
   updated_at: string;
 };

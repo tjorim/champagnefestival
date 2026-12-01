@@ -4,16 +4,13 @@ import {
   isAuditRecordTarget,
 } from "@/features/admin/shared/auditRecordLink";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
-import { AdminAddButton, RowActionButton, RowActions } from "@/components/admin/RowActions";
 import {
-  ArchiveIcon,
-  CircleIcon,
-  PencilIcon,
-  RotateCcwIcon,
-  SquareIcon,
-  TrashIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  AdminAddButton,
+  ArchiveRestoreButton,
+  RowActionButton,
+  RowActions,
+} from "@/components/admin/RowActions";
+import { CircleIcon, PencilIcon, SquareIcon, TrashIcon, TriangleAlertIcon } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +20,7 @@ import { getLocale } from "@/paraglide/runtime";
 import { m } from "@/paraglide/messages";
 import type { Room, TableType, Venue } from "@/api-types";
 import { safeRoomColor } from "@/lib/venue/layoutUtils";
+import { isArchived, isOffered } from "@/lib/archive";
 
 export interface VenueCardActions {
   openEditVenue: (venue: Venue) => void;
@@ -41,15 +39,38 @@ export interface VenueCardActions {
   setConfirmDeleteTableTypeId: (id: string) => void;
 }
 
+/**
+ * What still refers to a record decides whether Delete or Archive is offered
+ * (docs/frontend-ui.md): a record that is used can only be archived.
+ */
+export interface VenueCardUsage {
+  /** An edition is held at this venue. */
+  venueUsedByEdition: boolean;
+  /** Rooms that a layout uses. */
+  roomIdsWithLayouts: ReadonlySet<string>;
+  /** Table types that a table uses. */
+  tableTypeIdsInUse: ReadonlySet<string>;
+}
+
 interface VenueCardProps {
   venue: Venue;
   rooms: Room[];
   tableTypes: TableType[];
   actions: VenueCardActions;
+  usage: VenueCardUsage;
+  /** Whether archived rooms and table types are listed. */
+  showArchived: boolean;
 }
 
 /** One venue with its rooms and table types. */
-export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps) {
+export function VenueCard({
+  venue,
+  rooms,
+  tableTypes,
+  actions,
+  usage,
+  showArchived,
+}: VenueCardProps) {
   const {
     openEditVenue,
     handleRestoreVenue,
@@ -67,11 +88,16 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
     setConfirmDeleteTableTypeId,
   } = actions;
   const number = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 3 });
-  const isArchived = !venue.active;
-  const venueRooms = rooms.filter((r) => r.venue_id === venue.id);
-  const venueTableTypes = tableTypes.filter((tt) => tt.venue_id === venue.id);
+  const venueArchived = isArchived(venue);
+  const allVenueRooms = rooms.filter((r) => r.venue_id === venue.id);
+  const allVenueTableTypes = tableTypes.filter((tt) => tt.venue_id === venue.id);
+  const venueRooms = showArchived ? allVenueRooms : allVenueRooms.filter(isOffered);
+  const venueTableTypes = showArchived ? allVenueTableTypes : allVenueTableTypes.filter(isOffered);
+  // A venue can be deleted only while nothing refers to it: no edition, room or table type.
+  const canDeleteVenue =
+    !usage.venueUsedByEdition && allVenueRooms.length === 0 && allVenueTableTypes.length === 0;
   const showProperties =
-    !isArchived ||
+    !venueArchived ||
     venueRooms.some((room) => isAuditRecordTarget("room", room.id)) ||
     venueTableTypes.some((type) => isAuditRecordTarget("table_type", type.id));
   const locationLine = [venue.address, venue.city, venue.postal_code, venue.country]
@@ -83,15 +109,15 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
       tabIndex={-1}
       ref={focusAuditRecord}
       tone="secondary"
-      className={cn(isArchived && "opacity-75")}
+      className={cn(venueArchived && "opacity-75")}
     >
       <CardHeader className="flex items-start justify-between gap-2">
         <div>
           <div className="font-semibold">
             {venue.name}
-            {isArchived && (
+            {venueArchived && (
               <Badge variant="secondary" className="ms-2 text-tiny">
-                {m.admin_venue_archived_badge()}
+                {m.admin_archived_badge()}
               </Badge>
             )}
           </div>
@@ -100,7 +126,7 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
         <RowActions
           className="shrink-0"
           destructive={
-            isArchived ? (
+            canDeleteVenue ? (
               <RowActionButton
                 destructive
                 icon={TrashIcon}
@@ -115,20 +141,12 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
             label={m.admin_edit_item({ name: venue.name })}
             onClick={() => openEditVenue(venue)}
           />
-          {isArchived ? (
-            <RowActionButton
-              variant="outline-success"
-              icon={RotateCcwIcon}
-              label={`${m.admin_content_restore()}: ${venue.name}`}
-              onClick={() => handleRestoreVenue(venue.id)}
-            />
-          ) : (
-            <RowActionButton
-              icon={ArchiveIcon}
-              label={`${m.admin_content_archive()}: ${venue.name}`}
-              onClick={() => setConfirmArchiveVenueId(venue.id)}
-            />
-          )}
+          <ArchiveRestoreButton
+            archived={venueArchived}
+            name={venue.name}
+            onArchive={() => setConfirmArchiveVenueId(venue.id)}
+            onRestore={() => handleRestoreVenue(venue.id)}
+          />
         </RowActions>
       </CardHeader>
       {showProperties && (
@@ -137,7 +155,7 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
             <span className="text-subtle text-sm uppercase font-semibold">
               {m.admin_rooms_tab()}
             </span>
-            {!isArchived && (
+            {!venueArchived && (
               <AdminAddButton variant="outline" onClick={() => openAddRoom(venue.id)}>
                 {m.admin_room_add()}
               </AdminAddButton>
@@ -155,7 +173,7 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
                   ref={focusAuditRecord}
                   className={cn(
                     "flex justify-between items-center gap-2 py-1 px-0",
-                    !room.active && "opacity-50",
+                    isArchived(room) && "opacity-50",
                   )}
                 >
                   <span className="flex items-center gap-2">
@@ -186,11 +204,11 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
                       </span>
                     )}
                   </span>
-                  {!isArchived && (
+                  {!venueArchived && (
                     <RowActions
                       className="shrink-0"
                       destructive={
-                        room.active ? undefined : (
+                        usage.roomIdsWithLayouts.has(room.id) ? undefined : (
                           <RowActionButton
                             destructive
                             icon={TrashIcon}
@@ -200,27 +218,19 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
                         )
                       }
                     >
-                      {room.active && (
+                      {isOffered(room) && (
                         <RowActionButton
                           icon={PencilIcon}
                           label={m.admin_edit_item({ name: room.name })}
                           onClick={() => openEditRoom(room)}
                         />
                       )}
-                      {room.active ? (
-                        <RowActionButton
-                          icon={ArchiveIcon}
-                          label={`${m.admin_content_archive()}: ${room.name}`}
-                          onClick={() => handleArchiveRoom(room.id)}
-                        />
-                      ) : (
-                        <RowActionButton
-                          variant="outline-success"
-                          icon={RotateCcwIcon}
-                          label={`${m.admin_content_restore()}: ${room.name}`}
-                          onClick={() => handleRestoreRoom(room.id)}
-                        />
-                      )}
+                      <ArchiveRestoreButton
+                        archived={isArchived(room)}
+                        name={room.name}
+                        onArchive={() => handleArchiveRoom(room.id)}
+                        onRestore={() => handleRestoreRoom(room.id)}
+                      />
                     </RowActions>
                   )}
                 </PresentationListItem>
@@ -232,7 +242,7 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
             <span className="text-subtle text-sm uppercase font-semibold">
               {m.admin_table_types_tab()}
             </span>
-            {!isArchived && (
+            {!venueArchived && (
               <AdminAddButton variant="outline" onClick={() => openAddTableType(venue.id)}>
                 {m.admin_add_table_type()}
               </AdminAddButton>
@@ -250,7 +260,7 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
                   ref={focusAuditRecord}
                   className={cn(
                     "flex justify-between items-center gap-2 py-1 px-0",
-                    !tt.active && "opacity-50",
+                    isArchived(tt) && "opacity-50",
                   )}
                 >
                   <span className="flex items-center gap-2">
@@ -272,11 +282,11 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
                       </small>
                     </span>
                   </span>
-                  {!isArchived && (
+                  {!venueArchived && (
                     <RowActions
                       className="shrink-0"
                       destructive={
-                        tt.active ? undefined : (
+                        usage.tableTypeIdsInUse.has(tt.id) ? undefined : (
                           <RowActionButton
                             destructive
                             icon={TrashIcon}
@@ -286,27 +296,19 @@ export function VenueCard({ venue, rooms, tableTypes, actions }: VenueCardProps)
                         )
                       }
                     >
-                      {tt.active && (
+                      {isOffered(tt) && (
                         <RowActionButton
                           icon={PencilIcon}
                           label={m.admin_edit_item({ name: tt.name })}
                           onClick={() => openEditTableType(tt)}
                         />
                       )}
-                      {tt.active ? (
-                        <RowActionButton
-                          icon={ArchiveIcon}
-                          label={`${m.admin_content_archive()}: ${tt.name}`}
-                          onClick={() => handleArchiveTableType(tt.id)}
-                        />
-                      ) : (
-                        <RowActionButton
-                          variant="outline-success"
-                          icon={RotateCcwIcon}
-                          label={`${m.admin_content_restore()}: ${tt.name}`}
-                          onClick={() => handleRestoreTableType(tt.id)}
-                        />
-                      )}
+                      <ArchiveRestoreButton
+                        archived={isArchived(tt)}
+                        name={tt.name}
+                        onArchive={() => handleArchiveTableType(tt.id)}
+                        onRestore={() => handleRestoreTableType(tt.id)}
+                      />
                     </RowActions>
                   )}
                 </PresentationListItem>

@@ -78,9 +78,9 @@ complete regardless of which surface made the change. All are `admin`-only excep
 |----------|-------|
 | Editions | `create_edition`, `get_edition`, `update_edition`, `delete_edition` |
 | Events | `create_event`, `get_event`, `update_event`, `delete_event` |
-| Venues | `create_venue`, `list_venues`, `get_venue`, `update_venue`, `delete_venue` |
-| Rooms | `create_room`, `list_rooms` (`venue_id` filter), `get_room`, `update_room`, `delete_room` |
-| Table types | `create_table_type`, `list_table_types`, `get_table_type`, `update_table_type`, `delete_table_type` |
+| Venues | `create_venue`, `list_venues`, `get_venue`, `update_venue`, `archive_venue`, `restore_venue`, `delete_venue` |
+| Rooms | `create_room`, `list_rooms` (`venue_id` filter), `get_room`, `update_room`, `archive_room`, `restore_room`, `delete_room` |
+| Table types | `create_table_type`, `list_table_types`, `get_table_type`, `update_table_type`, `archive_table_type`, `restore_table_type`, `delete_table_type` |
 | Tables | `create_table`, `list_tables` (`layout_id` filter), `get_table`, `update_table`, `delete_table` |
 | Layouts | `create_layout`, `copy_layout`, `list_layouts` (`edition_id`/`room_id` filters), `get_layout` (`include_tables` to also return its tables/areas), `delete_layout` |
 | Areas | `create_area`, `list_areas` (`layout_id` filter), `get_area`, `update_area`, `delete_area` |
@@ -93,7 +93,7 @@ complete regardless of which surface made the change. All are `admin`-only excep
 | Waitlist | `list_waitlist_entries` (`product_id`/`event_id` filters), `mark_waitlist_entry_handled`, `delete_waitlist_entry` (visitors join through the public form only) |
 | Volunteer poll (yes/no, meals, single choice, free text and rating) | `create_poll_question` (`kind` `yes_no`, `meals`, `single_choice`, `free_text` or `rating`), `list_poll_questions`, `update_poll_question` (`closes_at` or `reopen`, per question), `delete_poll_question` (`confirm_answers` when volunteers answered), `reorder_poll_questions`, `copy_poll_questions`, `create_poll_option` (meals and single-choice questions), `list_poll_options` (`question_id`/`edition_id`/`locale`), `update_poll_option`, `delete_poll_option` (`confirm_selections` when volunteers picked it), `reorder_poll_options`, `list_poll_orders` (who answered what, with names and notes), `set_volunteer_poll_order` (replace a volunteer's meal picks, yes/no attendance, `choices` (`question_id`, `option_id`), `texts` (`question_id`, `text`, at most 500 characters), `ratings` (`question_id`, `rating`, integer 1–5) and note, also after a question closed with `confirm_closed`) |
 | Settings | `get_settings` (public), `set_maintenance_mode` |
-| Organizations | `create_organization`, `get_organization`, `list_organizations`, `update_organization`, `delete_organization` |
+| Organizations | `create_organization`, `get_organization`, `list_organizations`, `update_organization`, `archive_organization`, `restore_organization`, `delete_organization` |
 | People | `create_person`, `get_person`, `update_person`, `delete_person`, `merge_people` |
 | Members | `create_member`, `get_member`, `list_members`, `update_member`, `deactivate_member`, `reactivate_member` |
 | Volunteers | `create_volunteer`, `get_volunteer`, `list_volunteers`, `update_volunteer`, `deactivate_volunteer`, `reactivate_volunteer` |

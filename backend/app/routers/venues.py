@@ -71,6 +71,48 @@ async def update_venue(
         raise to_http_exception(exc) from exc
 
 
+@router.post("/{venue_id}/archive", response_model=VenueOut)
+async def archive_venue(
+    venue_id: str,
+    request: Request,
+    _: None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+    actor: str = Depends(get_actor_id),
+) -> VenueOut:
+    """Keep the venue for history but stop offering it. Convergent: archiving an archived venue changes nothing."""
+    try:
+        return await venues_service.set_venue_archived(
+            db,
+            actor=actor,
+            venue_id=venue_id,
+            archived=True,
+            request_id=getattr(request.state, "request_id", None),
+        )
+    except ServiceError as exc:
+        raise to_http_exception(exc) from exc
+
+
+@router.post("/{venue_id}/restore", response_model=VenueOut)
+async def restore_venue(
+    venue_id: str,
+    request: Request,
+    _: None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+    actor: str = Depends(get_actor_id),
+) -> VenueOut:
+    """Offer an archived venue again. Convergent: restoring a venue that is not archived changes nothing."""
+    try:
+        return await venues_service.set_venue_archived(
+            db,
+            actor=actor,
+            venue_id=venue_id,
+            archived=False,
+            request_id=getattr(request.state, "request_id", None),
+        )
+    except ServiceError as exc:
+        raise to_http_exception(exc) from exc
+
+
 @router.delete("/{venue_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_venue(
     venue_id: str,

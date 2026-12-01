@@ -1,4 +1,4 @@
-import type { Organization, OrganizationCreate, OrganizationUpdate } from "@/api-types";
+import type { Organization, OrganizationCreate } from "@/api-types";
 import { m } from "@/paraglide/messages";
 import { adminRequest, fetchArrayOrThrow } from "./adminApi";
 
@@ -36,16 +36,18 @@ export async function saveOrganization(
   return response.json();
 }
 
-/** Archive (`active` false) or restore an organisation without touching its other fields. */
-export async function setOrganizationActive(id: number, active: boolean): Promise<Organization> {
+/**
+ * Archive or restore an organisation without touching its other fields. Both are
+ * convergent: repeating one changes nothing (docs/retry-safety.md).
+ */
+export async function setOrganizationArchived(
+  id: number,
+  archived: boolean,
+): Promise<Organization> {
   const response = await adminRequest(
-    `/api/organizations/${id}`,
-    {
-      method: "PUT",
-      headers: JSON_HEADERS,
-      body: JSON.stringify({ active } satisfies OrganizationUpdate),
-    },
-    m.admin_api_update_organization_status(),
+    `/api/organizations/${id}/${archived ? "archive" : "restore"}`,
+    { method: "POST" },
+    archived ? m.admin_api_archive_organization() : m.admin_api_restore_organization(),
   );
   return response.json();
 }

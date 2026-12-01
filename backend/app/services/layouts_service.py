@@ -313,20 +313,20 @@ async def copy_layout(
     source_tables = (await db.execute(select(Table).where(Table.layout_id == source_layout_id))).scalars().all()
     source_areas = (await db.execute(select(Area).where(Area.layout_id == source_layout_id))).scalars().all()
 
-    # Validate inactive organizations before creating any pending inserts — fail fast
+    # Validate archived organizations before creating any pending inserts — fail fast
     # before db.add(cloned) / db.flush() or table copies.
     if body.copy_areas:
         organization_ids = {area.organization_id for area in source_areas if area.organization_id is not None}
         if organization_ids:
-            active_result = await db.execute(
-                select(Organization.id).where(Organization.id.in_(organization_ids), Organization.active.is_(True))
+            unarchived_result = await db.execute(
+                select(Organization.id).where(Organization.id.in_(organization_ids), Organization.archived_at.is_(None))
             )
-            active_ids = set(active_result.scalars().all())
-            inactive_ids = sorted(organization_ids - active_ids)
-            if inactive_ids:
+            unarchived_ids = set(unarchived_result.scalars().all())
+            archived_ids = sorted(organization_ids - unarchived_ids)
+            if archived_ids:
                 raise ValidationFailedError(
-                    "Cannot copy: the following areas reference an inactive or "
-                    f"deleted organization: {inactive_ids}. Update those areas first."
+                    "Cannot copy: the following areas reference an archived or "
+                    f"deleted organization: {archived_ids}. Update those areas first."
                 )
 
     table_type_ids = {t.table_type_id for t in source_tables}

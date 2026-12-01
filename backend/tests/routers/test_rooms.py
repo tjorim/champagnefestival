@@ -90,7 +90,7 @@ async def test_room_update_all_editable_fields_together(client):
 
     r = await client.put(
         f"/api/rooms/{room_id}",
-        json={"name": "Ballroom", "width_m": 30.0, "length_m": 22.0, "color": "#123abc", "active": False},
+        json={"name": "Ballroom", "width_m": 30.0, "length_m": 22.0, "color": "#123abc"},
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 200
@@ -99,7 +99,7 @@ async def test_room_update_all_editable_fields_together(client):
     assert data["width_m"] == 30.0
     assert data["length_m"] == 22.0
     assert data["color"] == "#123abc"
-    assert data["active"] is False
+    assert data["archived_at"] is None
 
 
 @pytest.mark.anyio

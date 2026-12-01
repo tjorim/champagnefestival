@@ -16,7 +16,7 @@ export type OrganizationOut = {
   name: string;
   image: string;
   website: string;
-  active: boolean;
+  archived_at: string | null;
   type: OrganizationType;
   contact_person_id: string | null;
   contact_person: PersonSummaryOut | null;

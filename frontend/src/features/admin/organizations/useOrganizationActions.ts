@@ -10,7 +10,7 @@ import {
 import {
   deleteOrganization,
   saveOrganization,
-  setOrganizationActive,
+  setOrganizationArchived,
 } from "@/lib/api/organizationsApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 
@@ -28,9 +28,9 @@ export function useOrganizationActions(collection: AdminOrganizationsCollection)
       saveOrganization(id, body),
     retry: false,
   });
-  const activeMutation = useMutation({
-    mutationFn: ({ id, active }: { id: number; active: boolean }) =>
-      setOrganizationActive(id, active),
+  const archivedMutation = useMutation({
+    mutationFn: ({ id, archived }: { id: number; archived: boolean }) =>
+      setOrganizationArchived(id, archived),
     retry: false,
   });
   const deleteMutation = useMutation({
@@ -58,14 +58,14 @@ export function useOrganizationActions(collection: AdminOrganizationsCollection)
     [reflectSaved, saveMutation],
   );
 
-  const setActive = useCallback(
-    async (id: number, active: boolean) => {
+  const setArchived = useCallback(
+    async (id: number, archived: boolean) => {
       const isCurrent = captureAdminOrganizationsFence();
-      const saved = await activeMutation.mutateAsync({ id, active });
+      const saved = await archivedMutation.mutateAsync({ id, archived });
       await reflectSaved(saved, isCurrent);
       return saved;
     },
-    [activeMutation, reflectSaved],
+    [archivedMutation, reflectSaved],
   );
 
   /** Archive several organisations, one request each; resolves with how many failed. */
@@ -73,14 +73,14 @@ export function useOrganizationActions(collection: AdminOrganizationsCollection)
     async (ids: number[]) => {
       const isCurrent = captureAdminOrganizationsFence();
       const results = await Promise.allSettled(
-        ids.map((id) => activeMutation.mutateAsync({ id, active: false })),
+        ids.map((id) => archivedMutation.mutateAsync({ id, archived: true })),
       );
       for (const result of results) {
         if (result.status === "fulfilled") await reflectSaved(result.value, isCurrent);
       }
       return results.filter((result) => result.status === "rejected").length;
     },
-    [activeMutation, reflectSaved],
+    [archivedMutation, reflectSaved],
   );
 
   const remove = useCallback(
@@ -92,5 +92,5 @@ export function useOrganizationActions(collection: AdminOrganizationsCollection)
     [collection, deleteMutation],
   );
 
-  return { save, setActive, archiveMany, remove, saving: saveMutation.isPending };
+  return { save, setArchived, archiveMany, remove, saving: saveMutation.isPending };
 }

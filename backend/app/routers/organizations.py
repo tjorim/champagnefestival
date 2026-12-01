@@ -126,6 +126,40 @@ async def update_organization(
         raise to_http_exception(exc) from exc
 
 
+@router.post("/{organization_id}/archive", response_model=OrganizationOut, dependencies=[Depends(require_admin)])
+async def archive_organization(
+    organization_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    actor: str = Depends(get_actor_id),
+) -> OrganizationOut:
+    """Keep the organization in past lineups but stop offering it. Convergent: a repeat changes nothing."""
+    e = await get_or_404(db, Organization, organization_id, "Organization not found.")
+    try:
+        return await organizations_service.set_organization_archived(
+            db, e, archived=True, actor=actor, request_id=getattr(request.state, "request_id", None)
+        )
+    except ServiceError as exc:
+        raise to_http_exception(exc) from exc
+
+
+@router.post("/{organization_id}/restore", response_model=OrganizationOut, dependencies=[Depends(require_admin)])
+async def restore_organization(
+    organization_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    actor: str = Depends(get_actor_id),
+) -> OrganizationOut:
+    """Offer an archived organization again. Convergent: restoring one that is not archived changes nothing."""
+    e = await get_or_404(db, Organization, organization_id, "Organization not found.")
+    try:
+        return await organizations_service.set_organization_archived(
+            db, e, archived=False, actor=actor, request_id=getattr(request.state, "request_id", None)
+        )
+    except ServiceError as exc:
+        raise to_http_exception(exc) from exc
+
+
 @router.delete(
     "/{organization_id}",
     status_code=status.HTTP_204_NO_CONTENT,

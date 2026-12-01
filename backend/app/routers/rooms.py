@@ -87,6 +87,38 @@ async def update_room(
         raise to_http_exception(exc) from exc
 
 
+@router.post("/{room_id}/archive", response_model=RoomOut)
+async def archive_room(
+    room_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    actor: str = Depends(get_actor_id),
+) -> RoomOut:
+    """Keep the room for history but stop offering it. Convergent: archiving an archived room changes nothing."""
+    try:
+        return await rooms_service.set_room_archived(
+            db, actor=actor, room_id=room_id, archived=True, request_id=getattr(request.state, "request_id", None)
+        )
+    except ServiceError as exc:
+        raise to_http_exception(exc) from exc
+
+
+@router.post("/{room_id}/restore", response_model=RoomOut)
+async def restore_room(
+    room_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    actor: str = Depends(get_actor_id),
+) -> RoomOut:
+    """Offer an archived room again. Convergent: restoring a room that is not archived changes nothing."""
+    try:
+        return await rooms_service.set_room_archived(
+            db, actor=actor, room_id=room_id, archived=False, request_id=getattr(request.state, "request_id", None)
+        )
+    except ServiceError as exc:
+        raise to_http_exception(exc) from exc
+
+
 @router.delete("/{room_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_room(
     room_id: str,

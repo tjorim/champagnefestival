@@ -14,7 +14,7 @@ import type { OrderQuestionOutKind } from './orderQuestionOutKind';
 export type OrderQuestionOut = {
   id: string;
   kind: OrderQuestionOutKind;
-  active: boolean;
+  archived_at: string | null;
   title_nl: string;
   title_fr: string | null;
   title_en: string | null;

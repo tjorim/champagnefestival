@@ -136,7 +136,7 @@ export function venueOut(overrides: Partial<VenueOut> = {}): VenueOut {
     country: "",
     lat: 0,
     lng: 0,
-    active: true,
+    archived_at: null,
     created_at: "",
     updated_at: "",
     ...overrides,

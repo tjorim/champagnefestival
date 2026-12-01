@@ -11,7 +11,7 @@ from alembic.config import Config
 from sqlalchemy import create_engine, insert, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, lazyload
 
 from alembic import command
 from app.models import Edition, Event, Product, Venue
@@ -26,7 +26,8 @@ GUESTS_PER_TWO = {"product_id": "bottle", "quantity": 1, "per_quantity": 2, "rou
 
 def _included(session, graph, guests, ordered="table", quantity=1):
     """Included quantities the current booking code resolves for a package."""
-    event = session.get_one(Event, "event")
+    # The order questions gained `archived_at` after this revision (022), so they are not loaded.
+    event = session.get_one(Event, "event", options=[lazyload(Event.order_questions)])
     items, _ = inventory.resolve_booking(
         event, [OrderItemRequest(product_id=ordered, quantity=quantity)], guests, previous_snapshot=graph
     )

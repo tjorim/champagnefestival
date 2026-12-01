@@ -125,7 +125,7 @@ function createFallbackEdition(): ActiveEdition {
       country: "",
       lat: null,
       lng: null,
-      active: true,
+      archived_at: null,
       created_at: "",
       updated_at: "",
     },

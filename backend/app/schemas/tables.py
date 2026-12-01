@@ -23,7 +23,6 @@ class TableTypeCreate(RequestModel):
     length_m: TableDimension
     height_type: TableHeight = "low"
     capacity: TableCapacity
-    active: bool = True
 
     @model_validator(mode="after")
     def normalise_dimensions(self) -> Self:
@@ -41,7 +40,6 @@ class TableTypeUpdate(RequestModel):
     length_m: TableDimension | None = None
     height_type: TableHeight | None = None
     capacity: TableCapacity | None = None
-    active: bool | None = None
 
 
 class TableTypeOut(ResponseModel):
@@ -53,7 +51,7 @@ class TableTypeOut(ResponseModel):
     length_m: float
     height_type: TableHeight
     capacity: int
-    active: bool
+    archived_at: datetime | None
     created_at: datetime
     updated_at: datetime
 

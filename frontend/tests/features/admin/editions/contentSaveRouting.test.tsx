@@ -111,7 +111,7 @@ describe("saving a festival edition submits its lineup entries", () => {
             id: "venue-01",
             name: "Brussels Expo",
             city: "Brussels",
-            active: true,
+            archived_at: null,
           },
           dates: [],
           events: [],
@@ -144,7 +144,9 @@ describe("saving a festival edition submits its lineup entries", () => {
           show
           initial={editionWithVendor}
           venues={
-            [{ id: "venue-01", name: "Brussels Expo", city: "Brussels", active: true }] as Venue[]
+            [
+              { id: "venue-01", name: "Brussels Expo", city: "Brussels", archived_at: null },
+            ] as Venue[]
           }
           organizations={seedOrganizations}
           onSaved={vi.fn()}
@@ -199,7 +201,9 @@ describe("saving a festival edition submits its lineup entries", () => {
           show
           initial={edition}
           venues={
-            [{ id: "venue-01", name: "Brussels Expo", city: "Brussels", active: true }] as Venue[]
+            [
+              { id: "venue-01", name: "Brussels Expo", city: "Brussels", archived_at: null },
+            ] as Venue[]
           }
           organizations={[...seedOrganizations, retired]}
           onSaved={vi.fn()}

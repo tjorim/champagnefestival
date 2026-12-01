@@ -35,7 +35,6 @@ class OrganizationCreate(OrganizationDescription):
     name: NonEmptyText200
     image: Text500 = ""
     website: Text500 = ""
-    active: bool = True
     type: OrganizationType = OrganizationType.VENDOR
     contact_person_id: str | None = None
 
@@ -48,7 +47,6 @@ class OrganizationUpdate(OrganizationDescription):
     name: NonEmptyText200 | None = None
     image: Text500 | None = None
     website: Text500 | None = None
-    active: bool | None = None
     type: OrganizationType | None = None
     contact_person_id: str | None = None
 
@@ -61,7 +59,7 @@ class OrganizationOut(ResponseModel):
     name: str
     image: str
     website: str
-    active: bool
+    archived_at: datetime | None
     type: OrganizationType
     contact_person_id: str | None
     contact_person: PersonSummaryOut | None
@@ -79,7 +77,7 @@ class ManagedOrganizationOut(OrganizationDescription):
     name: str
     type: OrganizationType
     website: str
-    active: bool
+    archived_at: datetime | None
 
 
 class OrganizationChangeSubmit(OrganizationDescription):

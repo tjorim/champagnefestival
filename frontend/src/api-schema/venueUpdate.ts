@@ -14,5 +14,4 @@ export type VenueUpdate = {
   country?: string | null;
   lat?: number | null;
   lng?: number | null;
-  active?: boolean | null;
 };

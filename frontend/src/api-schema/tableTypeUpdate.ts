@@ -16,5 +16,4 @@ export type TableTypeUpdate = {
   length_m?: number | null;
   height_type?: TableTypeUpdateHeightType;
   capacity?: number | null;
-  active?: boolean | null;
 };

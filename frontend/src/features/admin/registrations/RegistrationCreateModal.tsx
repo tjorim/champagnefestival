@@ -142,7 +142,7 @@ export default function RegistrationCreateModal({
         notes: value.notes.trim(),
         orderItems,
         orderAnswers: orderAnswers.filter((a) =>
-          event.order_questions?.some((q) => q.id === a.question_id && q.active),
+          event.order_questions?.some((q) => q.id === a.question_id && q.archived_at === null),
         ),
       };
       const signature = JSON.stringify(request);
@@ -631,7 +631,9 @@ export default function RegistrationCreateModal({
 
               <OrderAnswerInputs
                 admin
-                questions={(selectedEvent?.order_questions ?? []).filter((q) => q.active)}
+                questions={(selectedEvent?.order_questions ?? []).filter(
+                  (q) => q.archived_at === null,
+                )}
                 answers={orderAnswers}
                 onChange={setOrderAnswers}
                 disabled={createRegistrationMutation.isPending}

@@ -14,7 +14,6 @@ export type OrganizationUpdate = {
   name?: string | null;
   image?: string | null;
   website?: string | null;
-  active?: boolean | null;
   type?: OrganizationType | null;
   contact_person_id?: string | null;
 };

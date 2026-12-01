@@ -187,14 +187,14 @@ async def _load_venues_by_ids(db: AsyncSession, ids: set[str]) -> dict[str, Venu
 async def _load_organizations_by_ids(db: AsyncSession, ids: set[int]) -> dict[int, EditionItemOut]:
     if not ids:
         return {}
-    result = await db.execute(select(Organization).where(Organization.id.in_(ids), Organization.active.is_(True)))
+    result = await db.execute(select(Organization).where(Organization.id.in_(ids), Organization.archived_at.is_(None)))
     return {organization.id: EditionItemOut.model_validate(organization) for organization in result.scalars().all()}
 
 
 async def validate_lineup(
     db: AsyncSession, lineup: Sequence[EditionLineupEntryIn], *, stored_ids: Collection[int] = ()
 ) -> None:
-    """Every lineup organization must exist and be active, except ones already in the stored lineup.
+    """Every lineup organization must exist and not be archived, except ones already in the stored lineup.
 
     The role is the entry's own statement, so the organization's type does not limit it
     (it only suggests the role when an entry is added, #1654). An organization archived after
@@ -203,9 +203,9 @@ async def validate_lineup(
     organization_ids = [entry.organization_id for entry in lineup]
     if not organization_ids:
         return
-    # Lock the referenced organization rows so a concurrent deactivation (see
+    # Lock the referenced organization rows so a concurrent archiving (see
     # organization_changes.lock_organization, which locks the same rows) can't
-    # interleave with this check and leave an inactive organization newly linked to an edition.
+    # interleave with this check and leave an archived organization newly linked to an edition.
     # Ordered by id so two overlapping requests always acquire locks in the same sequence and
     # can't deadlock against each other.
     await db.execute(
@@ -218,11 +218,11 @@ async def validate_lineup(
         if organization_id not in organization_map and organization_id not in stored_ids
     ]
     if invalid:
-        raise HTTPException(status_code=400, detail=f"Invalid or inactive organization IDs: {invalid}")
+        raise HTTPException(status_code=400, detail=f"Invalid or archived organization IDs: {invalid}")
 
 
 async def validate_co_organizer(db: AsyncSession, organization_id: int | None) -> None:
-    """A co-organizer must be an existing, active organization.
+    """A co-organizer must be an existing organization that is not archived.
 
     Unlike the lineup, any organization type is acceptable and any edition type may
     have one — co-organizing says who ran the event with the vzw, not who was
@@ -231,11 +231,13 @@ async def validate_co_organizer(db: AsyncSession, organization_id: int | None) -
     if organization_id is None:
         return
     organization = (
-        await db.execute(select(Organization).where(Organization.id == organization_id, Organization.active.is_(True)))
+        await db.execute(
+            select(Organization).where(Organization.id == organization_id, Organization.archived_at.is_(None))
+        )
     ).scalar_one_or_none()
     if organization is None:
         raise HTTPException(
-            status_code=400, detail=f"Invalid or inactive co-organizer organization id: {organization_id}"
+            status_code=400, detail=f"Invalid or archived co-organizer organization id: {organization_id}"
         )
 
 

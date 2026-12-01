@@ -66,12 +66,15 @@ test("manages types, default selection, reward filtering and hand-out reversal",
   await expect(alice).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: "Edit card type: Ruilbeurs" }).click();
-  await page.getByRole("checkbox", { name: "Active", exact: true }).uncheck();
-  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Archive: Ruilbeurs" }).click();
   await expect(
     page.getByText(
-      "The selected type is inactive. Select an active type before checking in capsule-exchange visitors.",
+      "The selected type is archived. Select a type that is not archived before checking in capsule-exchange visitors.",
     ),
   ).toBeVisible();
+  // Archived types are hidden until asked for, and restored with the same control.
+  await expect(page.getByRole("button", { name: "Restore: Ruilbeurs" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Show archived (1)" }).click();
+  await page.getByRole("button", { name: "Restore: Ruilbeurs" }).click();
+  await expect(page.getByRole("button", { name: "Archive: Ruilbeurs" })).toBeVisible();
 });

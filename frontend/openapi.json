@@ -4546,6 +4546,102 @@
         }
       }
     },
+    "/api/stamp-cards/types/{type_id}/archive": {
+      "post": {
+        "tags": [
+          "stamp-cards"
+        ],
+        "summary": "Archive Type",
+        "description": "Stop opening new cards of this type; issued cards keep it. Convergent: a repeat changes nothing.",
+        "operationId": "archive_type_api_stamp_cards_types__type_id__archive_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Type Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StampCardTypeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stamp-cards/types/{type_id}/restore": {
+      "post": {
+        "tags": [
+          "stamp-cards"
+        ],
+        "summary": "Restore Type",
+        "description": "Offer an archived stamp card type again. Convergent: restoring one that is not archived changes nothing.",
+        "operationId": "restore_type_api_stamp_cards_types__type_id__restore_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Type Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StampCardTypeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stamp-cards/people/{person_id}": {
       "get": {
         "tags": [
@@ -6177,6 +6273,102 @@
         }
       }
     },
+    "/api/table-types/{type_id}/archive": {
+      "post": {
+        "tags": [
+          "table-types"
+        ],
+        "summary": "Archive Table Type",
+        "description": "Keep the table type for the tables that use it but stop offering it. Convergent.",
+        "operationId": "archive_table_type_api_table_types__type_id__archive_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Type Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableTypeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/table-types/{type_id}/restore": {
+      "post": {
+        "tags": [
+          "table-types"
+        ],
+        "summary": "Restore Table Type",
+        "description": "Offer an archived table type again. Convergent: restoring one that is not archived changes nothing.",
+        "operationId": "restore_table_type_api_table_types__type_id__restore_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Type Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableTypeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/venues": {
       "post": {
         "tags": [
@@ -6418,6 +6610,102 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/venues/{venue_id}/archive": {
+      "post": {
+        "tags": [
+          "venues"
+        ],
+        "summary": "Archive Venue",
+        "description": "Keep the venue for history but stop offering it. Convergent: archiving an archived venue changes nothing.",
+        "operationId": "archive_venue_api_venues__venue_id__archive_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "venue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Venue Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VenueOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/venues/{venue_id}/restore": {
+      "post": {
+        "tags": [
+          "venues"
+        ],
+        "summary": "Restore Venue",
+        "description": "Offer an archived venue again. Convergent: restoring a venue that is not archived changes nothing.",
+        "operationId": "restore_venue_api_venues__venue_id__restore_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "venue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Venue Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VenueOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -6708,6 +6996,102 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{room_id}/archive": {
+      "post": {
+        "tags": [
+          "rooms"
+        ],
+        "summary": "Archive Room",
+        "description": "Keep the room for history but stop offering it. Convergent: archiving an archived room changes nothing.",
+        "operationId": "archive_room_api_rooms__room_id__archive_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{room_id}/restore": {
+      "post": {
+        "tags": [
+          "rooms"
+        ],
+        "summary": "Restore Room",
+        "description": "Offer an archived room again. Convergent: restoring a room that is not archived changes nothing.",
+        "operationId": "restore_room_api_rooms__room_id__restore_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "room_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Room Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -7817,6 +8201,102 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organizations/{organization_id}/archive": {
+      "post": {
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Archive Organization",
+        "description": "Keep the organization in past lineups but stop offering it. Convergent: a repeat changes nothing.",
+        "operationId": "archive_organization_api_organizations__organization_id__archive_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organizations/{organization_id}/restore": {
+      "post": {
+        "tags": [
+          "organizations"
+        ],
+        "summary": "Restore Organization",
+        "description": "Offer an archived organization again. Convergent: restoring one that is not archived changes nothing.",
+        "operationId": "restore_organization_api_organizations__organization_id__restore_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -21463,9 +21943,17 @@
             "type": "string",
             "title": "Website"
           },
-          "active": {
-            "type": "boolean",
-            "title": "Active"
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           }
         },
         "additionalProperties": false,
@@ -21479,7 +21967,7 @@
           "name",
           "type",
           "website",
-          "active"
+          "archived_at"
         ],
         "title": "ManagedOrganizationOut"
       },
@@ -22175,9 +22663,17 @@
             ],
             "title": "Kind"
           },
-          "active": {
-            "type": "boolean",
-            "title": "Active"
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           },
           "title_nl": {
             "type": "string",
@@ -22250,7 +22746,7 @@
         "required": [
           "id",
           "kind",
-          "active",
+          "archived_at",
           "title_nl",
           "title_fr",
           "title_en",
@@ -22351,10 +22847,10 @@
             ],
             "title": "Kind"
           },
-          "active": {
+          "archived": {
             "type": "boolean",
-            "title": "Active",
-            "default": true
+            "title": "Archived",
+            "default": false
           },
           "options": {
             "items": {
@@ -22613,11 +23109,6 @@
             "title": "Website",
             "default": ""
           },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
-          },
           "type": {
             "$ref": "#/components/schemas/OrganizationType",
             "default": "vendor"
@@ -22692,9 +23183,17 @@
             "type": "string",
             "title": "Website"
           },
-          "active": {
-            "type": "boolean",
-            "title": "Active"
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           },
           "type": {
             "$ref": "#/components/schemas/OrganizationType"
@@ -22740,7 +23239,7 @@
           "name",
           "image",
           "website",
-          "active",
+          "archived_at",
           "type",
           "contact_person_id",
           "contact_person",
@@ -22858,17 +23357,6 @@
               }
             ],
             "title": "Website"
-          },
-          "active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Active"
           },
           "type": {
             "anyOf": [
@@ -28404,11 +28892,6 @@
             "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
             "title": "Color",
             "default": "#6c757d"
-          },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
           }
         },
         "additionalProperties": false,
@@ -28447,9 +28930,17 @@
             "type": "string",
             "title": "Color"
           },
-          "active": {
-            "type": "boolean",
-            "title": "Active"
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           },
           "dimensions_placeholder": {
             "type": "boolean",
@@ -28474,7 +28965,7 @@
           "width_m",
           "length_m",
           "color",
-          "active",
+          "archived_at",
           "dimensions_placeholder",
           "created_at",
           "updated_at"
@@ -28544,17 +29035,6 @@
               }
             ],
             "title": "Color"
-          },
-          "active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Active"
           }
         },
         "additionalProperties": false,
@@ -28910,14 +29390,21 @@
             ],
             "title": "Reward Label En"
           },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
-          },
           "id": {
             "type": "string",
             "title": "Id"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           }
         },
         "additionalProperties": false,
@@ -28930,8 +29417,8 @@
           "reward_label_nl",
           "reward_label_fr",
           "reward_label_en",
-          "active",
-          "id"
+          "id",
+          "archived_at"
         ],
         "title": "StampCardTypeOut"
       },
@@ -29001,11 +29488,6 @@
               }
             ],
             "title": "Reward Label En"
-          },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
           }
         },
         "additionalProperties": false,
@@ -29492,11 +29974,6 @@
             "maximum": 50.0,
             "minimum": 1.0,
             "title": "Capacity"
-          },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
           }
         },
         "additionalProperties": false,
@@ -29552,9 +30029,17 @@
             "type": "integer",
             "title": "Capacity"
           },
-          "active": {
-            "type": "boolean",
-            "title": "Active"
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           },
           "created_at": {
             "type": "string",
@@ -29577,7 +30062,7 @@
           "length_m",
           "height_type",
           "capacity",
-          "active",
+          "archived_at",
           "created_at",
           "updated_at"
         ],
@@ -29677,17 +30162,6 @@
               }
             ],
             "title": "Capacity"
-          },
-          "active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Active"
           }
         },
         "additionalProperties": false,
@@ -30024,11 +30498,6 @@
               }
             ],
             "title": "Lng"
-          },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
           }
         },
         "additionalProperties": false,
@@ -30086,9 +30555,17 @@
             ],
             "title": "Lng"
           },
-          "active": {
-            "type": "boolean",
-            "title": "Active"
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           },
           "created_at": {
             "type": "string",
@@ -30111,7 +30588,7 @@
           "country",
           "lat",
           "lng",
-          "active",
+          "archived_at",
           "created_at",
           "updated_at"
         ],
@@ -30449,17 +30926,6 @@
               }
             ],
             "title": "Lng"
-          },
-          "active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Active"
           }
         },
         "additionalProperties": false,

@@ -57,13 +57,13 @@ async def test_order_answers_checkout_details_admin_export_and_history(client):
     assert edited.status_code == 200, edited.text
     assert len(edited.json()["order_answers"]) == 1
     assert edited.json()["order_answers"][0]["rating"] == 2
-    # Used definitions cannot be changed, but can be deactivated and stay readable on old orders.
+    # Used definitions cannot be changed, but can be archived and stay readable on old orders.
     changed = config()
     changed["questions"][2]["title_nl"] = "Anders"
     refused = await client.put(f"/api/events/{event['id']}/order-questions", json=changed, headers=ADMIN_HEADERS)
     assert (refused.status_code, refused.json()["code"]) == (409, "order_question_in_use")
     disabled = config()
-    disabled["questions"][2]["active"] = False
+    disabled["questions"][2]["archived"] = True
     done = await client.put(f"/api/events/{event['id']}/order-questions", json=disabled, headers=ADMIN_HEADERS)
     assert done.status_code == 200, done.text
     export = await client.get("/api/registrations/export", params={"event_id": event["id"]}, headers=ADMIN_HEADERS)
@@ -72,7 +72,7 @@ async def test_order_answers_checkout_details_admin_export_and_history(client):
     assert (
         await client.put(f"/api/registrations/{booking['id']}", json={"notes": "Kept"}, headers=ADMIN_HEADERS)
     ).json()["order_answers"][0]["rating"] == 2
-    # Admin correction remains possible for a deactivated question; an empty list clears.
+    # Admin correction remains possible for an archived question; an empty list clears.
     cleared = await client.put(f"/api/registrations/{booking['id']}", json={"order_answers": []}, headers=ADMIN_HEADERS)
     assert cleared.status_code == 200, cleared.text
     assert cleared.json()["order_answers"] == []
@@ -123,7 +123,7 @@ async def test_question_scope_type_validation_and_optional_clearing(client, monk
 
 
 @pytest.mark.anyio
-async def test_configuration_retries_and_deactivation_keep_existing_order_answers(client):
+async def test_configuration_retries_and_archiving_keep_existing_order_answers(client):
     event = await setup(client)
     url = f"/api/events/{event['id']}/order-questions"
     original = (await client.get(f"/api/events/{event['id']}", headers=ADMIN_HEADERS)).json()["order_questions"]
@@ -138,7 +138,19 @@ async def test_configuration_retries_and_deactivation_keep_existing_order_answer
     assert created.status_code == 201, created.text
     disabled = await client.put(url, json={"questions": []}, headers=ADMIN_HEADERS)
     assert disabled.status_code == 200, disabled.text
-    assert len(disabled.json()) == 1 and disabled.json()[0]["active"] is False
+    assert len(disabled.json()) == 1 and disabled.json()[0]["archived_at"] is not None
+    archived_at = disabled.json()[0]["archived_at"]
+    # Saving the same archived question again keeps the first archive time; restoring clears it.
+    again = await client.put(
+        url, json={"questions": [{**config()["questions"][2], "archived": True}]}, headers=ADMIN_HEADERS
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()[0]["archived_at"] == archived_at
+    restored = await client.put(url, json={"questions": [config()["questions"][2]]}, headers=ADMIN_HEADERS)
+    assert restored.status_code == 200, restored.text
+    assert restored.json()[0]["archived_at"] is None
+    disabled = await client.put(url, json={"questions": []}, headers=ADMIN_HEADERS)
+    assert disabled.json()[0]["archived_at"] is not None
     refused = await client.post(
         "/api/registrations",
         json={**VALID_RESERVATION, "event_id": event["id"], "order_answers": [{"question_id": "score", "rating": 5}]},

@@ -70,6 +70,7 @@ const API_ERROR_MESSAGES: Record<string, () => string> = {
   table_type_in_use: m.api_error_table_type_in_use,
   venue_has_editions: m.api_error_venue_has_editions,
   venue_has_rooms: m.api_error_venue_has_rooms,
+  venue_has_table_types: m.api_error_venue_has_table_types,
   room_has_layouts: m.api_error_room_has_layouts,
   layout_has_tables: m.api_error_layout_has_tables,
   table_has_registrations: m.api_error_table_has_registrations,

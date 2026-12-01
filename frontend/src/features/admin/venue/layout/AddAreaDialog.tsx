@@ -113,10 +113,10 @@ export function AddAreaDialog({
               className={ADMIN_CONTROL_CLASS}
             >
               <AdminOption value="">{m.admin_layout_area_none()}</AdminOption>
-              {organizations.filter((e) => e.active).length > 0 && (
+              {organizations.filter((e) => e.archived_at === null).length > 0 && (
                 <AdminOptionGroup label={m.admin_layout_area_organizations_group()}>
                   {organizations
-                    .filter((e) => e.active)
+                    .filter((e) => e.archived_at === null)
                     .map((e) => (
                       <AdminOption key={e.id} value={`e:${e.id}`}>
                         {e.name}

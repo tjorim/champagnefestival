@@ -18,7 +18,6 @@ class RoomCreate(RequestModel):
     width_m: RoomDimension
     length_m: RoomDimension
     color: HexColor = "#6c757d"
-    active: bool = True
 
 
 class RoomUpdate(RequestModel):
@@ -27,7 +26,6 @@ class RoomUpdate(RequestModel):
     width_m: RoomDimension | None = None
     length_m: RoomDimension | None = None
     color: HexColor | None = None
-    active: bool | None = None
 
 
 class RoomOut(ResponseModel):
@@ -37,7 +35,7 @@ class RoomOut(ResponseModel):
     width_m: float
     length_m: float
     color: str
-    active: bool
+    archived_at: datetime | None
     dimensions_placeholder: bool
     created_at: datetime
     updated_at: datetime

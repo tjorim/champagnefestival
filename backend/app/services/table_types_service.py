@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.ids import make_id
 from app.models import Layout, Room, Table, TableType, Venue
 from app.schemas import TableTypeBulkOut, TableTypeCreate, TableTypeOut, TableTypeUpdate
+from app.services import archiving
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ConflictError, NotFoundError
 from app.services.idempotency import (
@@ -47,7 +48,6 @@ async def create_table_type(
         length_m=body.length_m,
         height_type=body.height_type,
         capacity=body.capacity,
-        active=body.active,
     )
     db.add(tt)
     await write_audit_entry(
@@ -103,7 +103,6 @@ async def bulk_create_table_types(
             length_m=item.length_m,
             height_type=item.height_type,
             capacity=item.capacity,
-            active=item.active,
         )
         for item in items
     ]
@@ -217,9 +216,6 @@ async def update_table_type(
     if body.capacity is not None:
         tt.capacity = body.capacity
         fields_changed.append("capacity")
-    if body.active is not None:
-        tt.active = body.active
-        fields_changed.append("active")
     await write_audit_entry(
         db,
         actor=actor,
@@ -231,6 +227,23 @@ async def update_table_type(
     )
     await db.commit()
     await db.refresh(tt)
+    return table_type_to_out(tt)
+
+
+async def set_table_type_archived(
+    db: AsyncSession, *, actor: str, type_id: str, archived: bool, request_id: str | None = None
+) -> TableTypeOut:
+    """Archive or restore a table type; convergent, a repeat changes nothing and writes no second audit entry."""
+    tt = (
+        await db.execute(
+            select(TableType).where(TableType.id == type_id).with_for_update().execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if tt is None:
+        raise NotFoundError(f"Table type '{type_id}' not found.")
+    await archiving.set_archived(
+        db, tt, archived=archived, actor=actor, resource_type="table_type", resource_id=tt.id, request_id=request_id
+    )
     return table_type_to_out(tt)
 
 

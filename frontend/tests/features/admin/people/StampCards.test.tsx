@@ -119,3 +119,63 @@ it("preserves the translated type draft after one failed write", async () => {
     box_count: 10,
   });
 });
+
+it("archives and restores a card type with one control and hides archived types by default", async () => {
+  const calls: string[] = [];
+  const type = (id: string, name: string, archived_at: string | null) => ({
+    id,
+    name_nl: name,
+    name_fr: null,
+    name_en: null,
+    box_count: 5,
+    reward_label_nl: "Fles",
+    reward_label_fr: null,
+    reward_label_en: null,
+    archived_at,
+  });
+  server.use(
+    http.get("/api/stamp-cards/types", () =>
+      jsonResponse<import("@/api-types").StampCardTypeOut[]>([
+        type("current", "Ruilbeurs", null),
+        type("old", "Oude kaart", "2025-01-01T00:00:00Z"),
+      ]),
+    ),
+    http.get("/api/settings", () =>
+      jsonResponse<import("@/api-types").AppSettingsOut>({
+        member_limit: null,
+        member_inactivity_months: null,
+        maintenance_mode: false,
+        public_email: "",
+        public_phone: "",
+        facebook_url: "",
+        updated_at: "2026-01-01T00:00:00Z",
+        stamp_card_type_id: "old",
+      }),
+    ),
+    http.post("/api/stamp-cards/types/:id/archive", ({ params }) => {
+      calls.push(`archive ${String(params.id)}`);
+      return jsonResponse<import("@/api-types").StampCardTypeOut>(
+        type(String(params.id), "Ruilbeurs", "2026-01-01T00:00:00Z"),
+      );
+    }),
+    http.post("/api/stamp-cards/types/:id/restore", ({ params }) => {
+      calls.push(`restore ${String(params.id)}`);
+      return jsonResponse<import("@/api-types").StampCardTypeOut>(
+        type(String(params.id), "Oude kaart", null),
+      );
+    }),
+  );
+  render(<StampCardTypes />, { wrapper: createTestQueryClientWrapper() });
+  // The selected type is archived: the warning explains it, and the archived row stays hidden.
+  expect(await screen.findByText(m.stamp_default_archived())).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: `${m.admin_content_restore()}: Oude kaart` }),
+  ).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: `${m.admin_content_archive()}: Ruilbeurs` }));
+  await vi.waitFor(() => expect(calls).toEqual(["archive current"]));
+
+  fireEvent.click(screen.getByRole("button", { name: m.admin_show_archived({ count: 1 }) }));
+  fireEvent.click(screen.getByRole("button", { name: `${m.admin_content_restore()}: Oude kaart` }));
+  await vi.waitFor(() => expect(calls).toEqual(["archive current", "restore old"]));
+});
