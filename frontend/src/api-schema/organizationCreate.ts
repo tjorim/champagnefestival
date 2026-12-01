@@ -20,7 +20,6 @@ export type OrganizationCreate = {
   image?: string;
   /** @maxLength 500 */
   website?: string;
-  active?: boolean;
   type?: OrganizationType;
   contact_person_id?: string | null;
 };

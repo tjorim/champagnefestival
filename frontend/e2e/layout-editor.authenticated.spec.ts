@@ -79,7 +79,7 @@ for (const [width, height, zoom] of [
                 width_m: 20,
                 length_m: 15,
                 color: "#4a90d9",
-                active: true,
+                archived_at: null,
               },
             ]);
           if (request.method === "GET" && path === "/api/tables")

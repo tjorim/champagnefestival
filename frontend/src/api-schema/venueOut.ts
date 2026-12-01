@@ -15,7 +15,7 @@ export type VenueOut = {
   country: string;
   lat: number | null;
   lng: number | null;
-  active: boolean;
+  archived_at: string | null;
   created_at: string;
   updated_at: string;
 };

@@ -63,10 +63,12 @@ describe("venue group collections in the admin hooks", () => {
     await waitFor(() => expect(rows().find((v) => v.id === created.id)?.name).toBe("Annex II"));
 
     await act(() => view.result.current.actions.handleArchiveVenue(created.id));
-    await waitFor(() => expect(rows().find((v) => v.id === created.id)?.active).toBe(false));
+    await waitFor(() =>
+      expect(rows().find((v) => v.id === created.id)?.archived_at).not.toBeNull(),
+    );
 
     await act(() => view.result.current.actions.handleRestoreVenue(created.id));
-    await waitFor(() => expect(rows().find((v) => v.id === created.id)?.active).toBe(true));
+    await waitFor(() => expect(rows().find((v) => v.id === created.id)?.archived_at).toBeNull());
 
     await act(() => view.result.current.actions.handleDeleteVenue(created.id));
     await waitFor(() => expect(rows()).toHaveLength(seedVenues.length));
@@ -86,7 +88,9 @@ describe("venue group collections in the admin hooks", () => {
     );
 
     await act(() => view.result.current.actions.handleArchiveRoom(created.id));
-    await waitFor(() => expect(rooms().find((r) => r.id === created.id)?.active).toBe(false));
+    await waitFor(() =>
+      expect(rooms().find((r) => r.id === created.id)?.archived_at).not.toBeNull(),
+    );
 
     await act(() => view.result.current.actions.handleDeleteRoom(created.id));
     await waitFor(() => expect(rooms()).toHaveLength(seedRooms.length));
@@ -181,14 +185,13 @@ describe("venue group collections in the admin hooks", () => {
         length_m: 1,
         height_type: "high",
         capacity: 3,
-        active: true,
       }),
     );
     await waitFor(() => expect(tableTypes()).toHaveLength(before + 1));
     const created = tableTypes().find((tt) => tt.name === "Bar high")!;
     await act(() => view.result.current.actions.handleArchiveTableType(created.id));
     await waitFor(() =>
-      expect(tableTypes().find((tt) => tt.id === created.id)?.active).toBe(false),
+      expect(tableTypes().find((tt) => tt.id === created.id)?.archived_at).not.toBeNull(),
     );
     await act(() => view.result.current.actions.handleDeleteTableType(created.id));
     await waitFor(() => expect(tableTypes()).toHaveLength(before));

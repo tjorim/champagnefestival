@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, text
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.vocabularies import AuditSource, OrganizationChangeStatus, OrganizationType
@@ -27,7 +27,8 @@ class Organization(Base):
     name: Mapped[str] = mapped_column(String(200))
     image: Mapped[str] = mapped_column(String(500), default="")
     website: Mapped[str] = mapped_column(String(500), default="")
-    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """Set when the organization is archived: past lineups keep it, new use is refused (#1661)."""
     type: Mapped[str] = mapped_column(String(20), default=OrganizationType.VENDOR)
     """'producer' | 'sponsor' | 'vendor'"""
     contact_person_id: Mapped[str | None] = mapped_column(

@@ -39,7 +39,6 @@ class VenueTools(McpBackendBase):
         country: str = "",
         lat: float | None = None,
         lng: float | None = None,
-        active: bool = True,
     ) -> dict:
         """Create a venue. Requires the ``admin`` role."""
         self._require_admin()
@@ -53,7 +52,6 @@ class VenueTools(McpBackendBase):
             country=country,
             lat=lat,
             lng=lng,
-            active=active,
         )
 
     async def list_venues(self) -> dict:
@@ -76,7 +74,6 @@ class VenueTools(McpBackendBase):
         country: str | None = None,
         lat: float | None = None,
         lng: float | None = None,
-        active: bool | None = None,
         clear_lat: bool = False,
         clear_lng: bool = False,
     ) -> dict:
@@ -93,10 +90,19 @@ class VenueTools(McpBackendBase):
             country=country,
             lat=lat,
             lng=lng,
-            active=active,
             clear_lat=clear_lat,
             clear_lng=clear_lng,
         )
+
+    async def archive_venue(self, venue_id: str) -> dict:
+        """Archive venue: keep it for history but stop offering it. Repeating it changes nothing. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_venues.set_venue_archived(self.session_factory, self._actor(), venue_id, archived=True)
+
+    async def restore_venue(self, venue_id: str) -> dict:
+        """Restore an archived venue: offer it again. Repeating it changes nothing. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_venues.set_venue_archived(self.session_factory, self._actor(), venue_id, archived=False)
 
     async def delete_venue(self, venue_id: str) -> dict:
         """Delete a venue. Fails if editions or rooms still reference it. Requires the ``admin`` role."""
@@ -110,7 +116,6 @@ class VenueTools(McpBackendBase):
         width_m: float,
         length_m: float,
         color: str = "#6c757d",
-        active: bool = True,
     ) -> dict:
         """Create a room within a venue. Requires the ``admin`` role.
 
@@ -126,7 +131,6 @@ class VenueTools(McpBackendBase):
             width_m=width_m,
             length_m=length_m,
             color=color,
-            active=active,
         )
 
     async def list_rooms(self, venue_id: str | None = None) -> dict:
@@ -147,7 +151,6 @@ class VenueTools(McpBackendBase):
         width_m: float | None = None,
         length_m: float | None = None,
         color: str | None = None,
-        active: bool | None = None,
     ) -> dict:
         """Partially update a room; omitted fields are left unchanged. Requires the ``admin`` role."""
         self._require_admin()
@@ -160,8 +163,17 @@ class VenueTools(McpBackendBase):
             width_m=width_m,
             length_m=length_m,
             color=color,
-            active=active,
         )
+
+    async def archive_room(self, room_id: str) -> dict:
+        """Archive room: keep it for history but stop offering it. Repeating it changes nothing. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_rooms.set_room_archived(self.session_factory, self._actor(), room_id, archived=True)
+
+    async def restore_room(self, room_id: str) -> dict:
+        """Restore an archived room: offer it again. Repeating it changes nothing. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_rooms.set_room_archived(self.session_factory, self._actor(), room_id, archived=False)
 
     async def delete_room(self, room_id: str) -> dict:
         """Delete a room. Fails if layouts still reference it. Requires the ``admin`` role."""
@@ -191,7 +203,6 @@ class VenueTools(McpBackendBase):
         length_m: float,
         shape: TableShape = "rectangle",
         height_type: TableHeight = "low",
-        active: bool = True,
     ) -> dict:
         """Create a table type within a venue. Requires the ``admin`` role.
 
@@ -214,7 +225,6 @@ class VenueTools(McpBackendBase):
             length_m=length_m,
             height_type=height_type,
             capacity=capacity,
-            active=active,
         )
 
     async def list_table_types(self) -> dict:
@@ -237,7 +247,6 @@ class VenueTools(McpBackendBase):
         length_m: float | None = None,
         height_type: TableHeight | None = None,
         capacity: int | None = None,
-        active: bool | None = None,
     ) -> dict:
         """Partially update a table type; omitted fields are left unchanged.
 
@@ -257,7 +266,20 @@ class VenueTools(McpBackendBase):
             length_m=length_m,
             height_type=height_type,
             capacity=capacity,
-            active=active,
+        )
+
+    async def archive_table_type(self, type_id: str) -> dict:
+        """Archive table type: keep it for history but stop offering it. Repeating it changes nothing. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_table_types.set_table_type_archived(
+            self.session_factory, self._actor(), type_id, archived=True
+        )
+
+    async def restore_table_type(self, type_id: str) -> dict:
+        """Restore an archived table type: offer it again. Repeating it changes nothing. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_table_types.set_table_type_archived(
+            self.session_factory, self._actor(), type_id, archived=False
         )
 
     async def delete_table_type(self, type_id: str) -> dict:

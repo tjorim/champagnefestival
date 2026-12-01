@@ -1,4 +1,9 @@
-import type { OrderOptionOut, OrderQuestionOut, OrderAnswerOut } from "@/api-types";
+import type {
+  OrderOptionOut,
+  OrderQuestionList,
+  OrderQuestionOut,
+  OrderAnswerOut,
+} from "@/api-types";
 import { getLocale } from "@/paraglide/runtime";
 
 export const SCALAR_QUESTION_KINDS = ["single_choice", "free_text", "rating"] as const;
@@ -24,6 +29,18 @@ export function questionText(
 /** API records arrive in their declared shape; form drafts are built by the controls. */
 export function parseOrderQuestions(raw: OrderQuestion[] | null | undefined): OrderQuestion[] {
   return raw ?? [];
+}
+/**
+ * The request body that saves the whole list. A question's archive state travels as
+ * `archived`; the server keeps the time of the first archive while it stays archived.
+ */
+export function orderQuestionsBody(questions: OrderQuestion[]): OrderQuestionList {
+  return {
+    questions: questions.map(({ archived_at, ...question }) => ({
+      ...question,
+      archived: archived_at !== null,
+    })),
+  };
 }
 export function parseOrderAnswers(raw: OrderAnswer[] | null | undefined): OrderAnswer[] {
   return raw ?? [];

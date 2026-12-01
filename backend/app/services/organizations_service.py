@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Organization, Person
 from app.schemas import OrganizationCreate, OrganizationDescription, OrganizationOut, OrganizationUpdate
-from app.services import organization_logos
+from app.services import archiving, organization_logos
 from app.services.audit_service import write_audit_entry
 from app.services.errors import NotFoundError, ValidationFailedError
 from app.services.serializers import organization_to_out
@@ -50,7 +50,6 @@ async def create_organization(
         name=body.name,
         image=body.image,
         website=body.website,
-        active=body.active,
         type=body.type,
         contact_person_id=body.contact_person_id,
     )
@@ -112,8 +111,6 @@ async def apply_organization_update(
         e.image = body.image
     if body.website is not None:
         e.website = body.website
-    if body.active is not None:
-        e.active = body.active
     if body.type is not None:
         e.type = body.type
 
@@ -145,6 +142,29 @@ async def apply_organization_update(
     await organization_logos.retire_public(db, old_image)
     await db.commit()
     await db.refresh(e)
+    contact = await load_contact(db, e.contact_person_id)
+    return organization_to_out(e, contact)
+
+
+async def set_organization_archived(
+    db: AsyncSession, e: Organization, *, archived: bool, actor: str, request_id: str | None = None
+) -> OrganizationOut:
+    """Archive or restore an organization; convergent, a repeat changes nothing and writes no second audit entry.
+
+    Archiving keeps the organization in the lineups that already name it; it only stops it being added again.
+    """
+    from app.services.organization_changes import lock_organization
+
+    e = await lock_organization(db, e.id)
+    await archiving.set_archived(
+        db,
+        e,
+        archived=archived,
+        actor=actor,
+        resource_type="organization",
+        resource_id=str(e.id),
+        request_id=request_id,
+    )
     contact = await load_contact(db, e.contact_person_id)
     return organization_to_out(e, contact)
 

@@ -27,7 +27,7 @@ const organizations: import("@/api-types").ManagedOrganizationOut[] = [
     id: 1,
     name: "Managed business",
     type: "producer",
-    active: true,
+    archived_at: null,
     website: "",
   },
 ];

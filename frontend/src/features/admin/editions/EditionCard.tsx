@@ -260,9 +260,9 @@ export default function EditionCard({
               <p className="text-subtle text-sm mb-2">
                 <Icon icon={MapPinIcon} className="me-1" />
                 {[venue.name, venue.address, venue.city, venue.country].filter(Boolean).join(", ")}
-                {!venue.active && (
+                {venue.archived_at !== null && (
                   <Badge variant="secondary" className="ms-2 text-micro">
-                    {m.admin_venue_archived_badge()}
+                    {m.admin_archived_badge()}
                   </Badge>
                 )}
               </p>

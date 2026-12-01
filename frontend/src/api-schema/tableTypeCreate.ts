@@ -32,5 +32,4 @@ export type TableTypeCreate = {
      * @maximum 50
      */
   capacity: number;
-  active?: boolean;
 };

@@ -58,7 +58,7 @@ function makeRoom(overrides: Partial<Room> = {}): Room {
     width_m: 10,
     length_m: 8,
     color: "#ff0000",
-    active: true,
+    archived_at: null,
     dimensions_placeholder: false,
     ...overrides,
   };
@@ -80,7 +80,7 @@ function makeTableType(overrides: Partial<TableType> = {}): TableType {
     length_m: 1.5,
     height_type: "low",
     capacity: 8,
-    active: true,
+    archived_at: null,
     ...overrides,
   };
 }
@@ -177,7 +177,7 @@ interface RenderOverrides {
   layouts?: Layout[];
   registrations?: Registration[];
   rooms?: Room[];
-  organizations?: { id: number; name: string; active: boolean }[];
+  organizations?: { id: number; name: string; archived_at: string | null }[];
   areas?: FloorArea[];
 }
 
@@ -262,7 +262,7 @@ function realisticFixture(): Required<
     layouts: [makeLayout()],
     registrations: [makeRegistration()],
     rooms: [makeRoom()],
-    organizations: [{ id: 1, name: "Champagne House", active: true }],
+    organizations: [{ id: 1, name: "Champagne House", archived_at: null }],
     areas: [makeArea()],
   };
 }

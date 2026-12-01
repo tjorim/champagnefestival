@@ -68,7 +68,6 @@ class VenueCreate(RequestModel):
     country: Text100 = ""
     lat: Latitude | None = None
     lng: Longitude | None = None
-    active: bool = True
 
 
 class VenueUpdate(RequestModel):
@@ -79,7 +78,6 @@ class VenueUpdate(RequestModel):
     country: Text100 | None = None
     lat: Latitude | None = None
     lng: Longitude | None = None
-    active: bool | None = None
 
 
 class VenueOut(ResponseModel):
@@ -91,7 +89,7 @@ class VenueOut(ResponseModel):
     country: str
     lat: float | None
     lng: float | None
-    active: bool
+    archived_at: datetime | None
     created_at: datetime
     updated_at: datetime
 

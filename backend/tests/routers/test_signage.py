@@ -18,7 +18,7 @@ async def setup(client, db_session):
     await _create_event(client)
     edition = await db_session.get(Edition, "edition-public")
     organizations = [
-        Organization(name=name, type=kind, active=active)
+        Organization(name=name, type=kind, archived_at=None if active else datetime.now(UTC))
         for name, kind, active in [
             ("Zulu", "producer", True),
             ("Alpha", "producer", True),

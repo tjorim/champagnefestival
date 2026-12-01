@@ -121,7 +121,7 @@ function lineupDrafts(
         name: listed ?? organization?.name ?? String(entry.organization_id),
         role: entry.role,
         tier: entry.sponsor_tier ?? null,
-        isArchived: listed === undefined || organization?.active === false,
+        isArchived: listed === undefined || (organization?.archived_at ?? null) !== null,
       };
     });
 }
@@ -133,10 +133,10 @@ function toOptions(items: Organization[]): { active: ItemOption[]; archived: Ite
     const opt: ItemOption = {
       value: item.id,
       label: item.name,
-      isArchived: item.active === false,
+      isArchived: item.archived_at !== null,
       type: item.type,
     };
-    if (item.active === false) archived.push(opt);
+    if (item.archived_at !== null) archived.push(opt);
     else active.push(opt);
   }
   return { active, archived };
@@ -195,7 +195,10 @@ export default function EditionModal({
   // `query.data ?? []`, so a fresh empty array on every render would otherwise
   // give `defaultValues` a new identity each time and drive the reset effect
   // below into a loop. A string settles as soon as the venues load.
-  const fallbackVenueId = useMemo(() => venues.find((v) => v.active)?.id ?? "", [venues]);
+  const fallbackVenueId = useMemo(
+    () => venues.find((v) => v.archived_at === null)?.id ?? "",
+    [venues],
+  );
 
   // Derived rather than a static template: `useForm` re-applies `defaultValues`
   // on every render, so a template that disagrees with what `form.reset(record)`
@@ -522,7 +525,7 @@ export default function EditionModal({
                         {venues.map((venue) => (
                           <AdminOption key={venue.id} value={venue.id}>
                             {venue.name}
-                            {venue.active ? "" : " (archived)"}
+                            {venue.archived_at === null ? "" : ` (${m.admin_archived_badge()})`}
                           </AdminOption>
                         ))}
                       </AdminSelect>
@@ -594,7 +597,7 @@ export default function EditionModal({
                   >
                     <AdminOption value="">{m.admin_edition_co_organizer_none()}</AdminOption>
                     {allOrganizations
-                      .filter((organization) => organization.active !== false)
+                      .filter((organization) => organization.archived_at === null)
                       .map((organization) => (
                         <AdminOption key={organization.id} value={String(organization.id)}>
                           {organization.name}

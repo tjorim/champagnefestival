@@ -53,7 +53,7 @@ export const venueHandlers = [
       country: String(body.country ?? "Belgium"),
       lat: typeof body.lat === "number" ? body.lat : null,
       lng: typeof body.lng === "number" ? body.lng : null,
-      active: body.active !== false,
+      archived_at: null,
       created_at: now(),
       updated_at: now(),
     };
@@ -68,6 +68,28 @@ export const venueHandlers = [
     if (idx === -1) return HttpResponse.json(null, { status: 404 });
     const body = (await request.json()) as Record<string, unknown>;
     venues[idx] = { ...venues[idx]!, ...body, id: String(params.id), updated_at: now() };
+    return jsonResponse<import("@/api-types").VenueOut>(venues[idx]);
+  }),
+
+  http.post("/api/venues/:id/archive", ({ request, params }) => {
+    const authError = requireAuth(request);
+    if (authError) return authError;
+    const idx = venues.findIndex((row) => row.id === String(params.id));
+    if (idx === -1) return HttpResponse.json(null, { status: 404 });
+    const row = venues[idx]!;
+    // Convergent like the API: archiving an archived row keeps its first archive time.
+    venues[idx] = { ...row, archived_at: row.archived_at ?? now() };
+    return jsonResponse<import("@/api-types").VenueOut>(venues[idx]);
+  }),
+
+  http.post("/api/venues/:id/restore", ({ request, params }) => {
+    const authError = requireAuth(request);
+    if (authError) return authError;
+    const idx = venues.findIndex((row) => row.id === String(params.id));
+    if (idx === -1) return HttpResponse.json(null, { status: 404 });
+    const row = venues[idx]!;
+    // Convergent like the API: archiving an archived row keeps its first archive time.
+    venues[idx] = { ...row, archived_at: null };
     return jsonResponse<import("@/api-types").VenueOut>(venues[idx]);
   }),
 
@@ -100,7 +122,7 @@ export const venueHandlers = [
       width_m: Number(body.width_m ?? 10),
       length_m: Number(body.length_m ?? 10),
       color: String(body.color ?? "#4a90d9"),
-      active: body.active !== false,
+      archived_at: null,
       dimensions_placeholder: false,
       created_at: now(),
       updated_at: now(),
@@ -116,6 +138,28 @@ export const venueHandlers = [
     if (idx === -1) return HttpResponse.json(null, { status: 404 });
     const body = (await request.json()) as Record<string, unknown>;
     rooms[idx] = { ...rooms[idx]!, ...body, id: String(params.id), updated_at: now() };
+    return jsonResponse<import("@/api-types").RoomOut>(rooms[idx]);
+  }),
+
+  http.post("/api/rooms/:id/archive", ({ request, params }) => {
+    const authError = requireAuth(request);
+    if (authError) return authError;
+    const idx = rooms.findIndex((row) => row.id === String(params.id));
+    if (idx === -1) return HttpResponse.json(null, { status: 404 });
+    const row = rooms[idx]!;
+    // Convergent like the API: archiving an archived row keeps its first archive time.
+    rooms[idx] = { ...row, archived_at: row.archived_at ?? now() };
+    return jsonResponse<import("@/api-types").RoomOut>(rooms[idx]);
+  }),
+
+  http.post("/api/rooms/:id/restore", ({ request, params }) => {
+    const authError = requireAuth(request);
+    if (authError) return authError;
+    const idx = rooms.findIndex((row) => row.id === String(params.id));
+    if (idx === -1) return HttpResponse.json(null, { status: 404 });
+    const row = rooms[idx]!;
+    // Convergent like the API: archiving an archived row keeps its first archive time.
+    rooms[idx] = { ...row, archived_at: null };
     return jsonResponse<import("@/api-types").RoomOut>(rooms[idx]);
   }),
 
@@ -153,7 +197,7 @@ export const venueHandlers = [
       length_m: Number(body.length_m ?? 1),
       height_type: body.height_type === "low" ? "low" : "high",
       capacity: Number(body.capacity ?? 4),
-      active: body.active !== false,
+      archived_at: null,
       created_at: now(),
       updated_at: now(),
     };
@@ -168,6 +212,28 @@ export const venueHandlers = [
     if (idx === -1) return HttpResponse.json(null, { status: 404 });
     const body = (await request.json()) as Record<string, unknown>;
     tableTypes[idx] = { ...tableTypes[idx]!, ...body, id: String(params.id), updated_at: now() };
+    return jsonResponse<import("@/api-types").TableTypeOut>(tableTypes[idx]);
+  }),
+
+  http.post("/api/table-types/:id/archive", ({ request, params }) => {
+    const authError = requireAuth(request);
+    if (authError) return authError;
+    const idx = tableTypes.findIndex((row) => row.id === String(params.id));
+    if (idx === -1) return HttpResponse.json(null, { status: 404 });
+    const row = tableTypes[idx]!;
+    // Convergent like the API: archiving an archived row keeps its first archive time.
+    tableTypes[idx] = { ...row, archived_at: row.archived_at ?? now() };
+    return jsonResponse<import("@/api-types").TableTypeOut>(tableTypes[idx]);
+  }),
+
+  http.post("/api/table-types/:id/restore", ({ request, params }) => {
+    const authError = requireAuth(request);
+    if (authError) return authError;
+    const idx = tableTypes.findIndex((row) => row.id === String(params.id));
+    if (idx === -1) return HttpResponse.json(null, { status: 404 });
+    const row = tableTypes[idx]!;
+    // Convergent like the API: archiving an archived row keeps its first archive time.
+    tableTypes[idx] = { ...row, archived_at: null };
     return jsonResponse<import("@/api-types").TableTypeOut>(tableTypes[idx]);
   }),
 

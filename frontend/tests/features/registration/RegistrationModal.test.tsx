@@ -863,7 +863,7 @@ it("submits optional event answers with the order using translated labels", asyn
     }),
   );
   const base = {
-    active: true,
+    archived_at: null,
     title_fr: null,
     description_nl: null,
     description_fr: null,

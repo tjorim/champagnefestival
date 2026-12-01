@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.ids import make_id
 from app.models import Layout, Room, Venue
 from app.schemas import RoomBulkOut, RoomCreate, RoomOut, RoomUpdate
+from app.services import archiving
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ConflictError, NotFoundError
 from app.services.idempotency import (
@@ -39,7 +40,6 @@ async def create_room(db: AsyncSession, *, actor: str, body: RoomCreate, request
         width_m=body.width_m,
         length_m=body.length_m,
         color=body.color,
-        active=body.active,
         dimensions_placeholder=False,
     )
     db.add(r)
@@ -92,7 +92,6 @@ async def bulk_create_rooms(
             width_m=item.width_m,
             length_m=item.length_m,
             color=item.color,
-            active=item.active,
             dimensions_placeholder=False,
         )
         for item in items
@@ -173,6 +172,23 @@ async def update_room(
     )
     await db.commit()
     await db.refresh(r)
+    return room_to_out(r)
+
+
+async def set_room_archived(
+    db: AsyncSession, *, actor: str, room_id: str, archived: bool, request_id: str | None = None
+) -> RoomOut:
+    """Archive or restore a room; convergent, a repeat changes nothing and writes no second audit entry."""
+    r = (
+        await db.execute(
+            select(Room).where(Room.id == room_id).with_for_update().execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if r is None:
+        raise NotFoundError(f"Room '{room_id}' not found.")
+    await archiving.set_archived(
+        db, r, archived=archived, actor=actor, resource_type="room", resource_id=r.id, request_id=request_id
+    )
     return room_to_out(r)
 
 

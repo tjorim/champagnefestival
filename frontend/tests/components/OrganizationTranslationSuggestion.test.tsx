@@ -168,7 +168,7 @@ it("fills the manager form but submits only after review and editing", async () 
           id: 42,
           name: "House",
           type: "producer",
-          active: true,
+          archived_at: null,
           website: "",
           description_nl: "Hallo",
         },

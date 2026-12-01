@@ -72,9 +72,7 @@ async def test_inactive_event_and_inactive_organization_areas_are_excluded(clien
     await _stand(client, ctx["layouts"][("sat", "Hall 5")], "Stand 2", ctx["producers"]["Bollinger"])
     r = await client.put(f"/api/events/{ctx['events']['sat']['id']}", json={"active": False}, headers=ADMIN_HEADERS)
     assert r.status_code == 200, r.text
-    r = await client.put(
-        f"/api/organizations/{ctx['producers']['Taittinger']['id']}", json={"active": False}, headers=ADMIN_HEADERS
-    )
+    r = await client.post(f"/api/organizations/{ctx['producers']['Taittinger']['id']}/archive", headers=ADMIN_HEADERS)
     assert r.status_code == 200, r.text
 
     data = (await _public_get(client, _url())).json()

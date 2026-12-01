@@ -37,7 +37,6 @@ class PeopleTools(McpBackendBase):
         name_en: str | None = None,
         reward_label_fr: str | None = None,
         reward_label_en: str | None = None,
-        active: bool = True,
     ) -> dict:
         """Create or replace a stamp card type. Requires admin."""
         self._require_admin()
@@ -52,10 +51,29 @@ class PeopleTools(McpBackendBase):
             name_en=name_en,
             reward_label_fr=reward_label_fr,
             reward_label_en=reward_label_en,
-            active=active,
         )
         async with self.session_factory() as db:
             return (await service.save_type(db, actor=self._actor(), body=body, type_id=type_id)).model_dump()
+
+    async def archive_stamp_card_type(self, type_id: str) -> dict:
+        """Archive a stamp card type: no new cards open with it, issued cards keep it. Repeating it changes nothing. Requires admin."""
+        self._require_admin()
+        from app.services import stamp_cards_service as service
+
+        async with self.session_factory() as db:
+            return (
+                await service.set_type_archived(db, actor=self._actor(), type_id=type_id, archived=True)
+            ).model_dump()
+
+    async def restore_stamp_card_type(self, type_id: str) -> dict:
+        """Restore an archived stamp card type so new cards can use it again. Repeating it changes nothing. Requires admin."""
+        self._require_admin()
+        from app.services import stamp_cards_service as service
+
+        async with self.session_factory() as db:
+            return (
+                await service.set_type_archived(db, actor=self._actor(), type_id=type_id, archived=False)
+            ).model_dump()
 
     async def get_person_stamp_cards(self, person_id: str) -> list[dict]:
         """Return a person's stamp cards and rewards. Requires admin."""
@@ -76,7 +94,7 @@ class PeopleTools(McpBackendBase):
             ).model_dump()
 
     async def select_stamp_card_type(self, type_id: str | None = None) -> dict:
-        """Select the active type used for new cards, or clear the selection. Requires admin."""
+        """Select the type used for new cards (it must not be archived), or clear the selection. Requires admin."""
         self._require_admin()
         from app.schemas import AppSettingsUpdate
         from app.services.settings_service import update_settings
@@ -113,7 +131,6 @@ class PeopleTools(McpBackendBase):
         name: str,
         image: str = "",
         website: str = "",
-        active: bool = True,
         type: str = "vendor",
         description_nl: str | None = None,
         description_fr: str | None = None,
@@ -128,7 +145,6 @@ class PeopleTools(McpBackendBase):
             name=name,
             image=image,
             website=website,
-            active=active,
             type=type,
             description_nl=description_nl,
             description_fr=description_fr,
@@ -152,7 +168,6 @@ class PeopleTools(McpBackendBase):
         name: str | None = None,
         image: str | None = None,
         website: str | None = None,
-        active: bool | None = None,
         type: str | None = None,
         description_nl: str | None = None,
         description_fr: str | None = None,
@@ -179,7 +194,6 @@ class PeopleTools(McpBackendBase):
             name=name,
             image=image,
             website=website,
-            active=active,
             type=type,
             description_nl=description_nl,
             description_fr=description_fr,
@@ -188,8 +202,22 @@ class PeopleTools(McpBackendBase):
             clear_contact_person=clear_contact_person,
         )
 
+    async def archive_organization(self, organization_id: int) -> dict:
+        """Archive organization: keep it for history but stop offering it. Repeating it changes nothing. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_organizations.set_organization_archived(
+            self.session_factory, self._actor(), organization_id, archived=True
+        )
+
+    async def restore_organization(self, organization_id: int) -> dict:
+        """Restore an archived organization: offer it again. Repeating it changes nothing. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_organizations.set_organization_archived(
+            self.session_factory, self._actor(), organization_id, archived=False
+        )
+
     async def delete_organization(self, organization_id: int) -> dict:
-        """Delete an organization (also removed from any edition lineups). Requires the ``admin`` role."""
+        """Delete an organization (also removed from any edition lineups); archive it instead to keep past lineups. Requires the ``admin`` role."""
         self._require_admin()
         return await mcp_admin_organizations.delete_organization(self.session_factory, self._actor(), organization_id)
 

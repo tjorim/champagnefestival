@@ -28,7 +28,7 @@ const apiEdition: import("@/api-types").EditionPublicOut = {
   dates: ["2026-03-13", "2026-03-14", "2026-03-15"],
   venue: {
     id: "",
-    active: false,
+    archived_at: "2025-01-01T00:00:00Z",
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
     name: "Staf Versluys",

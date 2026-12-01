@@ -36,15 +36,14 @@ async def test_venue_crud(client):
 
 
 @pytest.mark.anyio
-async def test_venue_create_respects_explicit_inactive(client):
-    """Regression test for a REST/MCP drift bug fixed by the shared
-    venues_service extraction (#807): the REST router used to construct the
-    Venue row without passing `active=`, silently ignoring `active: false` in
-    the request body and always creating an active venue. The MCP tool always
-    respected it. Both now go through the same service and behave identically."""
+async def test_venue_is_created_unarchived_and_the_flag_is_not_a_request_field(client):
+    """A venue starts offered; archiving is its own operation (#1797), not a create/update field."""
     r = await client.post("/api/venues", json={**VENUE_PAYLOAD, "active": False}, headers=ADMIN_HEADERS)
+    assert r.status_code == 422
+    r = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
     assert r.status_code == 201
-    assert r.json()["active"] is False
+    assert r.json()["archived_at"] is None
+    assert "active" not in r.json()
 
 
 @pytest.mark.anyio

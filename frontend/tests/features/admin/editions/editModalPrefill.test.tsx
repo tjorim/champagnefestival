@@ -40,7 +40,7 @@ const TITLE_FR = 'admin_event_title_label({"language":"admin_language_fr"})';
 const TITLE_EN = 'admin_event_title_label({"language":"admin_language_en"})';
 
 const venues = [
-  { id: "venue-01", name: "Brussels Expo", city: "Brussels", active: true },
+  { id: "venue-01", name: "Brussels Expo", city: "Brussels", archived_at: null },
 ] as unknown as Venue[];
 
 const edition = editionOut({

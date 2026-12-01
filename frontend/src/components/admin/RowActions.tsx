@@ -1,9 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { PlusIcon } from "lucide-react";
+import { ArchiveIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
+import { m } from "@/paraglide/messages";
 
 /**
  * Row actions of an admin list (pattern guide: `docs/frontend-ui.md`, "Admin
@@ -84,5 +85,41 @@ export function AdminAddButton({
       <Icon icon={PlusIcon} />
       {children}
     </Button>
+  );
+}
+
+/**
+ * The one Archive / Restore control (docs/frontend-ui.md, "Active, archived,
+ * published, current and revoked"). An active row offers Archive, an archived
+ * row Restore; the label names the action and the row ("Archive: Hall 5").
+ */
+export function ArchiveRestoreButton({
+  archived,
+  name,
+  onArchive,
+  onRestore,
+  ...props
+}: Omit<ComponentProps<typeof RowActionButton>, "icon" | "label" | "onClick" | "destructive"> & {
+  archived: boolean;
+  /** The row's name, appended to the action label. */
+  name: string;
+  onArchive: () => void;
+  onRestore: () => void;
+}) {
+  return archived ? (
+    <RowActionButton
+      variant="outline-success"
+      {...props}
+      icon={RotateCcwIcon}
+      label={`${m.admin_content_restore()}: ${name}`}
+      onClick={onRestore}
+    />
+  ) : (
+    <RowActionButton
+      {...props}
+      icon={ArchiveIcon}
+      label={`${m.admin_content_archive()}: ${name}`}
+      onClick={onArchive}
+    />
   );
 }

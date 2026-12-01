@@ -25,7 +25,6 @@ async def create_organization(
     name: str,
     image: str = "",
     website: str = "",
-    active: bool = True,
     type: str = "vendor",
     description_nl: str | None = None,
     description_fr: str | None = None,
@@ -37,7 +36,6 @@ async def create_organization(
         name=name,
         image=image,
         website=website,
-        active=active,
         type=type,
         description_nl=description_nl,
         description_fr=description_fr,
@@ -85,7 +83,6 @@ async def update_organization(
     name: str | None = None,
     image: str | None = None,
     website: str | None = None,
-    active: bool | None = None,
     type: str | None = None,
     description_nl: str | None = None,
     description_fr: str | None = None,
@@ -102,7 +99,6 @@ async def update_organization(
             "name": name,
             "image": image,
             "website": website,
-            "active": active,
             "type": type,
             "contact_person_id": contact_person_id,
         }.items()
@@ -125,3 +121,14 @@ async def delete_organization(session_factory: Any, actor: str, organization_id:
     async with session_factory() as db:
         e = await get_or_error(db, Organization, organization_id, f"Organization '{organization_id}' not found.")
         return await organizations_service.delete_organization(db, e, actor=actor)
+
+
+async def set_organization_archived(session_factory: Any, actor: str, organization_id: int, *, archived: bool) -> dict:
+    async with session_factory() as db:
+        e = await get_or_error(db, Organization, organization_id, f"Organization '{organization_id}' not found.")
+        try:
+            return dump_response(
+                await organizations_service.set_organization_archived(db, e, archived=archived, actor=actor)
+            )
+        except ServiceError as exc:
+            raise MCPToolError(str(exc)) from exc

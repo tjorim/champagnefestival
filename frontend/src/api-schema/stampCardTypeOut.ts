@@ -23,6 +23,6 @@ export type StampCardTypeOut = {
   reward_label_nl: string;
   reward_label_fr: string | null;
   reward_label_en: string | null;
-  active: boolean;
   id: string;
+  archived_at: string | null;
 };

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
-    Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
@@ -43,7 +44,8 @@ class EventOrderQuestion(Base):
     description_nl: Mapped[str | None] = mapped_column(String(500), nullable=True)
     description_fr: Mapped[str | None] = mapped_column(String(500), nullable=True)
     description_en: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """Set when the question is archived: not asked on new orders, answers stay readable (#1661)."""
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     options: Mapped[list[EventOrderOption]] = relationship(
         cascade="all, delete-orphan", lazy="selectin", order_by="EventOrderOption.sort_order, EventOrderOption.id"

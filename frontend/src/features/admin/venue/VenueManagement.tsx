@@ -2,13 +2,19 @@ import { useAdminWorkspace } from "../shell/AdminWorkspace";
 import { useAdminVenueActions } from "../shell/useAdminVenueActions";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminAddButton } from "@/components/admin/RowActions";
+import { ShowArchivedToggle } from "@/components/admin/ShowArchivedToggle";
 import { InfoIcon, MapPinIcon } from "lucide-react";
 import { Icon } from "@/components/Icon";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
+import { fetchEditions } from "@/lib/api/editionsApi";
+import { queryKeys } from "@/lib/query/queryKeys";
+import { isArchived, partitionArchived } from "@/lib/archive";
+import { isAuditRecordTarget } from "@/features/admin/shared/auditRecordLink";
 import type {
   FloorTable,
   Layout,
@@ -42,6 +48,8 @@ interface VenueManagementProps {
   tableTypes: TableType[];
   tables: FloorTable[];
   layouts: Layout[];
+  /** Venues an edition is held at; a venue in this set can be archived but not deleted. */
+  venueIdsUsedByEditions: ReadonlySet<string>;
   onAdd: (
     name: string,
     address: string,
@@ -79,6 +87,7 @@ export function VenueManagementView({
   tableTypes,
   tables,
   layouts,
+  venueIdsUsedByEditions,
   onAdd,
   onUpdate,
   onArchive,
@@ -234,6 +243,29 @@ export function VenueManagementView({
     [onRestoreTableType],
   );
 
+  // Archived rows are hidden until asked for; a row an audit link points at is shown at once.
+  const [archivedShown, setArchivedShown] = useState<boolean | undefined>();
+  const archivedRows = useMemo(
+    () => [...venues, ...rooms, ...tableTypes].filter(isArchived),
+    [venues, rooms, tableTypes],
+  );
+  const showArchived =
+    archivedShown ??
+    archivedRows.some(
+      (row) =>
+        isAuditRecordTarget("venue", row.id) ||
+        isAuditRecordTarget("room", row.id) ||
+        isAuditRecordTarget("table_type", row.id),
+    );
+  const { offered: offeredVenues, archived: archivedVenues } = partitionArchived(venues);
+  const usage = useMemo(
+    () => ({
+      roomIdsWithLayouts: new Set(layouts.map((layout) => layout.room_id)),
+      tableTypeIdsInUse: new Set(tables.map((table) => table.table_type_id)),
+    }),
+    [layouts, tables],
+  );
+
   const cardActions: VenueCardActions = {
     openEditVenue,
     handleRestoreVenue,
@@ -282,15 +314,28 @@ export function VenueManagementView({
             {m.admin_no_venues()}
           </AdminEmptyState>
         ) : (
-          venues.map((venue) => (
-            <VenueCard
-              key={venue.id}
-              venue={venue}
-              rooms={rooms}
-              tableTypes={tableTypes}
-              actions={cardActions}
+          <>
+            {[...offeredVenues, ...(showArchived ? archivedVenues : [])].map((venue) => (
+              <VenueCard
+                key={venue.id}
+                venue={venue}
+                rooms={rooms}
+                tableTypes={tableTypes}
+                actions={cardActions}
+                usage={{
+                  ...usage,
+                  venueUsedByEdition: venueIdsUsedByEditions.has(venue.id),
+                }}
+                showArchived={showArchived}
+              />
+            ))}
+            <ShowArchivedToggle
+              count={archivedRows.length}
+              shown={showArchived}
+              onShownChange={setArchivedShown}
+              className="self-start text-subtle px-0"
             />
-          ))
+          </>
         )}
       </CardContent>
 
@@ -399,9 +444,26 @@ export default function VenueManagement() {
   const { queries } = useAdminWorkspace();
   const { tablesCollection, venueCollections } = queries;
   const actions = useAdminVenueActions({ tablesCollection, venueCollections });
+  const editionsQuery = useQuery({
+    queryKey: queryKeys.admin.editions,
+    queryFn: () => fetchEditions(),
+    staleTime: 60 * 1000,
+    retry: false,
+  });
+  const venuesData = queries.venuesQuery.data;
+  const venues = useMemo(() => venuesData ?? [], [venuesData]);
+  // Until the editions are known, every venue counts as used, so Delete is never offered by mistake.
+  const venueIdsUsedByEditions = useMemo(
+    () =>
+      editionsQuery.data
+        ? new Set(editionsQuery.data.map((edition) => edition.venue.id))
+        : new Set(venues.map((venue) => venue.id)),
+    [editionsQuery.data, venues],
+  );
   return (
     <VenueManagementView
-      venues={queries.venuesQuery.data ?? []}
+      venues={venues}
+      venueIdsUsedByEditions={venueIdsUsedByEditions}
       rooms={queries.roomsQuery.data ?? []}
       tableTypes={queries.tableTypesQuery.data ?? []}
       tables={queries.tablesQuery.data ?? []}

@@ -1,7 +1,7 @@
 """Event-scoped optional order questions. Priced choices remain products.
 
 Configuration is serialized with checkout under the event lock. Used definitions
-are immutable; deactivation hides them from new orders without losing history.
+are immutable; archiving hides them from new orders without losing history.
 """
 
 from sqlalchemy import select
@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import EventOrderOption, EventOrderQuestion, RegistrationOrderAnswer
 from app.schemas import OrderAnswerIn, OrderQuestionList, OrderQuestionOut, VolunteerPollAnswerIn
+from app.services import archiving
 from app.services import product_inventory as inventory
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ApiHTTPException
@@ -47,13 +48,13 @@ async def configure(
         if question.id in used:
             old = question.as_dict()
             new = item.model_dump()
-            old.pop("active")
-            new.pop("active")
+            old.pop("archived_at")
+            new.pop("archived")
             if old != new:
                 raise ApiHTTPException(
                     409,
                     "order_question_in_use",
-                    "Used question definitions cannot change; deactivate and add a new question.",
+                    "Used question definitions cannot change; archive it and add a new question.",
                 )
         else:
             for option in item.options:
@@ -83,12 +84,17 @@ async def configure(
                 )
                 for index, o in enumerate(item.options)
             ]
-        question.active = item.active
+        # Archiving keeps the time of the first archive; restoring clears it. Repeating either changes nothing,
+        # and leaving `archived` out keeps the stored state.
+        if item.archived is True:
+            archiving.archive(question)
+        elif item.archived is False:
+            archiving.restore(question)
         question.sort_order = position
     for question_id, question in existing.items():
         if question_id not in incoming:
             if question_id in used:
-                question.active = False
+                archiving.archive(question)
             else:
                 await db.delete(question)
     await write_audit_entry(
@@ -119,7 +125,7 @@ async def validate_answers(
     rows = []
     for answer in answers or []:
         question = questions.get(answer.question_id)
-        if question is None or (not admin and not question.active):
+        if question is None or (not admin and question.archived_at is not None):
             raise ApiHTTPException(422, "order_question_unavailable", "The question is not available for this event.")
         body = VolunteerPollAnswerIn.model_validate(answer.model_dump(exclude={"question_id"}, exclude_unset=True))
         fields = scalar_answer_fields(question.kind, body)

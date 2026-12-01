@@ -59,7 +59,7 @@ async def test_one_link_unlocks_own_bookings_and_organizations(client, db_sessio
         "name",
         "type",
         "website",
-        "active",
+        "archived_at",
         "description_nl",
         "description_fr",
         "description_en",

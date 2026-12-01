@@ -189,7 +189,7 @@ export function RoomFormDialog({
                   className={ADMIN_CONTROL_CLASS}
                 >
                   {venues
-                    .filter((v) => v.active)
+                    .filter((v) => v.archived_at === null)
                     .map((v) => (
                       <AdminOption key={v.id} value={v.id}>
                         {v.name}

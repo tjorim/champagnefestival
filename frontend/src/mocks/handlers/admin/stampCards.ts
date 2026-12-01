@@ -13,14 +13,47 @@ export const stampCardHandlers = [
   http.post("/api/stamp-cards/types", async ({ request }) => {
     const denied = requireAuth(request);
     if (denied) return denied;
-    const type = { ...((await request.json()) as StampCardType), id: crypto.randomUUID() };
+    const type = {
+      ...((await request.json()) as StampCardType),
+      id: crypto.randomUUID(),
+      archived_at: null,
+    };
     stampTypes.push(type);
     return jsonResponse<import("@/api-types").StampCardTypeOut>(type, { status: 201 });
   }),
   http.put("/api/stamp-cards/types/:id", async ({ request, params }) => {
     const denied = requireAuth(request);
     if (denied) return denied;
-    const type = { ...((await request.json()) as StampCardType), id: String(params.id) };
+    const existing = stampTypes.find((current) => current.id === params.id);
+    const type = {
+      ...((await request.json()) as StampCardType),
+      id: String(params.id),
+      archived_at: existing?.archived_at ?? null,
+    };
+    setStampTypes(stampTypes.map((current) => (current.id === params.id ? type : current)));
+    return jsonResponse<import("@/api-types").StampCardTypeOut>(type);
+  }),
+  http.post("/api/stamp-cards/types/:id/archive", ({ request, params }) => {
+    const denied = requireAuth(request);
+    if (denied) return denied;
+    const existing = stampTypes.find((current) => current.id === params.id);
+    if (!existing) return HttpResponse.json({}, { status: 404 });
+    const type = {
+      ...existing,
+      archived_at: existing.archived_at ?? new Date().toISOString(),
+    };
+    setStampTypes(stampTypes.map((current) => (current.id === params.id ? type : current)));
+    return jsonResponse<import("@/api-types").StampCardTypeOut>(type);
+  }),
+  http.post("/api/stamp-cards/types/:id/restore", ({ request, params }) => {
+    const denied = requireAuth(request);
+    if (denied) return denied;
+    const existing = stampTypes.find((current) => current.id === params.id);
+    if (!existing) return HttpResponse.json({}, { status: 404 });
+    const type = {
+      ...existing,
+      archived_at: null,
+    };
     setStampTypes(stampTypes.map((current) => (current.id === params.id ? type : current)));
     return jsonResponse<import("@/api-types").StampCardTypeOut>(type);
   }),

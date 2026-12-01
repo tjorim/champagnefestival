@@ -18,7 +18,7 @@ from app.models import (
     StampCardType,
 )
 from app.schemas import StampCardOut, StampCardTypeOut, StampCardTypeWrite, StampOut, StampProgress, StampRewardOut
-from app.services import reward_mail
+from app.services import archiving, reward_mail
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ApiHTTPException
 
@@ -27,8 +27,8 @@ LABELS = ("reward_label_nl", "reward_label_fr", "reward_label_en")
 
 async def require_active_type(db: AsyncSession, type_id: str) -> StampCardType:
     row = await db.get(StampCardType, type_id)
-    if row is None or not row.active:
-        raise ApiHTTPException(409, "stamp_card_type_unavailable", "Select an active stamp card type.")
+    if row is None or row.archived_at is not None:
+        raise ApiHTTPException(409, "stamp_card_type_unavailable", "Select a stamp card type that is not archived.")
     return row
 
 
@@ -139,6 +139,33 @@ async def save_type(
     )
     await db.commit()
     await db.refresh(row)
+    return StampCardTypeOut.model_validate(row, from_attributes=True)
+
+
+async def set_type_archived(
+    db: AsyncSession, *, actor: str, type_id: str, archived: bool, request_id: str | None = None
+) -> StampCardTypeOut:
+    """Archive or restore a stamp card type; convergent, a repeat changes nothing and writes no second audit entry.
+
+    An archived type opens no new cards; issued cards keep their type and their own copy of its labels.
+    """
+    row = await db.scalar(
+        select(StampCardType)
+        .where(StampCardType.id == type_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if row is None:
+        raise ApiHTTPException(404, "stamp_card_type_not_found", "Stamp card type not found.")
+    await archiving.set_archived(
+        db,
+        row,
+        archived=archived,
+        actor=actor,
+        resource_type="stamp_card_type",
+        resource_id=row.id,
+        request_id=request_id,
+    )
     return StampCardTypeOut.model_validate(row, from_attributes=True)
 
 

@@ -16,5 +16,5 @@ export type ManagedOrganizationOut = {
   name: string;
   type: OrganizationType;
   website: string;
-  active: boolean;
+  archived_at: string | null;
 };

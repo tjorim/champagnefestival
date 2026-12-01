@@ -327,7 +327,6 @@ class TestAdminToolWiring:
             country="",
             lat=None,
             lng=None,
-            active=True,
         )
 
     @pytest.mark.anyio

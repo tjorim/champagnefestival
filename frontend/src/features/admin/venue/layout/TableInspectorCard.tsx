@@ -207,10 +207,10 @@ export function TableInspectorCard({
               .filter(
                 (tt) =>
                   (tt.venue_id === venueId || tt.id === selectedTableData.table_type_id) &&
-                  (tt.active || tt.id === selectedTableData.table_type_id),
+                  (tt.archived_at === null || tt.id === selectedTableData.table_type_id),
               )
               .map((tt) => (
-                <AdminOption key={tt.id} value={tt.id} disabled={!tt.active}>
+                <AdminOption key={tt.id} value={tt.id} disabled={tt.archived_at !== null}>
                   {tt.name}
                 </AdminOption>
               ))}

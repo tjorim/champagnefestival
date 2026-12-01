@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 
 from app.mcp.admin import areas as mcp_areas
@@ -57,7 +59,7 @@ async def test_create_area_rejects_invalid_input(db_session):
 async def test_create_area_with_organization(db_session):
     factory = mcp_session_factory(db_session)
     await _seed_layout(db_session)
-    organization = Organization(name="Oyster Bar", type="vendor", active=True)
+    organization = Organization(name="Oyster Bar", type="vendor")
     db_session.add(organization)
     await db_session.commit()
     await db_session.refresh(organization)
@@ -77,15 +79,15 @@ async def test_create_area_organization_not_found(db_session):
         await mcp_areas.create_area(factory, "admin-1", layout_id="lay-1", label="Oyster Stand", organization_id=999)
 
 
-async def test_create_area_organization_inactive(db_session):
+async def test_create_area_organization_archived(db_session):
     factory = mcp_session_factory(db_session)
     await _seed_layout(db_session)
-    organization = Organization(name="Retired Vendor", type="vendor", active=False)
+    organization = Organization(name="Retired Vendor", type="vendor", archived_at=datetime.now(UTC))
     db_session.add(organization)
     await db_session.commit()
     await db_session.refresh(organization)
 
-    with pytest.raises(ValueError, match="inactive"):
+    with pytest.raises(ValueError, match="archived"):
         await mcp_areas.create_area(
             factory, "admin-1", layout_id="lay-1", label="Oyster Stand", organization_id=organization.id
         )
@@ -125,7 +127,7 @@ async def test_update_area_not_found(db_session):
 async def test_update_area_organization_assign_and_clear(db_session):
     factory = mcp_session_factory(db_session)
     await _seed_layout(db_session)
-    organization = Organization(name="Oyster Bar", type="vendor", active=True)
+    organization = Organization(name="Oyster Bar", type="vendor")
     db_session.add(organization)
     await db_session.commit()
     await db_session.refresh(organization)
@@ -149,23 +151,23 @@ async def test_update_area_organization_not_found(db_session):
         await mcp_areas.update_area(factory, "admin-1", created["id"], organization_id=999)
 
 
-async def test_update_area_organization_inactive(db_session):
+async def test_update_area_organization_archived(db_session):
     factory = mcp_session_factory(db_session)
     await _seed_layout(db_session)
-    organization = Organization(name="Retired Vendor", type="vendor", active=False)
+    organization = Organization(name="Retired Vendor", type="vendor", archived_at=datetime.now(UTC))
     db_session.add(organization)
     await db_session.commit()
     await db_session.refresh(organization)
     created = await mcp_areas.create_area(factory, "admin-1", layout_id="lay-1", label="DJ Stage")
 
-    with pytest.raises(ValueError, match="inactive"):
+    with pytest.raises(ValueError, match="archived"):
         await mcp_areas.update_area(factory, "admin-1", created["id"], organization_id=organization.id)
 
 
 async def test_update_area_rejects_both_organization_id_and_clear(db_session):
     factory = mcp_session_factory(db_session)
     await _seed_layout(db_session)
-    organization = Organization(name="Oyster Bar", type="vendor", active=True)
+    organization = Organization(name="Oyster Bar", type="vendor")
     db_session.add(organization)
     await db_session.commit()
     await db_session.refresh(organization)

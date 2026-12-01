@@ -25,7 +25,6 @@ async def create_venue(
     country: str = "",
     lat: float | None = None,
     lng: float | None = None,
-    active: bool = True,
 ) -> dict:
     body = validate_with_schema(
         VenueCreate,
@@ -36,7 +35,6 @@ async def create_venue(
         country=country,
         lat=lat,
         lng=lng,
-        active=active,
     )
     async with session_factory() as db:
         try:
@@ -70,7 +68,6 @@ async def update_venue(
     country: str | None = None,
     lat: float | None = None,
     lng: float | None = None,
-    active: bool | None = None,
     clear_lat: bool = False,
     clear_lng: bool = False,
 ) -> dict:
@@ -84,7 +81,6 @@ async def update_venue(
             "country": country,
             "lat": lat,
             "lng": lng,
-            "active": active,
         }.items()
         if v is not None
     }
@@ -104,5 +100,15 @@ async def delete_venue(session_factory: Any, actor: str, venue_id: str) -> dict:
     async with session_factory() as db:
         try:
             return await venues_service.delete_venue(db, actor=actor, venue_id=venue_id)
+        except ServiceError as exc:
+            raise MCPToolError(str(exc)) from exc
+
+
+async def set_venue_archived(session_factory: Any, actor: str, venue_id: str, *, archived: bool) -> dict:
+    async with session_factory() as db:
+        try:
+            return dump_response(
+                await venues_service.set_venue_archived(db, actor=actor, venue_id=venue_id, archived=archived)
+            )
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc

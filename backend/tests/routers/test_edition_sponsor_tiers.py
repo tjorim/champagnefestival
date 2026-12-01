@@ -374,7 +374,7 @@ async def test_the_lineup_can_be_sent_back_after_an_organization_is_archived(cli
         },
         headers=ADMIN_HEADERS,
     )
-    archived = await client.put(f"/api/organizations/{ids['alpha']}", json={"active": False}, headers=ADMIN_HEADERS)
+    archived = await client.post(f"/api/organizations/{ids['alpha']}/archive", headers=ADMIN_HEADERS)
     assert archived.status_code == 200, archived.text
     edition = (await client.get("/api/editions/tiers-archived", headers=ADMIN_HEADERS)).json()
     assert [entry["organization_id"] for entry in edition["lineup"]] == [ids["alpha"], ids["producer_a"]]
@@ -389,7 +389,7 @@ async def test_the_lineup_can_be_sent_back_after_an_organization_is_archived(cli
     assert resent.status_code == 200, resent.text
 
     # A new archived organization still cannot join.
-    other = await client.put(f"/api/organizations/{ids['zeta']}", json={"active": False}, headers=ADMIN_HEADERS)
+    other = await client.post(f"/api/organizations/{ids['zeta']}/archive", headers=ADMIN_HEADERS)
     assert other.status_code == 200
     rejected = await client.put(
         "/api/editions/tiers-archived",

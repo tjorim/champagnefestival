@@ -189,7 +189,7 @@ async def playlist(
                         Organization.id.in_(entries),
                         (Organization.type == OrganizationType.VENDOR) & Organization.id.in_(stand_vendor_ids),
                     ),
-                    Organization.active.is_(True),
+                    Organization.archived_at.is_(None),
                 )
             )
         ).all()

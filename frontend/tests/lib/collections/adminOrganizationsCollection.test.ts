@@ -20,9 +20,9 @@ async function setup() {
   });
   const unregister = registerAdminOrganizationsCollection(collection);
   await collection.utils.writeUpsert([
-    { id: 1, name: "One", active: true, contact_person_id: "dup" },
-    { id: 2, name: "Two", active: true, contact_person_id: "other" },
-    { id: 3, name: "Three", active: false, contact_person_id: "dup" },
+    { id: 1, name: "One", archived_at: null, contact_person_id: "dup" },
+    { id: 2, name: "Two", archived_at: null, contact_person_id: "other" },
+    { id: 3, name: "Three", archived_at: "2025-01-01T00:00:00Z", contact_person_id: "dup" },
   ]);
   return { collection, unregister };
 }
@@ -50,7 +50,7 @@ describe("admin organizations collection", () => {
         ...seedOrganizations[2]!,
         id: 1,
         name: "One edited",
-        active: false,
+        archived_at: "2025-01-01T00:00:00Z",
         contact_person_id: null,
       },
       captureAdminOrganizationsFence(),
@@ -59,13 +59,13 @@ describe("admin organizations collection", () => {
     expect(collection.get(4)).toMatchObject({
       id: 4,
       name: "Four",
-      active: true,
+      archived_at: null,
       contact_person_id: null,
     });
     expect(collection.get(1)).toMatchObject({
       id: 1,
       name: "One edited",
-      active: false,
+      archived_at: "2025-01-01T00:00:00Z",
       contact_person_id: null,
     });
     unregister();
@@ -95,7 +95,7 @@ describe("admin organizations collection", () => {
     expect(collection.get(1)?.contact_person_id).toBe("canonical");
     expect(collection.get(2)?.contact_person_id).toBe("other");
     expect(collection.get(3)?.contact_person_id).toBe("canonical");
-    expect(collection.get(3)?.active).toBe(false);
+    expect(collection.get(3)?.archived_at).not.toBeNull();
     unregister();
   });
 

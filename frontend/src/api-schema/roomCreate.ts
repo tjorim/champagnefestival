@@ -25,5 +25,4 @@ export type RoomCreate = {
   length_m: number;
   /** @pattern ^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$ */
   color?: string;
-  active?: boolean;
 };

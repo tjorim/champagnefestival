@@ -119,7 +119,7 @@ export default function RegistrationModal({ show, onHide, event }: RegistrationM
           ...value,
           eventId: event.id,
           orderAnswers: orderAnswers.filter((a) =>
-            event.order_questions?.some((q) => q.id === a.question_id && q.active),
+            event.order_questions?.some((q) => q.id === a.question_id && q.archived_at === null),
           ),
           orderItems: showOrderItems ? orderItems : [],
         });
@@ -618,7 +618,7 @@ export default function RegistrationModal({ show, onHide, event }: RegistrationM
               )}
 
               <OrderAnswerInputs
-                questions={(event?.order_questions ?? []).filter((q) => q.active)}
+                questions={(event?.order_questions ?? []).filter((q) => q.archived_at === null)}
                 answers={orderAnswers}
                 onChange={setOrderAnswers}
                 disabled={isSubmitting}

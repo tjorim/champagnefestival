@@ -38,7 +38,6 @@ const emptyTableTypeForm: {
   lengthM: number | "";
   heightType: "low" | "high";
   capacity: number;
-  active: boolean;
 } = {
   venueId: "",
   name: "",
@@ -47,7 +46,6 @@ const emptyTableTypeForm: {
   lengthM: "",
   heightType: "low",
   capacity: 4,
-  active: true,
 };
 
 interface TableTypeFormDialogProps {
@@ -98,7 +96,6 @@ export function TableTypeFormDialog({
             lengthM: editingTableType.length_m,
             heightType: editingTableType.height_type,
             capacity: editingTableType.capacity,
-            active: editingTableType.active,
           }
         : { ...emptyTableTypeForm, venueId: addTableTypeVenueId ?? "" },
     [editingTableType, addTableTypeVenueId],
@@ -241,7 +238,7 @@ export function TableTypeFormDialog({
                   >
                     <AdminOption value="">— {m.admin_room_venue_label()} —</AdminOption>
                     {venues
-                      .filter((v) => v.active || v.id === field.value)
+                      .filter((v) => v.archived_at === null || v.id === field.value)
                       .map((v) => (
                         <AdminOption key={v.id} value={v.id}>
                           {v.name}

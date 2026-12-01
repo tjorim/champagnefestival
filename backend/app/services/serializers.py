@@ -135,7 +135,7 @@ def event_to_summary_out(
         created_at=event.created_at,
         updated_at=event.updated_at,
         edition=edition_summary_to_out(edition) if include_edition and edition is not None else None,
-        order_questions=[q.as_dict() for q in event.order_questions if not public or q.active],
+        order_questions=[q.as_dict() for q in event.order_questions if not public or q.archived_at is None],
         products=_public_products(event.products, locale)
         if public
         else [product_to_out(p, locale) for p in event.products if p.purchasable],
@@ -391,7 +391,7 @@ def organization_to_out(e: Organization, contact_person: Person | None = None) -
         description_nl=e.description_nl,
         description_fr=e.description_fr,
         description_en=e.description_en,
-        active=e.active,
+        archived_at=e.archived_at,
         type=OrganizationType(e.type),
         contact_person_id=e.contact_person_id,
         contact_person=person_summary_to_out(contact_person) if contact_person else None,

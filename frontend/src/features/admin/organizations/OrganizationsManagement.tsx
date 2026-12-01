@@ -8,15 +8,7 @@ import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminInput } from "@/components/admin/AdminFields";
-import {
-  ArchiveIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  PencilIcon,
-  RotateCcwIcon,
-  TrashIcon,
-  UserIcon,
-} from "lucide-react";
+import { ArchiveIcon, PencilIcon, TrashIcon, UserIcon } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 import { useCallback, useMemo, useState } from "react";
@@ -43,7 +35,14 @@ import {
   type AdminOrganizationsCollection,
 } from "@/lib/collections/adminOrganizationsCollection";
 import { editionDisplayName } from "@/lib/editions/editionName";
-import { AdminAddButton, RowActionButton, RowActions } from "@/components/admin/RowActions";
+import {
+  AdminAddButton,
+  ArchiveRestoreButton,
+  RowActionButton,
+  RowActions,
+} from "@/components/admin/RowActions";
+import { ShowArchivedToggle } from "@/components/admin/ShowArchivedToggle";
+import { isArchived } from "@/lib/archive";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import OrganizationModal from "./OrganizationModal";
 import { useOrganizationActions } from "./useOrganizationActions";
@@ -86,13 +85,13 @@ export default function OrganizationsManagement({
   loadError,
 }: OrganizationsManagementProps) {
   const queryClient = useQueryClient();
-  const { save, setActive, archiveMany, remove, saving } = useOrganizationActions(collection);
+  const { save, setArchived, archiveMany, remove, saving } = useOrganizationActions(collection);
   const [actionError, setActionError] = useState<string | null>(null);
   const { confirm, confirmDialog } = useConfirmDialog({ admin: true });
   const [imageErrors, setImageErrors] = useState<Set<number>>(new Set());
   const [modalItem, setModalItem] = useState<Organization | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [archivedOpen, setArchivedOpen] = useState<boolean | undefined>();
+  const [archivedShown, setArchivedShown] = useState<boolean | undefined>();
   const [typeFilter, setTypeFilter] = useState<"all" | "producer" | "sponsor" | "vendor">("all");
   const [q, setQ] = useState("");
   const [bulkArchiveOpen, setBulkArchiveOpen] = useState(false);
@@ -105,20 +104,25 @@ export default function OrganizationsManagement({
     retry: false,
   });
 
-  // Map organisation id → array of edition labels that reference it (as producer, sponsor, or vendor)
+  // Map organisation id → array of edition labels that reference it. The lineup is the source of
+  // truth: the producer, sponsor and vendor lists leave out an organisation archived after it joined,
+  // but its lineup entry stays and past editions keep showing it.
   const editionsByItemId = useMemo((): Map<number, string[]> => {
     const editions = editionsQuery.data ?? [];
     const map = new Map<number, string[]>();
     for (const edition of editions) {
       const label = editionDisplayName(edition);
-      for (const item of [
-        ...(edition.producers ?? []),
-        ...(edition.sponsors ?? []),
-        ...(edition.vendors ?? []),
-      ]) {
-        const existing = map.get(item.id);
-        if (existing) map.set(item.id, [...existing, label]);
-        else map.set(item.id, [label]);
+      const ids = new Set<number>([
+        ...(edition.lineup ?? []).map((entry) => entry.organization_id),
+        ...(edition.producers ?? []).map((item) => item.id),
+        ...(edition.sponsors ?? []).map((item) => item.id),
+        ...(edition.vendors ?? []).map((item) => item.id),
+        ...(edition.co_organizer ? [edition.co_organizer.id] : []),
+      ]);
+      for (const id of ids) {
+        const existing = map.get(id);
+        if (existing) map.set(id, [...existing, label]);
+        else map.set(id, [label]);
       }
     }
     return map;
@@ -126,8 +130,8 @@ export default function OrganizationsManagement({
 
   const items = organizations;
   const showArchived =
-    archivedOpen ??
-    items.some((item) => !item.active && isAuditRecordTarget("organization", item.id));
+    archivedShown ??
+    items.some((item) => isArchived(item) && isAuditRecordTarget("organization", item.id));
 
   const { activeItems, archivedItems, totalActive, totalArchived } = useMemo(() => {
     const s = q.toLowerCase();
@@ -146,12 +150,12 @@ export default function OrganizationsManagement({
     let totalActive = 0;
     let totalArchived = 0;
     for (const item of items) {
-      if (item.active) {
-        totalActive += 1;
-        if (matches(item)) activeItems.push(item);
-      } else {
+      if (isArchived(item)) {
         totalArchived += 1;
         if (matches(item)) archivedItems.push(item);
+      } else {
+        totalActive += 1;
+        if (matches(item)) activeItems.push(item);
       }
     }
     return { activeItems, archivedItems, totalActive, totalArchived };
@@ -204,16 +208,21 @@ export default function OrganizationsManagement({
     void queryClient.invalidateQueries({ queryKey: queryKeys.admin.editions });
   }, [collection, queryClient]);
 
-  const handleSetActive = useCallback(
-    async (id: number, active: boolean) => {
+  const handleSetArchived = useCallback(
+    async (id: number, archived: boolean) => {
       setActionError(null);
       try {
-        await setActive(id, active);
+        await setArchived(id, archived);
       } catch (error) {
-        setActionError(apiErrorMessage(error, m.admin_content_error_save()));
+        setActionError(
+          apiErrorMessage(
+            error,
+            archived ? m.admin_api_archive_organization() : m.admin_api_restore_organization(),
+          ),
+        );
       }
     },
-    [setActive],
+    [setArchived],
   );
 
   const handleDelete = useCallback(
@@ -251,14 +260,19 @@ export default function OrganizationsManagement({
     setBulkArchiveOpen(false);
   }, [activeItems, archiveMany]);
 
-  function renderItemRow(item: Organization, isArchived: boolean) {
+  // Delete is offered only while no edition lineup names the organisation, so past editions keep
+  // their names and logos; until the editions are known it is not offered (docs/frontend-ui.md).
+  const canDelete = (item: Organization): boolean =>
+    editionsQuery.data !== undefined && !editionsByItemId.has(item.id);
+
+  function renderItemRow(item: Organization, archived: boolean) {
     return (
       <PresentationListItem
         key={item.id}
         id={auditRecordId("organization", item.id)}
         tabIndex={-1}
         ref={focusAuditRecord}
-        className={cn("flex justify-between items-center gap-2", isArchived && "opacity-50")}
+        className={cn("flex justify-between items-center gap-2", archived && "opacity-50")}
       >
         <span className="flex items-center gap-2 grow truncate">
           {item.image && (
@@ -285,7 +299,7 @@ export default function OrganizationsManagement({
                 render={<button type="button" />}
                 className={cn(
                   "truncate border-0 bg-transparent p-0 underline decoration-dotted",
-                  isArchived ? "text-muted-foreground" : "text-foreground",
+                  archived ? "text-muted-foreground" : "text-foreground",
                 )}
               >
                 {item.name}
@@ -295,7 +309,7 @@ export default function OrganizationsManagement({
               </TooltipContent>
             </Tooltip>
           ) : (
-            <span className={cn("truncate", isArchived ? "text-subtle" : "text-content")}>
+            <span className={cn("truncate", archived ? "text-subtle" : "text-content")}>
               {item.name}
             </span>
           )}
@@ -316,7 +330,7 @@ export default function OrganizationsManagement({
         <RowActions
           className="shrink-0"
           destructive={
-            isArchived ? (
+            canDelete(item) ? (
               <RowActionButton
                 destructive
                 icon={TrashIcon}
@@ -326,27 +340,19 @@ export default function OrganizationsManagement({
             ) : undefined
           }
         >
-          {!isArchived && (
+          {!archived && (
             <RowActionButton
               icon={PencilIcon}
               label={m.admin_edit_item({ name: item.name })}
               onClick={() => openEdit(item)}
             />
           )}
-          {!isArchived ? (
-            <RowActionButton
-              icon={ArchiveIcon}
-              label={`${m.admin_content_archive()}: ${item.name}`}
-              onClick={() => handleSetActive(item.id, false)}
-            />
-          ) : (
-            <RowActionButton
-              variant="outline-success"
-              icon={RotateCcwIcon}
-              label={`${m.admin_content_restore()}: ${item.name}`}
-              onClick={() => handleSetActive(item.id, true)}
-            />
-          )}
+          <ArchiveRestoreButton
+            archived={archived}
+            name={item.name}
+            onArchive={() => handleSetArchived(item.id, true)}
+            onRestore={() => handleSetArchived(item.id, false)}
+          />
         </RowActions>
       </PresentationListItem>
     );
@@ -450,15 +456,11 @@ export default function OrganizationsManagement({
       )}
       {archivedItems.length > 0 && (
         <div className="mt-2">
-          <Button
-            variant="link"
-            size="sm"
-            className="text-subtle px-0"
-            onClick={() => setArchivedOpen(!showArchived)}
-          >
-            <Icon icon={showArchived ? ChevronDownIcon : ChevronRightIcon} />
-            {m.admin_content_archived_section()}
-          </Button>
+          <ShowArchivedToggle
+            count={archivedItems.length}
+            shown={showArchived}
+            onShownChange={setArchivedShown}
+          />
           {showArchived && (
             <PresentationList flush>
               {archivedItems.map((item) => renderItemRow(item, true))}

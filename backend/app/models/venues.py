@@ -28,7 +28,8 @@ class Venue(Base):
     country: Mapped[str] = mapped_column(String(100), default="")
     lat: Mapped[float | None] = mapped_column(Float)
     lng: Mapped[float | None] = mapped_column(Float)
-    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """Set when the venue is archived: kept for history, no longer offered for new use (#1661)."""
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
@@ -64,7 +65,10 @@ class Room(Base):
     color: Mapped[str] = mapped_column(String(20), default="#6c757d")
     """Accent colour for the room badge / canvas border (CSS colour string)."""
 
-    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """Set when the room is archived: kept for its layouts, no longer offered for new use (#1661).
+
+    Archiving a venue does not archive its rooms."""
 
     dimensions_placeholder: Mapped[bool] = mapped_column(Boolean, default=False)
     """True when width_m/length_m are a placeholder rather than a measured value.

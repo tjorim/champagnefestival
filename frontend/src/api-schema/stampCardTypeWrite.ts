@@ -23,5 +23,4 @@ export type StampCardTypeWrite = {
   reward_label_nl: string;
   reward_label_fr?: string | null;
   reward_label_en?: string | null;
-  active?: boolean;
 };

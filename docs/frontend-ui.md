@@ -448,13 +448,36 @@ venue asks because it hides it from new editions.
 ### Active, archived, published, current and revoked (#1661, #1796)
 
 `active` used to mean something different on almost every entity. Each state now
-has one name, one dashboard label and one control. This section is the target
-rule. Only the integration client's `revoked_at` exists today; `archived_at` for
-venues, rooms, table types, organisations, stamp card types and order questions
-(#1797) and Publish/Unpublish for FAQ, announcements and signage plus naming the
-current edition (#1798) follow, and until then those rows still use `active`
-and their old labels. The delete rules below describe what the services enforce
-today, except that "archive instead" is offered only once its slice lands.
+has one name, one dashboard label and one control. This section is the rule.
+`revoked_at` (#1796) and `archived_at` for venues, rooms, table types,
+organisations, stamp card types and order questions (#1797) exist today;
+Publish/Unpublish for FAQ, announcements and signage plus naming the current
+edition (#1798) follow, and until then those rows still use `active` and their
+old labels. The delete rules below describe what the services and the dashboard
+enforce today, except that "unpublish instead" is offered only once #1798 lands.
+
+**Archive controls (#1797).** Every archivable list uses the same two pieces, so
+the interface never invents a variant ("Deactivate", a switch, a checkbox):
+
+- `ArchiveRestoreButton` (`components/admin/RowActions.tsx`): an active row offers
+  Archive, an archived row Restore, labelled "Archive: <name>" / "Restore: <name>"
+  and placed beside Edit, before the destructive Delete. Archive and Restore are
+  `POST /{id}/archive` and `POST /{id}/restore`; both are convergent, so a repeat
+  changes nothing and writes no second audit entry. Order questions are saved as one
+  list (`PUT /api/events/{id}/order-questions`), so their button changes the draft's
+  `archived` flag and Save applies it.
+- `ShowArchivedToggle` (`components/admin/ShowArchivedToggle.tsx`): lists hide
+  archived rows by default and show a "Show archived (n)" button that reveals them
+  below the rows that are offered (venues, rooms and table types share one toggle on
+  the venues screen). A row an audit-log link points at is shown without asking.
+- Delete is offered only where the table below allows it: the client checks what
+  still refers to the row (an edition, room or table type for a venue; a layout for a
+  room; a table for a table type; an edition lineup for an organisation) and offers
+  Archive alone otherwise. The services refuse the same deletes with a stable code.
+- An archived row keeps working wherever it is already used and is ignored for new
+  use: pickers do not offer it (a saved value stays selected, marked "Archived"),
+  public and booking queries skip it, and the edition lineup keeps an organisation
+  that was archived after it joined.
 
 | Term | Column | Meaning | Control (row action) |
 | --- | --- | --- | --- |
@@ -478,10 +501,10 @@ Rules that apply to every entity:
 | --- | --- | --- | --- |
 | Edition | current (`active`) | Allowed; refused while attendance polls still link to it or one of its events. | Not archived: an edition that is no longer current is already history. Make another edition current. |
 | Event | published (`active`: shown and bookable) | Allowed; refused while it has floor plans or a linked attendance poll. | Unpublish to stop showing and booking it while keeping registrations. |
-| Venue | archived | Allowed only while no edition and no room uses it. | Archive once an edition or room uses it. Archiving asks. |
+| Venue | archived | Allowed only while no edition, room or table type uses it. | Archive once an edition, room or table type uses it. Archiving asks. |
 | Room | archived | Allowed only while no layout uses it. | Archive once a layout uses it. |
 | Table type | archived | Allowed only while no table uses it. | Archive once a table uses it. |
-| Organisation | archived | Allowed; it also removes the organisation from every edition lineup and deletes its logo. | Archive once the organisation appears in an edition lineup, so past editions keep their names and logos. |
+| Organisation | archived | Allowed; it also removes the organisation from every edition lineup and deletes its logo. The dashboard offers it only while no edition lineup names the organisation. | Archive once the organisation appears in an edition lineup, so past editions keep their names and logos. |
 | FAQ item | published | Always allowed; a question has no history to keep. | Unpublish to take it down for a while. |
 | Announcement | published (today `active` plus a start/end window and `published_at`) | Always allowed. | Unpublish. The window and `published_at` stay the schedule of a published announcement; they are not a second flag. |
 | Signage channel, slide | published (`active`) | Allowed for admins. | Unpublish a channel or slide to take it off the screens without losing its content. |

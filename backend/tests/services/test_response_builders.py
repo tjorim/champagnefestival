@@ -48,7 +48,7 @@ TIMESTAMPS = {"created_at": NOW, "updated_at": NOW}
                 "country": "BE",
                 "lat": 50.0,
                 "lng": 4.0,
-                "active": True,
+                "archived_at": None,
             },
         ),
         (
@@ -63,7 +63,7 @@ TIMESTAMPS = {"created_at": NOW, "updated_at": NOW}
                 "length_m": 2.0,
                 "height_type": "low",
                 "capacity": 8,
-                "active": True,
+                "archived_at": None,
             },
         ),
         (
@@ -76,7 +76,7 @@ TIMESTAMPS = {"created_at": NOW, "updated_at": NOW}
                 "width_m": 10.0,
                 "length_m": 12.0,
                 "color": "#abcdef",
-                "active": True,
+                "archived_at": None,
                 "dimensions_placeholder": False,
             },
         ),
@@ -338,7 +338,7 @@ def test_edition_organization_and_floor_plan_composition():
         description_nl="Producent",
         description_fr=None,
         description_en=None,
-        active=True,
+        archived_at=None,
         type="producer",
         contact_person_id=p.id,
         **TIMESTAMPS,
@@ -368,7 +368,7 @@ def test_edition_organization_and_floor_plan_composition():
         country="BE",
         lat=50,
         lng=4,
-        active=True,
+        archived_at=None,
         **TIMESTAMPS,
     )
     item = schemas.EditionItemOut.model_validate(organization)

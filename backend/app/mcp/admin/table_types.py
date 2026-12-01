@@ -26,7 +26,6 @@ async def create_table_type(
     shape: TableShape = "rectangle",
     height_type: TableHeight = "low",
     capacity: int,
-    active: bool = True,
 ) -> dict:
     body = validate_with_schema(
         TableTypeCreate,
@@ -37,7 +36,6 @@ async def create_table_type(
         length_m=length_m,
         height_type=height_type,
         capacity=capacity,
-        active=active,
     )
     async with session_factory() as db:
         try:
@@ -90,7 +88,6 @@ async def update_table_type(
     length_m: float | None = None,
     height_type: TableHeight | None = None,
     capacity: int | None = None,
-    active: bool | None = None,
 ) -> dict:
     provided = {
         k: v
@@ -102,7 +99,6 @@ async def update_table_type(
             "length_m": length_m,
             "height_type": height_type,
             "capacity": capacity,
-            "active": active,
         }.items()
         if v is not None
     }
@@ -120,5 +116,15 @@ async def delete_table_type(session_factory: Any, actor: str, type_id: str) -> d
     async with session_factory() as db:
         try:
             return await table_types_service.delete_table_type(db, actor=actor, type_id=type_id)
+        except ServiceError as exc:
+            raise MCPToolError(str(exc)) from exc
+
+
+async def set_table_type_archived(session_factory: Any, actor: str, type_id: str, *, archived: bool) -> dict:
+    async with session_factory() as db:
+        try:
+            return dump_response(
+                await table_types_service.set_table_type_archived(db, actor=actor, type_id=type_id, archived=archived)
+            )
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc

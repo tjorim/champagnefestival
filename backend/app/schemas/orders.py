@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Self
 
 from pydantic import ConfigDict, Field, model_validator
@@ -75,7 +76,11 @@ class OrderOptionWrite(PollOptionLabels):
 class OrderQuestionWrite(PollQuestionTexts):
     id: ResourceId
     kind: OrderQuestionKind
-    active: bool = True
+    archived: bool | None = None
+    """``true`` archives the question and ``false`` restores it; leave it out to keep the stored state.
+
+    The server keeps the original ``archived_at`` while a question stays archived. A question you read back
+    carries ``archived_at`` instead; send ``archived`` when you save it."""
     options: list[OrderOptionWrite] = Field(default_factory=list, max_length=200)
 
     @model_validator(mode="after")
@@ -99,7 +104,7 @@ class OrderQuestionOut(ResponseModel):
 
     id: str
     kind: OrderQuestionKind
-    active: bool
+    archived_at: datetime | None
     title_nl: str
     title_fr: str | None
     title_en: str | None

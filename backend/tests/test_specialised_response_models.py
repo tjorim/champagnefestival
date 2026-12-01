@@ -24,7 +24,7 @@ def test_nested_order_responses_keep_nulls_and_option_order():
     question = EventOrderQuestion(
         id="question",
         kind="single_choice",
-        active=False,
+        archived_at=None,
         title_nl="Keuze",
         title_fr=None,
         title_en=None,
@@ -41,7 +41,7 @@ def test_nested_order_responses_keep_nulls_and_option_order():
     assert question.as_dict() == {
         "id": "question",
         "kind": "single_choice",
-        "active": False,
+        "archived_at": None,
         "title_nl": "Keuze",
         "title_fr": None,
         "title_en": None,

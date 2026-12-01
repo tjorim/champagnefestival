@@ -21,7 +21,7 @@ export type OrderQuestionWrite = {
      */
   id: string;
   kind: OrderQuestionWriteKind;
-  active?: boolean;
+  archived?: boolean | null;
   /** @maxItems 200 */
   options?: OrderOptionWrite[];
 };

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 from sqlalchemy import select
 
@@ -253,10 +255,10 @@ async def test_copy_layout_clones_tables_and_areas_with_new_ids(db_session):
     assert new_tables["Outside"].id != "tbl-outside"
 
 
-async def test_copy_layout_rejects_area_with_inactive_organization(db_session):
+async def test_copy_layout_rejects_area_with_archived_organization(db_session):
     """An area whose organization was deactivated after the area was created must not
     be silently carried into the copy — create_area/update_area both refuse to
-    assign an inactive organization, so the copy path can't create areas those tools
+    assign an archived organization, so the copy path can't create areas those tools
     would reject."""
     factory = mcp_session_factory(db_session)
     await _seed_room(db_session)
@@ -264,13 +266,13 @@ async def test_copy_layout_rejects_area_with_inactive_organization(db_session):
         factory, "admin-1", room_id="room-1", event_id=await seed_layout_event(db_session)
     )
 
-    organization = Organization(name="Bollinger", type="producer", active=False)
+    organization = Organization(name="Bollinger", type="producer", archived_at=datetime.now(UTC))
     db_session.add(organization)
     await db_session.flush()
     db_session.add(Area(id="area-1", layout_id=source["id"], label="Zone A", organization_id=organization.id))
     await db_session.commit()
 
-    with pytest.raises(ValueError, match="inactive"):
+    with pytest.raises(ValueError, match="archived"):
         await mcp_layouts.copy_layout(
             factory,
             "admin-1",

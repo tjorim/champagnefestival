@@ -12,6 +12,7 @@ import {
 import { seedOrganizations } from "@/mocks/data/organizations";
 import { server } from "@/mocks/server";
 import { createTestQueryClient } from "../../../utils/queryClient";
+import { editionOut } from "@/mocks/data/builders";
 
 vi.mock("@/paraglide/messages", () => ({
   m: new Proxy({} as Record<string, (...args: unknown[]) => string>, {
@@ -63,33 +64,17 @@ describe("OrganizationsManagement", () => {
     expect(results).toHaveNoViolations();
   });
 
-  // The archive action is a self-contained PUT against a known, seeded id; it
-  // moves the row through the organisations collection, the list's only cache.
-  it("archives an organization: fires a PUT request and moves the item into the archived section", async () => {
-    let capturedBody: unknown = null;
+  // Archive is its own convergent POST against a known, seeded id; it moves the row through
+  // the organisations collection, the list's only cache.
+  it("archives an organization: fires a POST to its archive endpoint and moves the item into the archived section", async () => {
+    let archivedId: string | null = null;
     server.use(
-      http.put("/api/organizations/:id", async ({ request, params }) => {
-        capturedBody = await request.json();
+      http.post("/api/organizations/:id/archive", ({ params }) => {
+        archivedId = String(params.id);
         return jsonResponse<import("@/api-types").OrganizationOut>({
-          description_nl: null,
-          description_fr: null,
-          description_en: null,
+          ...seedOrganizations[0]!,
           id: Number(params.id),
-          name: "Maison Moët & Chandon",
-          image: "/images/moet.png",
-          website: "https://www.moet.com",
-          active: false,
-          type: "producer",
-          contact_person_id: "person-01",
-          contact_person: {
-            preferred_language: null,
-            id: "person-01",
-            name: "Alice Dupont",
-            email: "alice@moet.com",
-            phone: "+32471000001",
-          },
-          created_at: "2024-01-01T00:00:00Z",
-          updated_at: "2024-01-02T00:00:00Z",
+          archived_at: "2025-01-01T00:00:00Z",
         });
       }),
     );
@@ -104,57 +89,43 @@ describe("OrganizationsManagement", () => {
     fireEvent.click(archiveButton);
 
     await waitFor(() => {
-      expect(capturedBody).toEqual({ active: false });
+      expect(archivedId).toBe(String(seedOrganizations[0]!.id));
     });
 
     const archivedToggle = await screen.findByRole("button", {
-      name: "admin_content_archived_section",
+      name: 'admin_show_archived({"count":1})',
     });
+    expect(archivedToggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(archivedToggle);
 
     const archivedRow = await screen.findByText("Maison Moët & Chandon");
     const row = archivedRow.closest('[data-slot="presentation-list-item"]');
     expect(row).not.toBeNull();
     expect(row).toHaveClass("opacity-50");
+    // An archived row offers Restore in the same place as Archive.
+    expect(
+      within(row as HTMLElement).getByRole("button", {
+        name: "admin_content_restore: Maison Moët & Chandon",
+      }),
+    ).toBeInTheDocument();
   });
 
-  it("asks before deleting an archived organization, naming it, and only then sends the DELETE", async () => {
+  it("asks before deleting an organization no lineup names, naming it, and only then sends the DELETE", async () => {
     const deleted: string[] = [];
     server.use(
-      http.put("/api/organizations/:id", ({ params }) =>
-        jsonResponse<import("@/api-types").OrganizationOut>({
-          description_nl: null,
-          description_fr: null,
-          description_en: null,
-          id: Number(params.id),
-          name: "Maison Moët & Chandon",
-          image: "/images/moet.png",
-          website: "https://www.moet.com",
-          active: false,
-          type: "producer",
-          contact_person_id: null,
-          contact_person: null,
-          created_at: "2024-01-01T00:00:00Z",
-          updated_at: "2024-01-02T00:00:00Z",
-        }),
-      ),
       http.delete("/api/organizations/:id", ({ params }) => {
         deleted.push(String(params.id));
         return new HttpResponse(null, { status: 204 });
       }),
     );
     renderOrganizations();
-    await screen.findByText("Maison Moët & Chandon");
-    fireEvent.click(
-      screen.getByRole("button", { name: "admin_content_archive: Maison Moët & Chandon" }),
-    );
-    fireEvent.click(await screen.findByRole("button", { name: "admin_content_archived_section" }));
+    await screen.findByText("Gourmet Foods BVBA");
 
-    const deleteName = 'admin_delete_item({"name":"Maison Moët & Chandon"})';
+    const deleteName = 'admin_delete_item({"name":"Gourmet Foods BVBA"})';
     fireEvent.click(await screen.findByRole("button", { name: deleteName }));
     const dialog = within(await screen.findByRole("alertdialog"));
     expect(
-      dialog.getByText('admin_item_delete_confirm({"name":"Maison Moët & Chandon"})'),
+      dialog.getByText('admin_item_delete_confirm({"name":"Gourmet Foods BVBA"})'),
     ).toBeInTheDocument();
     fireEvent.click(dialog.getByRole("button", { name: "admin_action_cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
@@ -164,16 +135,72 @@ describe("OrganizationsManagement", () => {
     fireEvent.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", { name: "admin_delete" }),
     );
-    await waitFor(() => expect(deleted).toEqual([String(seedOrganizations[0]?.id)]));
+    await waitFor(() => expect(deleted).toEqual([String(seedOrganizations[4]?.id)]));
+  });
+
+  it("offers only Archive for an organization an edition lineup names, so past editions keep it", async () => {
+    renderOrganizations();
+    await screen.findByText("Maison Moët & Chandon");
+
+    // Moët is in the seeded March 2027 lineup; Gourmet Foods is in none.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: 'admin_delete_item({"name":"Gourmet Foods BVBA"})' }),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole("button", { name: 'admin_delete_item({"name":"Maison Moët & Chandon"})' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "admin_content_archive: Maison Moët & Chandon" }),
+    ).toBeInTheDocument();
+  });
+
+  it("counts an archived organization as used when only an edition's lineup still names it", async () => {
+    // The producer, sponsor and vendor lists leave an archived organization out; its lineup entry stays.
+    const gourmet = seedOrganizations[4]!;
+    server.use(
+      http.get("/api/editions", () =>
+        jsonResponse<import("@/api-types").EditionOut[]>([
+          editionOut({
+            lineup: [
+              { organization_id: gourmet.id, role: "vendor", sponsor_tier: null, position: 0 },
+            ],
+          }),
+        ]),
+      ),
+      http.get("/api/organizations", () =>
+        jsonResponse<import("@/api-types").OrganizationOut[]>([
+          { ...gourmet, archived_at: "2025-01-01T00:00:00Z" },
+          seedOrganizations[1]!,
+        ]),
+      ),
+    );
+    renderOrganizations();
+    await screen.findByText("Champagne Bollinger");
+    fireEvent.click(
+      await screen.findByRole("button", { name: 'admin_show_archived({"count":1})' }),
+    );
+
+    expect(
+      screen.getByRole("button", { name: "admin_content_restore: Gourmet Foods BVBA" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: 'admin_delete_item({"name":"Gourmet Foods BVBA"})' }),
+    ).not.toBeInTheDocument();
+    // An organization no edition names can still be deleted.
+    expect(
+      screen.getByRole("button", { name: 'admin_delete_item({"name":"Champagne Bollinger"})' }),
+    ).toBeInTheDocument();
   });
 
   it("writes the server's row into the collection after an archive", async () => {
     server.use(
-      http.put("/api/organizations/:id", ({ params }) =>
+      http.post("/api/organizations/:id/archive", ({ params }) =>
         jsonResponse<import("@/api-types").OrganizationOut>({
           ...seedOrganizations[0]!,
           id: Number(params.id),
-          active: false,
+          archived_at: "2025-01-01T00:00:00Z",
         }),
       ),
     );
@@ -183,7 +210,9 @@ describe("OrganizationsManagement", () => {
       screen.getByRole("button", { name: "admin_content_archive: Maison Moët & Chandon" }),
     );
 
-    await waitFor(() => expect(collection().get(seedOrganizations[0]!.id)?.active).toBe(false));
+    await waitFor(() =>
+      expect(collection().get(seedOrganizations[0]!.id)?.archived_at).not.toBeNull(),
+    );
   });
 
   it("drops a response that arrives after the session ended", async () => {
@@ -192,12 +221,12 @@ describe("OrganizationsManagement", () => {
       release = resolve;
     });
     server.use(
-      http.put("/api/organizations/:id", async ({ params }) => {
+      http.post("/api/organizations/:id/archive", async ({ params }) => {
         await gate;
         return jsonResponse<import("@/api-types").OrganizationOut>({
           ...seedOrganizations[0]!,
           id: Number(params.id),
-          active: false,
+          archived_at: "2025-01-01T00:00:00Z",
         });
       }),
     );
@@ -224,7 +253,7 @@ describe("OrganizationsManagement", () => {
           id: 900,
           name: "Nieuwe Wijnboer",
           type: "vendor",
-          active: true,
+          archived_at: null,
         });
       }),
     );
@@ -248,11 +277,11 @@ describe("OrganizationsManagement", () => {
   it("archives every organization of the filtered type one request at a time", async () => {
     const archived: string[] = [];
     server.use(
-      http.put("/api/organizations/:id", ({ params }) => {
+      http.post("/api/organizations/:id/archive", ({ params }) => {
         archived.push(String(params.id));
         return jsonResponse<import("@/api-types").OrganizationOut>({
           ...seedOrganizations.find((organization) => organization.id === Number(params.id))!,
-          active: false,
+          archived_at: "2025-01-01T00:00:00Z",
         });
       }),
     );

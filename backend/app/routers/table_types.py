@@ -88,6 +88,38 @@ async def update_table_type(
         raise to_http_exception(exc) from exc
 
 
+@router.post("/{type_id}/archive", response_model=TableTypeOut)
+async def archive_table_type(
+    type_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    actor: str = Depends(get_actor_id),
+) -> TableTypeOut:
+    """Keep the table type for the tables that use it but stop offering it. Convergent."""
+    try:
+        return await table_types_service.set_table_type_archived(
+            db, actor=actor, type_id=type_id, archived=True, request_id=getattr(request.state, "request_id", None)
+        )
+    except ServiceError as exc:
+        raise to_http_exception(exc) from exc
+
+
+@router.post("/{type_id}/restore", response_model=TableTypeOut)
+async def restore_table_type(
+    type_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    actor: str = Depends(get_actor_id),
+) -> TableTypeOut:
+    """Offer an archived table type again. Convergent: restoring one that is not archived changes nothing."""
+    try:
+        return await table_types_service.set_table_type_archived(
+            db, actor=actor, type_id=type_id, archived=False, request_id=getattr(request.state, "request_id", None)
+        )
+    except ServiceError as exc:
+        raise to_http_exception(exc) from exc
+
+
 @router.delete("/{type_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_table_type(
     type_id: str,

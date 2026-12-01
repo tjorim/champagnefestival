@@ -322,10 +322,10 @@ async def test_copy_layout_copies_areas(client):
 
 
 @pytest.mark.anyio
-async def test_copy_layout_rejects_area_with_inactive_organization(client):
+async def test_copy_layout_rejects_area_with_archived_organization(client):
     """An area whose organization was deactivated after the area was created must not
     be silently carried into the copy — create_area/update_area both refuse to
-    assign an inactive organization, so the copy path can't create areas those tools
+    assign an archived organization, so the copy path can't create areas those tools
     would reject."""
     r = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
     venue_id = r.json()["id"]
@@ -347,7 +347,7 @@ async def test_copy_layout_rejects_area_with_inactive_organization(client):
     )
     assert r.status_code == 201
 
-    r = await client.put(f"/api/organizations/{organization_id}", json={"active": False}, headers=ADMIN_HEADERS)
+    r = await client.post(f"/api/organizations/{organization_id}/archive", headers=ADMIN_HEADERS)
     assert r.status_code == 200
 
     r = await client.post(
@@ -361,7 +361,7 @@ async def test_copy_layout_rejects_area_with_inactive_organization(client):
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 400
-    assert "inactive" in r.json()["detail"].lower()
+    assert "archived" in r.json()["detail"].lower()
 
 
 @pytest.mark.anyio

@@ -175,9 +175,7 @@ async def test_inactive_event_and_inactive_organization_are_excluded(client):
     saturday = ctx["events"]["sat"]
     r = await client.put(f"/api/events/{saturday['id']}", json={"active": False}, headers=ADMIN_HEADERS)
     assert r.status_code == 200, r.text
-    r = await client.put(
-        f"/api/organizations/{ctx['producers']['Taittinger']['id']}", json={"active": False}, headers=ADMIN_HEADERS
-    )
+    r = await client.post(f"/api/organizations/{ctx['producers']['Taittinger']['id']}/archive", headers=ADMIN_HEADERS)
     assert r.status_code == 200, r.text
 
     data = (await _public_get(client, f"/api/editions/{EDITION_ID}/stands")).json()

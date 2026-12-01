@@ -47,7 +47,7 @@ async def my_organizations(
             "image": row.image,
             "type": row.type,
             "website": row.website,
-            "active": row.active,
+            "archived_at": row.archived_at,
             **{field: getattr(row, field) for field in organization_changes.DESCRIPTION_FIELDS},
         }
         for row in rows

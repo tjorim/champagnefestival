@@ -74,7 +74,7 @@ export const organizationHandlers = [
       name: String(body.name ?? ""),
       image: String(body.image ?? ""),
       website: String(body.website ?? ""),
-      active: body.active !== false,
+      archived_at: null,
       type: body.type === "producer" || body.type === "sponsor" ? body.type : "vendor",
       contact_person_id: (body.contact_person_id as string | null) ?? null,
       contact_person: null,
@@ -93,6 +93,28 @@ export const organizationHandlers = [
     if (idx === -1) return HttpResponse.json(null, { status: 404 });
     const body = (await request.json()) as Record<string, unknown>;
     organizations[idx] = { ...organizations[idx]!, ...body, id, updated_at: now() };
+    return jsonResponse<import("@/api-types").OrganizationOut>(organizations[idx]);
+  }),
+
+  http.post("/api/organizations/:id/archive", ({ request, params }) => {
+    const authError = requireAuth(request);
+    if (authError) return authError;
+    const idx = organizations.findIndex((row) => row.id === Number(params.id));
+    if (idx === -1) return HttpResponse.json(null, { status: 404 });
+    const row = organizations[idx]!;
+    // Convergent like the API: archiving an archived row keeps its first archive time.
+    organizations[idx] = { ...row, archived_at: row.archived_at ?? now() };
+    return jsonResponse<import("@/api-types").OrganizationOut>(organizations[idx]);
+  }),
+
+  http.post("/api/organizations/:id/restore", ({ request, params }) => {
+    const authError = requireAuth(request);
+    if (authError) return authError;
+    const idx = organizations.findIndex((row) => row.id === Number(params.id));
+    if (idx === -1) return HttpResponse.json(null, { status: 404 });
+    const row = organizations[idx]!;
+    // Convergent like the API: archiving an archived row keeps its first archive time.
+    organizations[idx] = { ...row, archived_at: null };
     return jsonResponse<import("@/api-types").OrganizationOut>(organizations[idx]);
   }),
 

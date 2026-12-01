@@ -14,7 +14,7 @@ const existingOrganization: Organization = {
   name: "Maison",
   image: "/logo.svg",
   website: "",
-  active: true,
+  archived_at: null,
   type: "vendor",
   contact_person_id: null,
   contact_person: null,

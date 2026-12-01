@@ -23,7 +23,6 @@ async def create_room(
     width_m: float,
     length_m: float,
     color: str = "#6c757d",
-    active: bool = True,
 ) -> dict:
     body = validate_with_schema(
         RoomCreate,
@@ -32,7 +31,6 @@ async def create_room(
         width_m=width_m,
         length_m=length_m,
         color=color,
-        active=active,
     )
     async with session_factory() as db:
         try:
@@ -84,7 +82,6 @@ async def update_room(
     width_m: float | None = None,
     length_m: float | None = None,
     color: str | None = None,
-    active: bool | None = None,
 ) -> dict:
     provided = {
         k: v
@@ -94,7 +91,6 @@ async def update_room(
             "width_m": width_m,
             "length_m": length_m,
             "color": color,
-            "active": active,
         }.items()
         if v is not None
     }
@@ -110,5 +106,15 @@ async def delete_room(session_factory: Any, actor: str, room_id: str) -> dict:
     async with session_factory() as db:
         try:
             return await rooms_service.delete_room(db, actor=actor, room_id=room_id)
+        except ServiceError as exc:
+            raise MCPToolError(str(exc)) from exc
+
+
+async def set_room_archived(session_factory: Any, actor: str, room_id: str, *, archived: bool) -> dict:
+    async with session_factory() as db:
+        try:
+            return dump_response(
+                await rooms_service.set_room_archived(db, actor=actor, room_id=room_id, archived=archived)
+            )
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc

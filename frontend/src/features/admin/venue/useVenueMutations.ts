@@ -99,11 +99,20 @@ export function useVenueMutations({
 
           body: JSON.stringify(data),
         },
-        data.active === true
-          ? m.admin_error_restore_venue()
-          : data.active === false
-            ? m.admin_error_archive_venue()
-            : m.admin_content_error_save(),
+        m.admin_content_error_save(),
+      ),
+    ...refetchAfter(["venues"]),
+    retry: false,
+  });
+
+  // Archive and restore are their own convergent operations: repeating one changes nothing
+  // (docs/retry-safety.md), but nothing here retries a write.
+  const setVenueArchivedMutation = useMutation({
+    mutationFn: ({ venueId, archived }: { venueId: string; archived: boolean }) =>
+      fetchJsonOrThrow<VenueOut>(
+        `/api/venues/${venueId}/${archived ? "archive" : "restore"}`,
+        { method: "POST" },
+        archived ? m.admin_error_archive_venue() : m.admin_error_restore_venue(),
       ),
     ...refetchAfter(["venues"]),
     retry: false,
@@ -166,10 +175,20 @@ export function useVenueMutations({
             ...(data.width_m !== undefined && { width_m: data.width_m }),
             ...(data.length_m !== undefined && { length_m: data.length_m }),
             ...(data.color !== undefined && { color: data.color }),
-            ...(data.active !== undefined && { active: data.active }),
           }),
         },
         m.admin_error_update_room(),
+      ),
+    ...refetchAfter(["rooms"]),
+    retry: false,
+  });
+
+  const setRoomArchivedMutation = useMutation({
+    mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
+      fetchJsonOrThrow<RoomOut>(
+        `/api/rooms/${id}/${archived ? "archive" : "restore"}`,
+        { method: "POST" },
+        archived ? m.admin_error_archive_room() : m.admin_error_restore_room(),
       ),
     ...refetchAfter(["rooms"]),
     retry: false,
@@ -343,7 +362,6 @@ export function useVenueMutations({
             ...(data.length_m !== undefined && { length_m: data.length_m }),
             ...(data.height_type !== undefined && { height_type: data.height_type }),
             ...(data.capacity !== undefined && { capacity: data.capacity }),
-            ...(data.active !== undefined && { active: data.active }),
           }),
         },
         m.admin_error_update_table_type(),
@@ -353,6 +371,17 @@ export function useVenueMutations({
       ["tableTypes"],
       ({ data }) => data.capacity !== undefined,
     ),
+    retry: false,
+  });
+
+  const setTableTypeArchivedMutation = useMutation({
+    mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
+      fetchJsonOrThrow<TableTypeOut>(
+        `/api/table-types/${id}/${archived ? "archive" : "restore"}`,
+        { method: "POST" },
+        archived ? m.admin_error_archive_table_type() : m.admin_error_restore_table_type(),
+      ),
+    ...refetchAfter(["tableTypes"]),
     retry: false,
   });
 
@@ -370,10 +399,12 @@ export function useVenueMutations({
   return {
     createVenueMutation,
     updateVenueMutation,
+    setVenueArchivedMutation,
     deleteVenueMutation,
     createRoomMutation,
     deleteRoomMutation,
     updateRoomMutation,
+    setRoomArchivedMutation,
     createLayoutMutation,
     deleteLayoutMutation,
     saveLayoutRevisionMutation,
@@ -383,6 +414,7 @@ export function useVenueMutations({
     deleteAreaMutation,
     createTableTypeMutation,
     updateTableTypeMutation,
+    setTableTypeArchivedMutation,
     deleteTableTypeMutation,
   };
 }

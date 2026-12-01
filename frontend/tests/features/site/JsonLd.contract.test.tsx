@@ -55,7 +55,7 @@ const apiEdition: import("@/api-types").EditionPublicOut = {
   dates: editionFixture.dates,
   venue: {
     id: "",
-    active: false,
+    archived_at: "2025-01-01T00:00:00Z",
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
     name: editionFixture.venue.name,
