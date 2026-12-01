@@ -46,7 +46,7 @@ async def test_create_integration_client_returns_model_and_raw_key(db_session):
     assert isinstance(client_dict, IntegrationClientOut)
     assert client_dict.name == "Home Assistant"
     assert client_dict.allowed_role == "volunteer"
-    assert client_dict.is_active is True
+    assert client_dict.revoked_at is None
     assert client_dict.created_by_actor == "admin-1"
     assert raw_key.startswith(ics.TOKEN_PREFIX)
     assert client_dict.key_preview == raw_key[-8:]
@@ -236,12 +236,11 @@ async def test_authenticate_rejects_when_rate_limit_exceeded(db_session):
 
 
 @pytest.mark.anyio
-async def test_revoke_sets_inactive_and_revoked_at(db_session):
+async def test_revoke_sets_revoked_at(db_session):
     client_dict, _raw_key = await ics.create_integration_client(
         db_session, actor="admin-1", creator_role="admin", name="X", allowed_role="volunteer"
     )
     revoked = await ics.revoke_integration_client(db_session, actor="admin-1", client_id=client_dict.id)
-    assert revoked.is_active is False
     assert revoked.revoked_at is not None
 
 

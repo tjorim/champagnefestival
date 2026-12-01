@@ -27,7 +27,6 @@ class IntegrationClientOut(ResponseModel):
     allowed_role: IntegrationRole
     created_by_actor: str
     rate_limit_per_minute: int
-    is_active: bool
     created_at: datetime
     last_used_at: datetime | None
     revoked_at: datetime | None

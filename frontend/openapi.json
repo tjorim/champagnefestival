@@ -20264,10 +20264,6 @@
             "type": "integer",
             "title": "Rate Limit Per Minute"
           },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
-          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -20310,7 +20306,6 @@
           "allowed_role",
           "created_by_actor",
           "rate_limit_per_minute",
-          "is_active",
           "created_at",
           "last_used_at",
           "revoked_at",
@@ -20348,10 +20343,6 @@
           "rate_limit_per_minute": {
             "type": "integer",
             "title": "Rate Limit Per Minute"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
           },
           "created_at": {
             "type": "string",
@@ -20391,7 +20382,6 @@
           "allowed_role",
           "created_by_actor",
           "rate_limit_per_minute",
-          "is_active",
           "created_at",
           "last_used_at",
           "revoked_at"

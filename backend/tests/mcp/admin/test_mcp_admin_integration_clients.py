@@ -24,7 +24,6 @@ async def test_create_list_revoke_rotate(db_session):
         "allowed_role",
         "created_by_actor",
         "rate_limit_per_minute",
-        "is_active",
         "created_at",
         "last_used_at",
         "revoked_at",
@@ -48,7 +47,6 @@ async def test_create_list_revoke_rotate(db_session):
     revoked = await mcp_integration_clients.revoke_integration_client(factory, "admin-1", client_id)
     assert set(revoked) == fields
     assert isinstance(revoked["revoked_at"], datetime)
-    assert revoked["is_active"] is False
 
 
 @pytest.mark.anyio

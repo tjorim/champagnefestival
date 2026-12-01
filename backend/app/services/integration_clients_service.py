@@ -121,9 +121,8 @@ async def revoke_integration_client(
     db: AsyncSession, *, actor: str, client_id: str, request_id: str | None = None
 ) -> IntegrationClientOut:
     client = await get_integration_client(db, client_id)
-    if not client.is_active:
+    if client.revoked_at is not None:
         raise ConflictError(f"Integration client '{client_id}' is already revoked.")
-    client.is_active = False
     client.revoked_at = datetime.now(UTC)
     await write_audit_entry(
         db,
@@ -147,7 +146,7 @@ async def rotate_integration_client(
     Returns ``(IntegrationClientOut, raw_key)`` — same one-time-reveal contract as creation.
     """
     client = await get_integration_client(db, client_id)
-    if not client.is_active:
+    if client.revoked_at is not None:
         raise ConflictError(f"Integration client '{client_id}' is revoked; create a new one instead.")
     raw_key = _generate_raw_key()
     client.key_hash = _hash_key(raw_key)
@@ -196,8 +195,8 @@ async def check_rate_limit(db: AsyncSession, client_id: str) -> bool:
 async def authenticate_integration_client(db: AsyncSession, raw_token: str) -> IntegrationClient | None:
     """Validate a raw bearer token against the integration_clients table.
 
-    Returns the active, rate-limit-passing client, or ``None`` on any failure
-    (unknown token, inactive/revoked client, rate limit exceeded) — deliberately
+    Returns the non-revoked, rate-limit-passing client, or ``None`` on any failure
+    (unknown token, revoked client, rate limit exceeded) — deliberately
     a single opaque failure mode so a caller can't distinguish "wrong token"
     from "right token, but revoked" or "right token, but rate limited".
     Updates ``last_used_at`` (throttled, like app.services.pebble_access, to
@@ -206,7 +205,7 @@ async def authenticate_integration_client(db: AsyncSession, raw_token: str) -> I
     if not raw_token.startswith(TOKEN_PREFIX):
         return None
     client = await get_client_by_token_hash(db, _hash_key(raw_token))
-    if client is None or not client.is_active:
+    if client is None or client.revoked_at is not None:
         return None
     if not await check_rate_limit(db, client.id):
         return None

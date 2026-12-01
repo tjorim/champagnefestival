@@ -17,7 +17,6 @@ export type IntegrationClientOut = {
   allowed_role: IntegrationClientOutAllowedRole;
   created_by_actor: string;
   rate_limit_per_minute: number;
-  is_active: boolean;
   created_at: string;
   last_used_at: string | null;
   revoked_at: string | null;
