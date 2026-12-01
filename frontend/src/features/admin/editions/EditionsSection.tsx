@@ -50,6 +50,8 @@ export function EditionsSection({
         activeEditionQueryKey,
         // The public archive (and the menu link to it) follows publication and the current edition.
         queryKeys.pastEditions,
+        // Producers and sponsors are listed from the lineups of those same editions.
+        queryKeys.participantsAll,
         queryKeys.admin.activeEdition,
         queryKeys.admin.activeEditionEvents,
         queryKeys.admin.editionStats,

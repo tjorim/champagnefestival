@@ -123,6 +123,29 @@ Caddy must route `/edities`, `/edities/*`, `/en/editions`, `/en/editions/*`,
 locales redirect (`/en/edities`, `/fr/editions` and so on, see the printed route list), with the usual
 static fallback on a 404.
 
+## Producers and sponsors page (#1804)
+
+`backend/app/services/public_page_participants.py` registers one more page:
+
+| Page | Dutch | English | French | Instances |
+| --- | --- | --- | --- | --- |
+| `participants` | `/producenten` | `/en/producers` | `/fr/producteurs` | one while at least one producer or sponsor is listed, else none and a 404 |
+
+`app.services.participants_service` derives the list from the lineups of
+`past_editions_service.load_public_editions` (the one rule for a public edition) and serves it as
+`GET /api/editions/participants` too. Only `producer` and `sponsor` lineup entries are listed (vendors and
+the co-organiser are not on the edition pages either); the role and sponsor level are the entry's, never
+`organizations.type`. An organisation archived after an edition still took part, so it stays listed, as on
+the edition pages; archiving only stops new use. The logo is `organizations.image`, the accepted public
+logo (a proposal waits in `organization_changes`), the website is returned only when it is an http(s)
+address, and the contact person and contact details never leave the service. `lastmod` is the latest
+change of a listed edition or organisation, and updating, deleting or accepting a logo for an
+organisation notifies the render cache, as an edition write does.
+
+Caddy must route `/producenten`, `/en/producers` and `/fr/producteurs`, and the slugs the other locales
+redirect (`/en/producenten`, `/fr/producers` and so on), to the API, with the usual static fallback on a
+404. They are fixed paths, so no prefix matcher is needed. Tracked in tjorim/apps#373.
+
 ## Deployment
 
 The API needs a read-only mount of the same frontend build Caddy serves.

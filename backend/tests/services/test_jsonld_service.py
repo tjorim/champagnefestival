@@ -19,6 +19,9 @@ from app.services.frontend_i18n_snippets import (
     FAQ_TITLE,
     FESTIVAL_NAME,
     MONTH_NAME,
+    PARTICIPANT_ROLE_LABEL,
+    PARTICIPANTS_LEAD,
+    PARTICIPANTS_TITLE,
     PAST_EDITIONS_LEAD,
     PAST_EDITIONS_TITLE,
     PRODUCERS_TITLE,
@@ -197,6 +200,16 @@ def test_previous_editions_snippets_match_the_real_translation_files():
         assert messages["edition_type_bourse"] == EDITION_TYPE_LABEL["bourse"][locale]
         assert messages["edition_type_capsule_exchange"] == EDITION_TYPE_LABEL["capsule_exchange"][locale]
         assert messages["festival_name"] == EDITION_TYPE_LABEL["festival"][locale]
+
+
+def test_participants_snippets_match_the_real_translation_files():
+    """The producers overview's server-rendered text (#1804) is duplicated from the frontend messages."""
+    for locale in ("nl", "en", "fr"):
+        messages = json.loads((_MESSAGES_DIR / f"{locale}.json").read_text(encoding="utf-8"))
+        assert messages["participants_title"] == PARTICIPANTS_TITLE[locale]
+        assert messages["participants_lead"] == PARTICIPANTS_LEAD[locale]
+        for role, labels in PARTICIPANT_ROLE_LABEL.items():
+            assert messages[f"participants_role_{role}"] == labels[locale]
 
 
 def test_month_names_match_what_the_browser_prints():

@@ -57,6 +57,30 @@ PAST_EDITIONS_LEAD: dict[Locale, str] = {
     "fr": "Un retour sur les éditions précédentes du Champagnefestival : dates, lieu, programme, producteurs et sponsors présents.",
 }
 
+# The producers and participants overview (#1804). Keys: `participants_title`, `participants_lead` and
+# `participants_role_*`.
+PARTICIPANTS_TITLE: dict[Locale, str] = {
+    "nl": "Producenten en sponsors",
+    "en": "Producers and sponsors",
+    "fr": "Producteurs et sponsors",
+}
+
+PARTICIPANTS_LEAD: dict[Locale, str] = {
+    "nl": "De producenten en sponsors die op eerdere edities van het Champagnefestival aanwezig waren.",
+    "en": "The producers and sponsors who took part in earlier editions of the Champagnefestival.",
+    "fr": "Les producteurs et sponsors présents lors des éditions précédentes du Champagnefestival.",
+}
+
+# One appearance reads "producer", "main sponsor", "partner" and so on: `producer` and `sponsor` for
+# the role, then the sponsor level when the lineup entry has one.
+PARTICIPANT_ROLE_LABEL: dict[str, dict[Locale, str]] = {
+    "producer": {"nl": "Producent", "en": "Producer", "fr": "Producteur"},
+    "sponsor": {"nl": "Sponsor", "en": "Sponsor", "fr": "Sponsor"},
+    "main": {"nl": "Hoofdsponsor", "en": "Main sponsor", "fr": "Sponsor principal"},
+    "partner": {"nl": "Partner", "en": "Partner", "fr": "Partenaire"},
+    "supporter": {"nl": "Steuner", "en": "Supporter", "fr": "Soutien"},
+}
+
 PRODUCERS_TITLE: dict[Locale, str] = {
     "nl": "Champagne Producenten",
     "en": "Champagne Producers",

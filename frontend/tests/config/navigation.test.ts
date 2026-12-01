@@ -36,12 +36,14 @@ function context(overrides: Partial<NavigationContext> = {}): NavigationContext 
 }
 
 describe("navigation list", () => {
-  it("links the previous editions page and has no registration or orders entry in production", () => {
+  it("links the previous editions and producers pages and has no registration or orders entry in production", () => {
     expect(navigationItems.filter((item) => item.kind === "page").map((item) => item.id)).toEqual([
       "editions",
+      "participants",
     ]);
     expect(navigationItems.map((item) => item.id)).toEqual([
       "editions",
+      "participants",
       "schedule",
       "other-events",
       "faq",
