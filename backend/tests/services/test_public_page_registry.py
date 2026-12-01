@@ -165,7 +165,12 @@ async def test_the_registered_pages_produce_a_valid_sitemap(db_session):
     db_session.add(Policy(key="privacy", title_nl="Privacy"))
     db_session.add(
         PolicyVersion(
-            id=1, policy_key="privacy", version_number=1, status="published", content_nl="Tekst", created_by="t"
+            id="privacy-v1",
+            policy_key="privacy",
+            version_number=1,
+            status="published",
+            content_nl="Tekst",
+            created_by="t",
         )
     )
     await db_session.commit()
