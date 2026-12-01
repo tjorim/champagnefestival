@@ -50,6 +50,14 @@ export const editionsPageItem: PageNavigationItem = {
   getLabel: () => m.nav_previous_editions(),
 };
 
+/** The producers and sponsors of previous editions (#1804): `/producenten`. */
+export const participantsPageItem: PageNavigationItem = {
+  kind: "page",
+  id: "participants",
+  slugs: { nl: "producenten", en: "producers", fr: "producteurs" },
+  getLabel: () => m.nav_producers(),
+};
+
 /**
  * The one list header, mobile menu and footer read. Landing-page sections are anchors; a page
  * link shows only once its id is in `publishedPages`, so the list never links to a page that
@@ -59,6 +67,7 @@ export const editionsPageItem: PageNavigationItem = {
  */
 export const navigationItems: NavigationItem[] = [
   editionsPageItem,
+  participantsPageItem,
   { kind: "anchor", id: "schedule", anchor: "schedule", getLabel: () => m.nav_schedule() },
   {
     kind: "anchor",

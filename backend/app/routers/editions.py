@@ -32,8 +32,9 @@ from app.schemas import (
     EditionType,
     EditionUpdate,
 )
+from app.schemas.participants import ParticipantsOut
 from app.schemas.past_editions import PastEditionOut, PastEditionSummaryOut
-from app.services import edition_artwork, editions_service, past_editions_service, stands_service
+from app.services import edition_artwork, editions_service, participants_service, past_editions_service, stands_service
 from app.services.errors import ServiceError, to_http_exception
 
 router = APIRouter(prefix="/api/editions", tags=["editions"])
@@ -101,6 +102,23 @@ async def list_past_editions(response: Response, db: AsyncSession = Depends(get_
     """
     response.headers["Cache-Control"] = "public, max-age=60"
     return await past_editions_service.summaries(db, await past_editions_service.load_public_editions(db))
+
+
+@router.get("/participants", response_model=ParticipantsOut)
+async def list_participants(
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    locale: Language | None = Query(default=None),
+) -> ParticipantsOut:
+    """The producers and sponsors of the public previous editions (#1804), alphabetical.
+
+    Unauthenticated and safe to cache. Derived from those editions' lineups
+    (`app.services.participants_service`): an organisation appears only when it took part in an edition
+    that is public, with the role and sponsor level of its lineup entry. Name, logo, website and the
+    description for `locale` (Dutch when it is not translated); no contact details.
+    """
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return await participants_service.load(db, locale=locale)
 
 
 @router.get("/past/{edition_id}", response_model=PastEditionOut)

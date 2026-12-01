@@ -206,6 +206,7 @@ export default function OrganizationsManagement({
   const handleLogoSaved = useCallback(() => {
     void refetchAdminOrganizations(collection);
     void queryClient.invalidateQueries({ queryKey: queryKeys.admin.editions });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.participantsAll });
   }, [collection, queryClient]);
 
   const handleSetArchived = useCallback(

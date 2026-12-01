@@ -34,6 +34,11 @@ const PastEditionRoute = lazyRouteComponent(
   "PastEditionRoute",
 );
 
+const ParticipantsRoute = lazyRouteComponent(
+  () => import("@/features/participants/ParticipantsRoute"),
+  "ParticipantsRoute",
+);
+
 /**
  * The archive's paths: the slugs of the `editions` page link (`src/config/navigation.ts`) and of the
  * backend's public page registry, one per locale. Literal types keep the router's typed paths intact;
@@ -45,6 +50,9 @@ export const EDITION_PATHS = [
   "/en/editions/$editionId",
   "/fr/editions-precedentes/$editionId",
 ] as const;
+
+/** The producers overview's paths (#1804): the slugs of the `participants` page link, one per locale. */
+export const PARTICIPANTS_PATHS = ["/producenten", "/en/producers", "/fr/producteurs"] as const;
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
@@ -272,6 +280,13 @@ export function createAppRouter({
           getParentRoute: () => publicLayoutRoute,
           path,
           component: PastEditionRoute,
+        }),
+      ),
+      ...PARTICIPANTS_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: ParticipantsRoute,
         }),
       ),
     ]),
