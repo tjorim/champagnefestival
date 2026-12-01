@@ -18,8 +18,16 @@ import html
 import json
 import re
 from collections.abc import Mapping, Sequence
+from itertools import groupby
 
-from app.services.frontend_i18n_snippets import FAQ_TITLE, SCHEDULE_TITLE, Locale
+from app.services.frontend_i18n_snippets import (
+    FAQ_TITLE,
+    PRODUCERS_TITLE,
+    SCHEDULE_TITLE,
+    SPONSOR_TIER_LABEL,
+    SPONSORS_TITLE,
+    Locale,
+)
 
 # The shell ships no CSS framework reset for these fragments, so the wrapper
 # carries its own centred, padded column. Replaced wholesale when React mounts.
@@ -159,12 +167,80 @@ def render_privacy_content(*, title: str, html_body: str) -> str:
     return f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}"><h1>{_text(title)}</h1>{html_body}</div>'
 
 
+def _date_range(start: str, end: str) -> str:
+    return start if start == end else f"{start} – {end}"
+
+
+def render_past_editions_list_content(*, title: str, lead: str, editions: Sequence[Mapping]) -> str:
+    """Fragment for the archive list's `<!--ssr:content-->` slot: each edition as a link with its dates
+    and venue. Every item holds `name`, `href`, `start_date`, `end_date` and `venue` (already text)."""
+    items_html = "".join(
+        f'<li><a href="{_attr(item["href"])}">{_text(item["name"])}</a> — '
+        f"{_text(_date_range(item['start_date'], item['end_date']))}, {_text(item['venue'])}</li>"
+        for item in editions
+    )
+    return (
+        f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}">'
+        f"<h1>{_text(title)}</h1><p>{_text(lead)}</p><ul>{items_html}</ul></div>"
+    )
+
+
+def _name_list(title: str, names: Sequence[str]) -> str:
+    if not names:
+        return ""
+    return f"<section><h2>{_text(title)}</h2><ul>{''.join(f'<li>{_text(name)}</li>' for name in names)}</ul></section>"
+
+
+def render_past_edition_content(
+    *,
+    name: str,
+    dates: str,
+    venue: str,
+    events: Sequence[Mapping],
+    producers: Sequence[str],
+    sponsors: Sequence[Mapping],
+    locale: Locale,
+) -> str:
+    """Fragment for one archived edition's `<!--ssr:content-->` slot. *events* hold `date`, `start_time`,
+    `title` and `description`; *sponsors* hold `name` and `tier` in tier order. There is no registration
+    or booking text: the edition has ended."""
+    programme = ""
+    if events:
+        rows = "".join(
+            f"<li>{_text(event['date'])} {_text(event['start_time'])} — {_text(event['title'])}"
+            + (f"<br>{_text(event['description'])}" if event["description"] else "")
+            + "</li>"
+            for event in events
+        )
+        programme = f"<section><h2>{_text(SCHEDULE_TITLE[locale])}</h2><ul>{rows}</ul></section>"
+    sponsor_html = ""
+    if sponsors:
+        groups = "".join(
+            (f"<h3>{_text(SPONSOR_TIER_LABEL[tier][locale])}</h3>" if tier in SPONSOR_TIER_LABEL else "")
+            + "<ul>"
+            + "".join(f"<li>{_text(sponsor['name'])}</li>" for sponsor in group)
+            + "</ul>"
+            for tier, group in ((tier, list(group)) for tier, group in groupby(sponsors, key=lambda s: s["tier"]))
+        )
+        sponsor_html = f"<section><h2>{_text(SPONSORS_TITLE[locale])}</h2>{groups}</section>"
+    return (
+        f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}">'
+        f"<h1>{_text(name)}</h1><p>{_text(dates)}<br>{_text(venue)}</p>"
+        + programme
+        + _name_list(PRODUCERS_TITLE[locale], list(producers))
+        + sponsor_html
+        + "</div>"
+    )
+
+
 __all__ = [
     "hero_preload_link",
     "inject_marker",
     "json_ld_script",
     "render_faq_section",
     "render_home_content",
+    "render_past_edition_content",
+    "render_past_editions_list_content",
     "render_privacy_content",
     "render_schedule_section",
     "rewrite_head_meta",

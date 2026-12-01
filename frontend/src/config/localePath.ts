@@ -1,14 +1,42 @@
+import { navigationItems } from "@/config/navigation";
 import { defineCustomClientStrategy, type Locale } from "@/paraglide/runtime";
 
-/** Only the public home and privacy documents have locale-prefixed routes. */
+/** The locale prefix of a public path (`/en/editions` -> `en`) and the path without it. */
+function splitPrefix(pathname: string): { prefix: Locale | undefined; path: string } {
+  const match = /^\/(en|fr)(?=\/|$)/.exec(pathname);
+  const path = pathname.slice(match?.[0].length ?? 0).replace(/\/$/, "") || "/";
+  return { prefix: match?.[1] as Locale | undefined, path };
+}
+
+/**
+ * The page link a path belongs to, with what follows its slug (`/edities/2025` -> `/2025`).
+ * Page slugs are translated, so the slug is looked up in the locale the path is written in.
+ */
+function matchPage(path: string, locale: Locale) {
+  const [, first = "", ...rest] = path.split("/");
+  for (const item of navigationItems) {
+    if (item.kind === "page" && item.slugs[locale] === first) {
+      return { item, rest: rest.length > 0 ? `/${rest.join("/")}` : "" };
+    }
+  }
+  return undefined;
+}
+
+/** Only the public home, privacy and page-link documents have locale-prefixed routes. */
 export function pathLocale(pathname: string): Locale | undefined {
-  return /^\/(en|fr)(?:\/privacy)?\/?$/.exec(pathname)?.[1] as Locale | undefined;
+  const { prefix, path } = splitPrefix(pathname);
+  if (!prefix) return undefined;
+  return path === "/" || path === "/privacy" || matchPage(path, prefix) ? prefix : undefined;
 }
 
 export function localizedPublicPath(pathname: string, locale: Locale): string {
-  const unprefixed = pathname.replace(/^\/(en|fr)(?=\/|$)/, "").replace(/\/$/, "") || "/";
-  if (unprefixed !== "/" && unprefixed !== "/privacy") return pathname;
-  return locale === "nl" ? unprefixed : `/${locale}${unprefixed === "/" ? "" : unprefixed}`;
+  const { prefix, path } = splitPrefix(pathname);
+  const target = locale === "nl" ? "" : `/${locale}`;
+  if (path === "/") return target || "/";
+  if (path === "/privacy") return `${target}/privacy`;
+  const page = matchPage(path, prefix ?? "nl");
+  if (!page) return pathname;
+  return `${target}/${page.item.slugs[locale]}${page.rest}`;
 }
 
 // Unprefixed pages retain the saved/browser-language fallback. Explicit paths win.

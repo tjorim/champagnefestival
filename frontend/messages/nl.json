@@ -2169,5 +2169,16 @@
   "admin_person_matches_unavailable": "Bestaande personen konden niet worden gecontroleerd. Zoek in de personenlijst voordat u een nieuwe persoon aanmaakt.",
   "page_breadcrumb_label": "Kruimelpad",
   "nav_this_edition": "Deze editie",
-  "nav_main_label": "Hoofdnavigatie"
+  "nav_main_label": "Hoofdnavigatie",
+  "nav_previous_editions": "Eerdere edities",
+  "past_editions_title": "Eerdere edities",
+  "past_editions_lead": "Een terugblik op eerdere edities van het Champagnefestival: data, locatie, programma en de producenten en sponsors die erbij waren.",
+  "past_editions_empty": "Er zijn nog geen eerdere edities om te tonen.",
+  "past_editions_error": "De eerdere edities konden niet worden geladen.",
+  "past_edition_error": "Deze editie kon niet worden geladen.",
+  "past_edition_not_found": "Deze editie is niet beschikbaar.",
+  "past_editions_all": "Alle eerdere edities",
+  "past_edition_flyer_alt": "Flyer van {name}",
+  "past_edition_co_organizer": "In samenwerking met {name}",
+  "past_edition_venue": "Locatie"
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  editionsPageItem,
   isCurrentPath,
   navigationItems,
   pageLinkPath,
@@ -9,20 +10,19 @@ import {
   type PageNavigationItem,
 } from "@/config/navigation";
 
-// An example page link: production has none yet, so the mechanism is tested with this one.
+// An example second page link, so the mechanism is tested with more than the one production has.
 const history: PageNavigationItem = {
   kind: "page",
   id: "history",
   slugs: { nl: "geschiedenis", en: "history", fr: "histoire" },
   getLabel: () => "History",
 };
-const editions: PageNavigationItem = {
-  kind: "page",
-  id: "editions",
-  slugs: { nl: "edities", en: "editions", fr: "editions" },
-  getLabel: () => "Previous editions",
-};
-const list: NavigationItem[] = [editions, history, ...navigationItems];
+const editions = editionsPageItem;
+const list: NavigationItem[] = [
+  editions,
+  history,
+  ...navigationItems.filter((item) => item.kind === "anchor"),
+];
 
 function context(overrides: Partial<NavigationContext> = {}): NavigationContext {
   return {
@@ -36,9 +36,12 @@ function context(overrides: Partial<NavigationContext> = {}): NavigationContext 
 }
 
 describe("navigation list", () => {
-  it("has no page link and no registration or orders entry in production", () => {
-    expect(navigationItems.filter((item) => item.kind === "page")).toEqual([]);
+  it("links the previous editions page and has no registration or orders entry in production", () => {
+    expect(navigationItems.filter((item) => item.kind === "page").map((item) => item.id)).toEqual([
+      "editions",
+    ]);
     expect(navigationItems.map((item) => item.id)).toEqual([
+      "editions",
       "schedule",
       "other-events",
       "faq",
@@ -86,7 +89,7 @@ describe("resolveNavigation", () => {
     expect(nl.pages.map((link) => link.href)).toEqual(["/edities", "/geschiedenis"]);
 
     const fr = resolveNavigation(list, context({ locale: "fr", publishedPages: published }));
-    expect(fr.pages.map((link) => link.href)).toEqual(["/fr/editions", "/fr/histoire"]);
+    expect(fr.pages.map((link) => link.href)).toEqual(["/fr/editions-precedentes", "/fr/histoire"]);
   });
 
   it("marks only the page being shown as current", () => {

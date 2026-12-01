@@ -34,6 +34,32 @@ async def test_create_get_edition(db_session):
     assert fetched["venue"]["id"] == venue_id
 
 
+async def test_publish_an_edition_in_the_archive(db_session):
+    factory = mcp_session_factory(db_session)
+    venue_id = await _create_venue(db_session)
+    created = await mcp_editions.create_edition(
+        factory, "admin-1", id="edition-1", year=2099, month="march", venue_id=venue_id, is_current=False
+    )
+    assert created["published"] is False
+
+    published = await mcp_editions.update_edition(factory, "admin-1", "edition-1", published=True)
+    assert published["published"] is True
+    # Omitting the flag leaves it alone; false unpublishes.
+    assert (await mcp_editions.update_edition(factory, "admin-1", "edition-1", month="april"))["published"] is True
+    assert (await mcp_editions.update_edition(factory, "admin-1", "edition-1", published=False))["published"] is False
+    created = await mcp_editions.create_edition(
+        factory,
+        "admin-1",
+        id="edition-2",
+        year=2098,
+        month="march",
+        venue_id=venue_id,
+        is_current=False,
+        published=True,
+    )
+    assert created["published"] is True
+
+
 async def test_create_edition_rejects_invalid_input(db_session):
     factory = mcp_session_factory(db_session)
     venue_id = await _create_venue(db_session)

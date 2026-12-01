@@ -184,10 +184,17 @@ async def _load_venues_by_ids(db: AsyncSession, ids: set[str]) -> dict[str, Venu
     return {venue.id: venue_to_out(venue) for venue in result.scalars().all()}
 
 
-async def _load_organizations_by_ids(db: AsyncSession, ids: set[int]) -> dict[int, EditionItemOut]:
+async def load_organizations_by_ids(
+    db: AsyncSession, ids: Collection[int], *, include_archived: bool = False
+) -> dict[int, EditionItemOut]:
+    """The slim organization items for *ids*. Archived organizations are left out unless *include_archived*
+    (the archive of previous editions keeps them: an organization archived after an edition still took part)."""
     if not ids:
         return {}
-    result = await db.execute(select(Organization).where(Organization.id.in_(ids), Organization.archived_at.is_(None)))
+    stmt = select(Organization).where(Organization.id.in_(ids))
+    if not include_archived:
+        stmt = stmt.where(Organization.archived_at.is_(None))
+    result = await db.execute(stmt)
     return {organization.id: EditionItemOut.model_validate(organization) for organization in result.scalars().all()}
 
 
@@ -211,7 +218,7 @@ async def validate_lineup(
     await db.execute(
         select(Organization.id).where(Organization.id.in_(organization_ids)).order_by(Organization.id).with_for_update()
     )
-    organization_map = await _load_organizations_by_ids(db, set(organization_ids))
+    organization_map = await load_organizations_by_ids(db, set(organization_ids))
     invalid = [
         organization_id
         for organization_id in organization_ids
@@ -320,7 +327,7 @@ def sorted_editions(editions: list[Edition], *, active_only: bool) -> list[Editi
 SPONSOR_TIER_ORDER = {tier: rank for rank, tier in enumerate(get_args(SponsorTier))}
 
 
-def _resolve_organizations(
+def resolve_organizations(
     edition: Edition, organization_map: dict[int, EditionItemOut]
 ) -> tuple[list[EditionItemOut], list[EditionItemOut], list[EditionItemOut]]:
     """Split the lineup by each entry's role, keeping the admin-defined order.
@@ -365,7 +372,7 @@ async def edition_payloads(
     (Dutch when `None`); see `event_to_summary_out`.
     """
     venues = await _load_venues_by_ids(db, {edition.venue_id for edition in editions})
-    organization_map = await _load_organizations_by_ids(
+    organization_map = await load_organizations_by_ids(
         db,
         {*edition.lineup_organization_ids for edition in editions}
         | {edition.co_organizer_organization_id for edition in editions if edition.co_organizer_organization_id},
@@ -379,7 +386,7 @@ async def edition_payloads(
                 edition.venue_id,
             )
             continue
-        producers, sponsors, vendors = _resolve_organizations(edition, organization_map)
+        producers, sponsors, vendors = resolve_organizations(edition, organization_map)
         # `Edition.events` is loaded pre-ordered by (date, start_time, created_at); filtering
         # to active events preserves that order, so no re-sort is needed here.
         events = active_events(edition) if active_only else edition.events
@@ -429,6 +436,7 @@ async def create_edition(
         edition_type=body.edition_type,
         co_organizer_organization_id=body.co_organizer_organization_id,
         is_current=body.is_current,
+        published=body.published,
     )
     await validate_lineup(db, body.lineup)
     set_lineup(edition, body.lineup)
@@ -509,7 +517,7 @@ async def apply_edition_update(
 
     # Safe to apply now: any conflicting current row of `target_edition_type` has
     # already been superseded and flushed above.
-    for field in ("is_current", "edition_type"):
+    for field in ("is_current", "edition_type", "published"):
         if field in body.model_fields_set and getattr(body, field) is not None:
             setattr(edition, field, getattr(body, field))
 

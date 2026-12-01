@@ -2169,5 +2169,16 @@
   "admin_person_matches_unavailable": "Les personnes existantes n’ont pas pu être vérifiées. Recherchez dans l’annuaire avant de créer une nouvelle personne.",
   "page_breadcrumb_label": "Fil d'Ariane",
   "nav_this_edition": "Cette édition",
-  "nav_main_label": "Navigation principale"
+  "nav_main_label": "Navigation principale",
+  "nav_previous_editions": "Éditions précédentes",
+  "past_editions_title": "Éditions précédentes",
+  "past_editions_lead": "Un retour sur les éditions précédentes du Champagnefestival : dates, lieu, programme, producteurs et sponsors présents.",
+  "past_editions_empty": "Il n'y a pas encore d'éditions précédentes à afficher.",
+  "past_editions_error": "Les éditions précédentes n'ont pas pu être chargées.",
+  "past_edition_error": "Cette édition n'a pas pu être chargée.",
+  "past_edition_not_found": "Cette édition n'est pas disponible.",
+  "past_editions_all": "Toutes les éditions précédentes",
+  "past_edition_flyer_alt": "Flyer de {name}",
+  "past_edition_co_organizer": "En collaboration avec {name}",
+  "past_edition_venue": "Lieu"
 }

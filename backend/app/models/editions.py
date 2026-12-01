@@ -76,6 +76,13 @@ class Edition(Base):
     current edition of the same type. See #832. Not archived: an edition that is no longer current is
     already history."""
 
+    published: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    """Whether an organiser has opted this edition into the public archive of previous editions
+    (#1803, migration 024). Public only together with the other two rules, checked in
+    `app.services.past_editions_service`: the edition has ended and is not the current edition.
+    A current or still-running edition can be published in advance; it stays private until then.
+    Existing editions migrated unpublished."""
+
     flyer_image: Mapped[str | None] = mapped_column(String(255), nullable=True)
     hero_image: Mapped[str | None] = mapped_column(String(255), nullable=True)
     share_image: Mapped[str | None] = mapped_column(String(255), nullable=True)

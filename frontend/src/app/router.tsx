@@ -24,6 +24,28 @@ const LiveUpdatesProvider = lazy(() =>
   })),
 );
 
+// The archive pages load on demand: they are not part of the landing page's eager bundle.
+const PastEditionsRoute = lazyRouteComponent(
+  () => import("@/features/past-editions/PastEditionRoutes"),
+  "PastEditionsRoute",
+);
+const PastEditionRoute = lazyRouteComponent(
+  () => import("@/features/past-editions/PastEditionRoutes"),
+  "PastEditionRoute",
+);
+
+/**
+ * The archive's paths: the slugs of the `editions` page link (`src/config/navigation.ts`) and of the
+ * backend's public page registry, one per locale. Literal types keep the router's typed paths intact;
+ * a test checks them against the navigation item.
+ */
+export const EDITIONS_PATHS = ["/edities", "/en/editions", "/fr/editions-precedentes"] as const;
+export const EDITION_PATHS = [
+  "/edities/$editionId",
+  "/en/editions/$editionId",
+  "/fr/editions-precedentes/$editionId",
+] as const;
+
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     /** Set on the landing page's routes: the public shell then frames the home page. */
@@ -236,6 +258,20 @@ export function createAppRouter({
           getParentRoute: () => publicLayoutRoute,
           path,
           component: PrivacyPolicyRoute,
+        }),
+      ),
+      ...EDITIONS_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: PastEditionsRoute,
+        }),
+      ),
+      ...EDITION_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: PastEditionRoute,
         }),
       ),
     ]),

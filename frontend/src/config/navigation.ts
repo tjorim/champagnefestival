@@ -42,14 +42,23 @@ export interface PageNavigationItem extends NavigationItemBase {
 
 export type NavigationItem = AnchorNavigationItem | PageNavigationItem;
 
+/** The archive of previous editions (#1803): `/edities`, with one page per edition below it. */
+export const editionsPageItem: PageNavigationItem = {
+  kind: "page",
+  id: "editions",
+  slugs: { nl: "edities", en: "editions", fr: "editions-precedentes" },
+  getLabel: () => m.nav_previous_editions(),
+};
+
 /**
  * The one list header, mobile menu and footer read. Landing-page sections are anchors; a page
  * link shows only once its id is in `publishedPages`, so the list never links to a page that
- * does not exist. Pages are added here by the issue that adds the page, in display order; none
- * is published yet. Keep the "My orders" entry (#953) out until its email gate passes, and do
+ * does not exist. Pages are added here by the issue that adds the page, in display order (Previous
+ * editions, #1803, is the first). Keep the "My orders" entry (#953) out until its email gate passes, and do
  * not add an entry that presents registering as the way in.
  */
 export const navigationItems: NavigationItem[] = [
+  editionsPageItem,
   { kind: "anchor", id: "schedule", anchor: "schedule", getLabel: () => m.nav_schedule() },
   {
     kind: "anchor",

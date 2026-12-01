@@ -39,3 +39,94 @@ SCHEDULE_TITLE: dict[Locale, str] = {
     "en": "Schedule",
     "fr": "Programme",
 }
+
+# The archive of previous editions (#1803). Keys: `past_editions_title`, `past_editions_lead`,
+# `producers_title`, `sponsors_title`, `sponsor_tier_*`, `edition_type_*` and the month names that
+# `Intl.DateTimeFormat` gives the frontend.
+PAST_EDITIONS_TITLE: dict[Locale, str] = {
+    "nl": "Eerdere edities",
+    "en": "Previous editions",
+    "fr": "Éditions précédentes",
+}
+
+PAST_EDITIONS_LEAD: dict[Locale, str] = {
+    "nl": "Een terugblik op eerdere edities van het Champagnefestival: data, locatie, programma en de producenten en sponsors die erbij waren.",
+    "en": "A look back at earlier editions of the Champagnefestival: dates, venue, programme and the producers and sponsors who took part.",
+    "fr": "Un retour sur les éditions précédentes du Champagnefestival : dates, lieu, programme, producteurs et sponsors présents.",
+}
+
+PRODUCERS_TITLE: dict[Locale, str] = {
+    "nl": "Champagne Producenten",
+    "en": "Champagne Producers",
+    "fr": "Producteurs de Champagne",
+}
+
+SPONSORS_TITLE: dict[Locale, str] = {
+    "nl": "Sponsors",
+    "en": "Sponsors",
+    "fr": "Sponsors",
+}
+
+SPONSOR_TIER_LABEL: dict[str, dict[Locale, str]] = {
+    "main": {"nl": "Hoofdsponsors", "en": "Main sponsors", "fr": "Sponsors principaux"},
+    "partner": {"nl": "Partners", "en": "Partners", "fr": "Partenaires"},
+    "supporter": {"nl": "Steuners", "en": "Supporters", "fr": "Soutiens"},
+}
+
+EDITION_TYPE_LABEL: dict[str, dict[Locale, str]] = {
+    "festival": {"nl": FESTIVAL_NAME, "en": FESTIVAL_NAME, "fr": FESTIVAL_NAME},
+    "bourse": {"nl": "Beurs", "en": "Bourse", "fr": "Bourse"},
+    "capsule_exchange": {"nl": "Capsule-uitwisseling", "en": "Capsule Exchange", "fr": "Échange de capsules"},
+}
+
+MONTH_NAME: dict[Locale, dict[str, str]] = {
+    "nl": {
+        "january": "januari",
+        "february": "februari",
+        "march": "maart",
+        "april": "april",
+        "may": "mei",
+        "june": "juni",
+        "july": "juli",
+        "august": "augustus",
+        "september": "september",
+        "october": "oktober",
+        "november": "november",
+        "december": "december",
+    },
+    "en": {
+        "january": "January",
+        "february": "February",
+        "march": "March",
+        "april": "April",
+        "may": "May",
+        "june": "June",
+        "july": "July",
+        "august": "August",
+        "september": "September",
+        "october": "October",
+        "november": "November",
+        "december": "December",
+    },
+    "fr": {
+        "january": "janvier",
+        "february": "février",
+        "march": "mars",
+        "april": "avril",
+        "may": "mai",
+        "june": "juin",
+        "july": "juillet",
+        "august": "août",
+        "september": "septembre",
+        "october": "octobre",
+        "november": "novembre",
+        "december": "décembre",
+    },
+}
+
+
+def past_edition_name(*, edition_type: str, month: str, year: int, locale: Locale) -> str:
+    """The visitor-facing name of an edition: "Champagnefestival maart 2025". Mirrors `pastEditionName`
+    in `frontend/src/lib/editions/pastEditionName.ts`."""
+    label = EDITION_TYPE_LABEL.get(edition_type, EDITION_TYPE_LABEL["festival"])[locale]
+    return f"{label} {MONTH_NAME[locale].get(month.strip().lower(), month)} {year}"

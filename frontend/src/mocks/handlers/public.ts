@@ -1,6 +1,13 @@
 import { jsonResponse } from "../response";
 import { registrationOut, orderItemOut } from "../data/builders";
-import type { EditionPublicOut, EventOut, EventPublicOut, ProductPublicOut } from "@/api-types";
+import type {
+  EditionPublicOut,
+  EventOut,
+  EventPublicOut,
+  PastEditionOut,
+  PastEditionSummaryOut,
+  ProductPublicOut,
+} from "@/api-types";
 import { http, HttpResponse } from "msw/http";
 import { editions, events, type SeedEdition } from "../data/editionStore";
 import { sharedStore, resetSharedStore } from "../data/registrations";
@@ -67,6 +74,57 @@ function isUpcomingEdition(edition: EditionPublicOut): boolean {
   const today = new Date().toISOString().slice(0, 10);
   const endDate = edition.dates.at(-1);
   return Boolean(endDate && endDate >= today);
+}
+
+/** The archive rule of `app.services.past_editions_service`: published, not current and ended. */
+function isPublicPastEdition(edition: SeedEdition): boolean {
+  const today = new Date().toISOString().slice(0, 10);
+  const endDate = edition.dates.at(-1);
+  return edition.published && !edition.is_current && Boolean(endDate && endDate < today);
+}
+
+function pastEditionSummary(edition: SeedEdition): PastEditionSummaryOut {
+  return {
+    id: edition.id,
+    year: edition.year,
+    month: edition.month,
+    edition_type: edition.edition_type,
+    start_date: edition.dates[0]!,
+    end_date: edition.dates.at(-1)!,
+    venue: {
+      name: edition.venue.name,
+      address: edition.venue.address,
+      city: edition.venue.city,
+      country: edition.venue.country,
+    },
+    flyer_image: edition.flyer_image,
+    hero_image: edition.hero_image,
+  };
+}
+
+function pastEdition(edition: SeedEdition, locale: string): PastEditionOut {
+  const programme = events
+    .filter((event) => event.edition_id === edition.id && event.active && !event.volunteers_only)
+    .sort((left, right) => left.date.localeCompare(right.date));
+  return {
+    ...pastEditionSummary(edition),
+    share_image: edition.share_image,
+    dates: edition.dates,
+    events: programme.map((event) => ({
+      id: event.id,
+      date: event.date,
+      start_time: event.start_time,
+      end_time: event.end_time,
+      title:
+        (locale === "fr" ? event.title_fr : locale === "en" ? event.title_en : null) ??
+        event.title_nl ??
+        event.title,
+      description: event.description,
+    })),
+    producers: edition.producers,
+    sponsors: edition.sponsors,
+    co_organizer: edition.co_organizer,
+  };
 }
 
 const publicFaqItemsByLocale = {
@@ -192,6 +250,29 @@ export const publicHandlers = [
       .map(hydrateEditionEvents)
       .filter(isUpcomingEdition);
     return jsonResponse<import("@/api-types").EditionPublicOut[]>(result);
+  }),
+
+  /** GET /api/editions/past — the archive list: published, ended editions that are not current. */
+  http.get("/api/editions/past", () =>
+    jsonResponse<PastEditionSummaryOut[]>(
+      editions
+        .filter(isPublicPastEdition)
+        .map(pastEditionSummary)
+        .sort((left, right) => right.end_date.localeCompare(left.end_date)),
+    ),
+  ),
+
+  /** GET /api/editions/past/:id — one archived edition; anything not public is a 404. */
+  http.get("/api/editions/past/:id", ({ params, request }) => {
+    const edition = editions.find((candidate) => candidate.id === params.id);
+    if (!edition || !isPublicPastEdition(edition)) {
+      return HttpResponse.json(
+        { detail: "Edition not found.", code: "not_found" },
+        { status: 404 },
+      );
+    }
+    const locale = new URL(request.url).searchParams.get("locale") ?? "nl";
+    return jsonResponse<PastEditionOut>(pastEdition(edition, locale));
   }),
 
   /** GET /api/editions — returns all editions (also used by admin with include_not_current). */

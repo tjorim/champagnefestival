@@ -27,4 +27,6 @@ export type EditionCreate = {
   lineup?: EditionLineupEntryIn[];
   co_organizer_organization_id?: number | null;
   is_current?: boolean;
+  /** Opt the edition into the public archive of previous editions. It becomes visible only once it has ended and is no longer the current edition. */
+  published?: boolean;
 };

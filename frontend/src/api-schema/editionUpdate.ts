@@ -18,4 +18,5 @@ export type EditionUpdate = {
   lineup?: EditionLineupEntryIn[] | null;
   co_organizer_organization_id?: number | null;
   is_current?: boolean | null;
+  published?: boolean | null;
 };

@@ -353,6 +353,7 @@ def test_edition_organization_and_floor_plan_composition():
         month="november",
         edition_type="festival",
         is_current=True,
+        published=False,
         lineup=[SimpleNamespace(organization_id=1, role="producer", sponsor_tier=None, position=0)],
         flyer_image=None,
         hero_image="hero.jpg",

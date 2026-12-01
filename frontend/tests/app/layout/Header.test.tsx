@@ -40,6 +40,8 @@ vi.mock("@tanstack/react-router", () => ({
 
 const otherEventsState = vi.hoisted(() => ({ items: [] as unknown[] }));
 
+vi.mock("@/app/layout/usePublishedPages", () => ({ usePublishedPages: () => new Set<string>() }));
+
 vi.mock("@/hooks/useOtherEvents", () => ({
   useOtherEventItems: () => ({
     items: otherEventsState.items,

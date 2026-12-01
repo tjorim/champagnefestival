@@ -50,8 +50,12 @@ class EditionsTools(McpBackendBase):
         lineup: list[EditionLineupEntryIn] | None = None,
         co_organizer_organization_id: int | None = None,
         is_current: bool = True,
+        published: bool = False,
     ) -> dict:
         """Create a festival/bourse/capsule-exchange edition. Requires the ``admin`` role.
+
+        ``published`` opts the edition into the public archive of previous editions; it becomes
+        visible only once it has ended and is no longer the current edition.
 
         Only festival editions may carry a ``lineup``: a list of
         ``{organization_id, role, sponsor_tier}`` entries (``role`` is ``"producer"``,
@@ -72,6 +76,7 @@ class EditionsTools(McpBackendBase):
             lineup=lineup,
             co_organizer_organization_id=co_organizer_organization_id,
             is_current=is_current,
+            published=published,
         )
 
     async def get_edition(self, edition_id: str) -> dict:
@@ -90,8 +95,12 @@ class EditionsTools(McpBackendBase):
         co_organizer_organization_id: int | None = None,
         clear_co_organizer: bool = False,
         is_current: bool | None = None,
+        published: bool | None = None,
     ) -> dict:
         """Partially update an edition; omitted fields are left unchanged.
+
+        ``published`` publishes or unpublishes the edition in the public archive of previous
+        editions (visible only once it has ended and is not the current edition).
 
         ``lineup=None`` leaves the lineup unchanged — pass an explicit list of
         ``{organization_id, role, sponsor_tier}`` entries (including an empty one) to
@@ -112,6 +121,7 @@ class EditionsTools(McpBackendBase):
             co_organizer_organization_id=co_organizer_organization_id,
             clear_co_organizer=clear_co_organizer,
             is_current=is_current,
+            published=published,
         )
 
     async def delete_edition(self, edition_id: str) -> dict:

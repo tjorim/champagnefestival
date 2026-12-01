@@ -8659,6 +8659,96 @@
         }
       }
     },
+    "/api/editions/past": {
+      "get": {
+        "tags": [
+          "editions"
+        ],
+        "summary": "List Past Editions",
+        "description": "The archive of previous editions (#1803), newest first.\n\nUnauthenticated and safe to cache. Lists only editions that an admin published, that are no\nlonger the current edition and that have ended; see `app.services.past_editions_service` for the\none rule. Unpublished, current and unfinished editions never appear, and the rows carry dates,\nvenue and artwork only.",
+        "operationId": "list_past_editions_api_editions_past_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PastEditionSummaryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Past Editions Api Editions Past Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/editions/past/{edition_id}": {
+      "get": {
+        "tags": [
+          "editions"
+        ],
+        "summary": "Get Past Edition",
+        "description": "One previous edition (#1803): dates, venue, artwork, programme, producers and sponsors by tier.\n\nUnauthenticated. An edition that is unknown, unpublished, current or not yet finished answers the\nsame 404, so the response never says that it exists. `locale` resolves the programme texts, falling\nback to Dutch. No registration, product or personal data is part of this shape.",
+        "operationId": "get_past_edition_api_editions_past__edition_id__get",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Edition Id"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nl",
+                    "fr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastEditionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/editions/{edition_id}/stands": {
       "get": {
         "tags": [
@@ -18085,6 +18175,12 @@
             "type": "boolean",
             "title": "Is Current",
             "default": true
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "description": "Opt the edition into the public archive of previous editions. It becomes visible only once it has ended and is no longer the current edition.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -18409,6 +18505,11 @@
             "type": "boolean",
             "title": "Is Current"
           },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "description": "Whether the edition is opted into the public archive; it shows once it has ended and is not current."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -18438,6 +18539,7 @@
           "hero_image",
           "share_image",
           "is_current",
+          "published",
           "created_at",
           "updated_at"
         ],
@@ -18837,6 +18939,17 @@
               }
             ],
             "title": "Is Current"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
           }
         },
         "additionalProperties": false,
@@ -23514,6 +23627,320 @@
           "completed_at"
         ],
         "title": "OutboxJobOut"
+      },
+      "PastEditionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "string",
+            "enum": [
+              "january",
+              "february",
+              "march",
+              "april",
+              "may",
+              "june",
+              "july",
+              "august",
+              "september",
+              "october",
+              "november",
+              "december"
+            ],
+            "title": "Month"
+          },
+          "edition_type": {
+            "type": "string",
+            "enum": [
+              "festival",
+              "bourse",
+              "capsule_exchange"
+            ],
+            "title": "Edition Type"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "venue": {
+            "$ref": "#/components/schemas/PastEditionVenueOut"
+          },
+          "flyer_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flyer Image",
+            "description": "Uploaded flyer path, or null for none."
+          },
+          "hero_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hero Image",
+            "description": "Uploaded hero photo path, or null for none."
+          },
+          "share_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Image",
+            "description": "Uploaded 1200x630 sharing image path, or null for none."
+          },
+          "dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Dates"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/PastEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "producers": {
+            "items": {
+              "$ref": "#/components/schemas/EditionItemOut"
+            },
+            "type": "array",
+            "title": "Producers"
+          },
+          "sponsors": {
+            "items": {
+              "$ref": "#/components/schemas/EditionItemOut"
+            },
+            "type": "array",
+            "title": "Sponsors",
+            "description": "Ordered by sponsor tier (main first), then lineup order."
+          },
+          "co_organizer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EditionItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "year",
+          "month",
+          "edition_type",
+          "start_date",
+          "end_date",
+          "venue",
+          "flyer_image",
+          "hero_image",
+          "share_image",
+          "dates",
+          "events",
+          "producers",
+          "sponsors",
+          "co_organizer"
+        ],
+        "title": "PastEditionOut",
+        "description": "The archive detail of one finished, published edition."
+      },
+      "PastEditionSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "string",
+            "enum": [
+              "january",
+              "february",
+              "march",
+              "april",
+              "may",
+              "june",
+              "july",
+              "august",
+              "september",
+              "october",
+              "november",
+              "december"
+            ],
+            "title": "Month"
+          },
+          "edition_type": {
+            "type": "string",
+            "enum": [
+              "festival",
+              "bourse",
+              "capsule_exchange"
+            ],
+            "title": "Edition Type"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "venue": {
+            "$ref": "#/components/schemas/PastEditionVenueOut"
+          },
+          "flyer_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flyer Image",
+            "description": "Uploaded flyer path, or null for none."
+          },
+          "hero_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hero Image",
+            "description": "Uploaded hero photo path, or null for none."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "year",
+          "month",
+          "edition_type",
+          "start_date",
+          "end_date",
+          "venue",
+          "flyer_image",
+          "hero_image"
+        ],
+        "title": "PastEditionSummaryOut",
+        "description": "A row of the archive list."
+      },
+      "PastEditionVenueOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "city",
+          "country"
+        ],
+        "title": "PastEditionVenueOut",
+        "description": "Where the edition took place: the venue's public name and address, nothing else."
+      },
+      "PastEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "start_time": {
+            "type": "string",
+            "title": "Start Time"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "start_time",
+          "end_time",
+          "title",
+          "description"
+        ],
+        "title": "PastEventOut",
+        "description": "One programme item of a past edition. No booking, capacity or price information."
       },
       "PaymentTransactionCreate": {
         "properties": {

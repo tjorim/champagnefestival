@@ -138,7 +138,9 @@ header and footer; inner pages keep the shell.
   is nothing to show) or a page link (`kind: "page"`, with a slug per locale, for example
   `{ nl: "geschiedenis", en: "history", fr: "histoire" }`, matching the backend's public
   page registry). A page link appears only when its id is in `usePublishedPages()`, so the
-  menu never links to a page that does not exist; no page is published yet. The current
+  menu never links to a page that does not exist. `usePublishedPages` asks each page's own
+  source: `editions` (Previous editions, #1803) is published while `GET /api/editions/past`
+  lists at least one edition, and stays out while that request is pending or fails. The current
   page's link carries `aria-current="page"` and is underlined (`site-nav-link`,
   `site-mobile-link` and the footer links), which reads in every theme without a
   per-theme rule. The "My orders" entry (#953) stays out until its email gate passes, and no
@@ -169,6 +171,30 @@ header and footer; inner pages keep the shell.
   use `!important`, like the existing standalone overrides.
 - `Breadcrumb` (`@/components/ui/breadcrumb`) is the shadcn component, minus the
   ellipsis and its hard-coded English label (the caller passes a translated one).
+
+### Previous editions pages (#1803)
+
+`/edities`, `/en/editions` and `/fr/editions-precedentes` list the finished editions an organiser
+published, newest first; `/edities/<id>` (and `/en/editions/<id>`, `/fr/editions-precedentes/<id>`)
+shows one. Both are inner pages in `PublicPage` (`src/features/past-editions/`), loaded lazily by
+the router (`EDITIONS_PATHS` and `EDITION_PATHS` in `src/app/router.tsx`, kept equal to the
+`editionsPageItem` slugs in `src/config/navigation.ts` and to the backend page registry by a test).
+`src/config/localePath.ts` derives the language switch of a page path from the navigation slugs, so
+the switcher maps `/edities/2025-march` to `/fr/editions-precedentes/2025-march`.
+
+- The list shows each edition's artwork (the hero photo, else the flyer, only when it is a managed
+  upload, through `ResponsiveImage`), its translated name ("Champagnefestival maart 2025",
+  `pastEditionName`), dates and venue. The detail shows the venue, the programme by day, the
+  producers' logos and the sponsors grouped by level (`groupSponsorsByTier`), and a co-organiser line.
+  Vendors are not shown. A website is linked only when it is an `http(s)` address.
+- No registration action, form or "book now" wording appears on either page; the festival has ended.
+  An unknown, unpublished, current or unfinished id shows "This edition is not available" with a
+  link back to the list. Errors show the translated message, never the response text.
+- The server renders the same pages (title, description, hreflang, readable fragment) through the
+  public page registry (`docs/decisions/992-live-public-render.md`), and the sitemap lists every
+  published edition. The list itself 404s while no edition is public.
+- Photo albums of an edition (#1807) will link from the detail page; the page leaves a marked place
+  after the lineup and builds nothing for it yet.
 
 ## Public interactions and accessibility
 
@@ -481,6 +507,7 @@ the interface never invents a variant ("Deactivate", a switch, a checkbox):
 | --- | --- | --- | --- |
 | archived | `archived_at` | Kept for history, no longer offered for new use. Existing records that use it keep working and keep showing it. Reversible. | Archive / Restore. Archiving a venue asks (it hides it from new editions); the others do not. |
 | published | `published` (boolean) | Visitor-facing content that visitors can see. Reversible, and nothing is lost by unpublishing. | Publish / Unpublish (`PublishUnpublishButton`, a globe icon). A badge "Unpublished" shows the state in the row. |
+| published (edition) | `published` on editions (#1803) | Opts a previous edition into the public archive; visible only when it has also ended and is not current. | Publish / Unpublish on the edition's row, shown for previous editions only. |
 | current | `is_current` on editions only, unique per edition type | The edition the site, the selector and the dashboard default to. Making one current supersedes the previous one of its type. | The "Current edition" checkbox in the edition editor; the card shows a "Current" / "Not current" badge. Ticking it replaces the current edition of the same type. |
 | revoked | `revoked_at` | A credential that was switched off for good. One-way; there is no restore, create a new one. | Revoke (destructive, asks). |
 
@@ -497,7 +524,7 @@ Rules that apply to every entity:
 
 | Entity | Term | Hard delete | Archive or unpublish instead |
 | --- | --- | --- | --- |
-| Edition | current (`is_current`) | Allowed; refused while attendance polls still link to it or one of its events. | Not archived: an edition that is no longer current is already history. Make another edition current. |
+| Edition | current (`is_current`) and published (`published`, #1803) | Allowed; refused while attendance polls still link to it or one of its events. | Not archived: an edition that is no longer current is already history. Make another edition current. A previous edition is shown to visitors only when published (Publish / Unpublish) and ended. |
 | Event | published (column and API field still `active`, see below) | Allowed; refused while it has floor plans or a linked attendance poll. | Unpublish to stop showing and booking it while keeping registrations. |
 | Venue | archived | Allowed only while no edition, room or table type uses it. | Archive once an edition, room or table type uses it. Archiving asks. |
 | Room | archived | Allowed only while no layout uses it. | Archive once a layout uses it. |
@@ -536,11 +563,18 @@ Rules that apply to every entity:
   `/api/announcements/active` keep their names: installed apps, the offline service
   worker and caches request them. They return the current edition and the published
   items. `GET /api/editions?include_inactive=true` became `include_not_current=true`.
-- **Edition decision for the previous-editions page (#1803).** An edition that is no
-  longer current is history, not archived and not unpublished: it stays listed for
-  the admin and is available to visitors by id. "Current" is only the selector's
-  default, one per edition type. #1803 therefore lists past editions as those with
-  `is_current` false (and events on past dates) and needs no new flag.
+- **Previous editions are public by an explicit switch (#1803).** An edition that is no
+  longer current is history, not archived and not unpublished, but that alone does not make
+  it public (a next-year edition prepared in advance is not current either). A past edition
+  is public only when it has **ended**, is **not current** and an admin has **published** it
+  with the edition's `published` flag (migration `024`; existing editions migrated
+  unpublished, so nothing new became public). The rule lives in one place,
+  `backend/app/services/past_editions_service.py`; `GET /api/editions/past` and
+  `GET /api/editions/past/{id}`, the server-rendered pages and the sitemap all use it.
+  "Ended" means the last programme date (active events that are not volunteers-only) is
+  before today. The edition list shows the usual Publish / Unpublish button and the
+  "Unpublished" badge on a previous edition; the current edition has neither, as it is on the
+  landing page. Making a published edition current takes it out of the archive again.
 - **Events keep `active`.** Event is "published" in the table above, but its column
   and API field stay `active` for now: the public events payload is also read by the
   installed Android app, the dashboard has no control for it today, and renaming it
