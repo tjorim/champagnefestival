@@ -182,7 +182,7 @@ async def test_the_detail_shows_the_programme_and_the_lineup_by_tier_without_boo
     # A volunteers-only shift and an inactive event are not part of the public programme.
     for payload in (
         {"title_nl": "Opbouw", "volunteers_only": True},
-        {"title_nl": "Geannuleerd", "active": False},
+        {"title_nl": "Geannuleerd", "published": False},
     ):
         response = await client.post(
             "/api/events",

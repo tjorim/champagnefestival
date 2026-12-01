@@ -126,7 +126,7 @@ async def test_public_endpoint_returns_the_tiered_order(client):
             "end_time": "18:00",
             "category": "general",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
         headers=ADMIN_HEADERS,
     )

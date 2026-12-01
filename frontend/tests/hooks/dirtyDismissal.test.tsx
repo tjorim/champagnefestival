@@ -60,7 +60,7 @@ const event = eventOut({
   end_time: "22:00",
   category: "tasting",
   registration_required: false,
-  active: true,
+  published: true,
   products: [],
 });
 

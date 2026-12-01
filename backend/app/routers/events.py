@@ -35,7 +35,7 @@ async def list_events(
     date_to: date | None = Query(default=None),
     category: str | None = Query(default=None),
     registration_required: bool | None = Query(default=None),
-    active: bool | None = Query(default=None),
+    published: bool | None = Query(default=None),
 ) -> list[EventOut]:
     stmt = (
         select(Event)
@@ -52,8 +52,8 @@ async def list_events(
         stmt = stmt.where(Event.category == category)
     if registration_required is not None:
         stmt = stmt.where(Event.registration_required.is_(registration_required))
-    if active is not None:
-        stmt = stmt.where(Event.active.is_(active))
+    if published is not None:
+        stmt = stmt.where(Event.published.is_(published))
     events = (await db.execute(stmt)).scalars().all()
     return [event_to_summary_out(event, include_edition=True) for event in events]
 

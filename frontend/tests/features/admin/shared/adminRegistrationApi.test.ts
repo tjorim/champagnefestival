@@ -58,7 +58,7 @@ describe("fetchAdminPersonRegistrations", () => {
               registration_required: false,
               registrations_open_from: null,
               registrations_close_at: null,
-              active: false,
+              published: false,
               order_questions: [],
               products: [],
               created_at: "2026-01-01T00:00:00Z",

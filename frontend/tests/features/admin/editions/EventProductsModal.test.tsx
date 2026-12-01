@@ -31,7 +31,7 @@ const event: Event = eventOut({
   start_time: "18:00",
   category: "vip",
   registration_required: true,
-  active: true,
+  published: true,
   created_at: "",
   updated_at: "",
   products: [],

@@ -53,7 +53,7 @@ async def _setup_edition_with_layout(client) -> tuple[str, str, str]:
         "end_time": "22:00",
         "category": "general",
         "registration_required": True,
-        "active": True,
+        "published": True,
     }
     r = await client.post("/api/events", json=event_payload, headers=ADMIN_HEADERS)
     assert r.status_code == 201

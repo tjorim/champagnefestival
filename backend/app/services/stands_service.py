@@ -7,7 +7,7 @@ the *public subset* of that data: for each organization that is not archived wit
 the edition's floor plans, the area label, room name and day of every stand. It never loads tables, registrations or allocations, so
 none of that can reach the unauthenticated response.
 
-Stands are only published while the festival is on: from the first active
+Stands are only published while the festival is on: from the first published
 event day through ``STANDS_VISIBLE_DAYS_AFTER`` days after the last one
 (Europe/Brussels dates). Before that organizers may still be moving people
 around, and afterwards the information is stale. Outside the window the list is
@@ -59,13 +59,13 @@ def stands_window_is_open(event_days: list[date], today: date | None = None) -> 
 
 
 async def _load_published_layouts(db: AsyncSession, edition: Edition) -> list[Layout]:
-    """Layouts of the edition's active events, or ``[]`` outside the publication window.
+    """Layouts of the edition's published events, or ``[]`` outside the publication window.
 
     Only rooms and areas are loaded (never ``Layout.tables``), so nothing from the
     seating plan can reach a public response built on top of this.
     """
     event_days = list(
-        (await db.execute(select(Event.date).where(Event.edition_id == edition.id, Event.active.is_(True))))
+        (await db.execute(select(Event.date).where(Event.edition_id == edition.id, Event.published.is_(True))))
         .scalars()
         .all()
     )
@@ -82,7 +82,7 @@ async def _load_published_layouts(db: AsyncSession, edition: Edition) -> list[La
         .scalars()
         .all()
     )
-    return [layout for layout in layouts if layout.event.active]
+    return [layout for layout in layouts if layout.event.published]
 
 
 async def _unarchived_organizations(db: AsyncSession, layouts: list[Layout]) -> dict[int, Organization]:
@@ -108,7 +108,7 @@ async def load_edition_stands(db: AsyncSession, edition: Edition) -> EditionStan
     """Return ``{"edition_id", "organizations"}`` for the edition's stands.
 
     Empty outside the publication window (see module docstring). Only areas of
-    active events that name an organization that is not archived are included; organizations
+    published events that name an organization that is not archived are included; organizations
     without a stand are omitted. Stands are ordered by day, then room, then
     label; organizations by name.
     """
@@ -139,7 +139,7 @@ async def load_edition_stands(db: AsyncSession, edition: Edition) -> EditionStan
 async def load_edition_plan(db: AsyncSession, edition: Edition) -> EditionPlanOut:
     """Return ``{"edition_id", "days"}``: the public floor plan of the edition (#1253).
 
-    One entry per active event day, each with the rooms that have at least one area
+    One entry per published event day, each with the rooms that have at least one area
     and, per room, its geometry and areas (stands, stage, entrance, catering, ...).
     Areas whose organization is archived are omitted, as in ``load_edition_stands``;
     areas without an organization stay, so visitors can orient themselves. Tables are

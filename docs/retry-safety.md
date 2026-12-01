@@ -547,7 +547,18 @@ converges; it is not guarded by a version precondition, so a concurrent edit by 
 administrator can be overwritten. A delete converges on the category being gone (a
 repeat returns 404) and is refused with a 409 while events use it.
 
-Event writes keep their current decisions: `POST /api/events` (and MCP
+Publishing or unpublishing an event (`published` in `PUT /api/events/{id}` and
+`POST /api/events`; MCP `update_event`/`create_event`; #1816) is a **convergent absolute
+value on a row named by id**: repeating the request after an ambiguous result reaches the
+same state and returns the event, an unknown id is a 404, and each call writes an
+`event_updated` audit entry whose changed fields include `published`. Unpublishing keeps
+the registrations. It is not safe for concurrent edits of the same event. The dashboard
+sends only the flag and keeps `retry: false`; nothing retries automatically. The field was
+named `active` before migration `026`; the old name is refused (422). Tested in
+`backend/tests/routers/test_event_publication.py` and
+`frontend/tests/features/admin/editions/EventPublish.test.tsx`.
+
+Other event writes keep their current decisions: `POST /api/events` (and MCP
 `create_event`) is **not retry safe** (server-generated identity) and non-optimistic;
 `PUT /api/events/{id}` (and `update_event`) is **not retry safe** (no version
 precondition); deletes keep their current behaviour. The new per-language title and

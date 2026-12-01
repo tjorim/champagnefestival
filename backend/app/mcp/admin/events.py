@@ -45,7 +45,7 @@ async def create_event(
     registration_required: bool = False,
     registrations_open_from: datetime | None = None,
     registrations_close_at: datetime | None = None,
-    active: bool = True,
+    published: bool = True,
 ) -> dict:
     body = validate_with_schema(
         EventCreate,
@@ -65,7 +65,7 @@ async def create_event(
         registration_required=registration_required,
         registrations_open_from=registrations_open_from,
         registrations_close_at=registrations_close_at,
-        active=active,
+        published=published,
     )
     async with session_factory() as db:
         try:
@@ -104,7 +104,7 @@ async def update_event(
     registration_required: bool | None = None,
     registrations_open_from: datetime | None = None,
     registrations_close_at: datetime | None = None,
-    active: bool | None = None,
+    published: bool | None = None,
     clear_end_time: bool = False,
     clear_registrations_open_from: bool = False,
     clear_registrations_close_at: bool = False,
@@ -141,7 +141,7 @@ async def update_event(
             "registration_required": registration_required,
             "registrations_open_from": registrations_open_from,
             "registrations_close_at": registrations_close_at,
-            "active": active,
+            "published": published,
         }.items()
         if v is not None
     }

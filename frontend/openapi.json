@@ -3995,7 +3995,7 @@
             }
           },
           {
-            "name": "active",
+            "name": "published",
             "in": "query",
             "required": false,
             "schema": {
@@ -4007,7 +4007,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Active"
+              "title": "Published"
             }
           }
         ],
@@ -8509,7 +8509,7 @@
           "editions"
         ],
         "summary": "Get Active Edition",
-        "description": "Return the current edition that is on now or next upcoming, optionally filtered by type.\n\nThe URL keeps the name `active` (a stable public path); the editions it returns are the\nones with `is_current` set.\n\n`locale` resolves each event's `title`/`description` for that language, falling\nback to Dutch; every stored language is returned too.\n\nOnly the edition's *active* events are considered: an inactive (draft/cancelled)\nevent neither keeps an otherwise-finished edition classified as upcoming, nor\nappears in the response. Unauthenticated — products are the visitor-safe\nshape (see `EditionPublicOut`), not the admin one `EditionOut` carries.",
+        "description": "Return the current edition that is on now or next upcoming, optionally filtered by type.\n\nThe URL keeps the name `active` (a stable public path); the editions it returns are the\nones with `is_current` set.\n\n`locale` resolves each event's `title`/`description` for that language, falling\nback to Dutch; every stored language is returned too.\n\nOnly the edition's published events are considered: an unpublished (draft/cancelled)\nevent neither keeps an otherwise-finished edition classified as upcoming, nor\nappears in the response. Unauthenticated — products are the visitor-safe\nshape (see `EditionPublicOut`), not the admin one `EditionOut` carries.",
         "operationId": "get_active_edition_api_editions_active_get",
         "parameters": [
           {
@@ -8585,7 +8585,7 @@
           "editions"
         ],
         "summary": "List Upcoming Editions",
-        "description": "List upcoming current editions across all supported edition types.\n\n`locale` behaves as on `get_active_edition`.\n\nOnly each edition's active events count toward its upcoming status, and only\nactive events are serialized in the response; see `get_active_edition`.",
+        "description": "List upcoming current editions across all supported edition types.\n\n`locale` behaves as on `get_active_edition`.\n\nOnly each edition's published events count toward its upcoming status, and only\npublished events are serialized in the response; see `get_active_edition`.",
         "operationId": "list_upcoming_editions_api_editions_upcoming_get",
         "parameters": [
           {
@@ -8853,7 +8853,7 @@
           "editions"
         ],
         "summary": "Get Edition Plan",
-        "description": "Public floor plan of a current edition (#1253).\n\nUnauthenticated and safe to cache: per active event day and room, the room\ngeometry and its areas (stands, stage, entrance, ...) — nothing from tables,\nregistrations or allocations (see `app.services.stands_service`). Published in\nthe same window as the stands and empty outside it. Editions that are not current 404.",
+        "description": "Public floor plan of a current edition (#1253).\n\nUnauthenticated and safe to cache: per published event day and room, the room\ngeometry and its areas (stands, stage, entrance, ...) — nothing from tables,\nregistrations or allocations (see `app.services.stands_service`). Published in\nthe same window as the stands and empty outside it. Editions that are not current 404.",
         "operationId": "get_edition_plan_api_editions__edition_id__plan_get",
         "parameters": [
           {
@@ -8896,7 +8896,7 @@
           "editions"
         ],
         "summary": "List Editions",
-        "description": "Admin listing: exposes every event (active or not) for management purposes.",
+        "description": "Admin listing: exposes every event (published or not) for management purposes.",
         "operationId": "list_editions_api_editions_get",
         "security": [
           {
@@ -20191,9 +20191,9 @@
             ],
             "title": "Registrations Close At"
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active",
+            "title": "Published",
             "default": true
           }
         },
@@ -20353,9 +20353,9 @@
             ],
             "title": "Registrations Close At"
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active"
+            "title": "Published"
           },
           "edition": {
             "anyOf": [
@@ -20413,7 +20413,7 @@
           "registration_required",
           "registrations_open_from",
           "registrations_close_at",
-          "active",
+          "published",
           "edition",
           "order_questions",
           "products",
@@ -20568,9 +20568,9 @@
             ],
             "title": "Registrations Close At"
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active"
+            "title": "Published"
           },
           "order_questions": {
             "items": {
@@ -20618,7 +20618,7 @@
           "registration_required",
           "registrations_open_from",
           "registrations_close_at",
-          "active",
+          "published",
           "order_questions",
           "products",
           "created_at",
@@ -20856,7 +20856,7 @@
             ],
             "title": "Registrations Close At"
           },
-          "active": {
+          "published": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -20865,7 +20865,7 @@
                 "type": "null"
               }
             ],
-            "title": "Active"
+            "title": "Published"
           }
         },
         "additionalProperties": false,

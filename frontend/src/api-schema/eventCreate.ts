@@ -32,5 +32,5 @@ export type EventCreate = {
   registration_required?: boolean;
   registrations_open_from?: string | null;
   registrations_close_at?: string | null;
-  active?: boolean;
+  published?: boolean;
 };

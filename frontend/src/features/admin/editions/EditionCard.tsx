@@ -33,10 +33,16 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { PresentationList, PresentationListItem } from "@/components/ui/presentation-list";
 import { Spinner } from "@/components/ui/spinner";
 import { getLocale } from "@/paraglide/runtime";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import { deleteEditionById, setEditionPublished } from "@/lib/api/editionsApi";
-import { deleteEditionEvent, fetchEditionEvents, saveEditionEvent } from "@/lib/api/eventsApi";
+import {
+  deleteEditionEvent,
+  fetchEditionEvents,
+  saveEditionEvent,
+  setEventPublished,
+} from "@/lib/api/eventsApi";
 import { categoryLabel, useEventCategories } from "@/hooks/useCategories";
 import { queryKeys } from "@/lib/query/queryKeys";
 import EditionArtwork from "./EditionArtwork";
@@ -120,6 +126,11 @@ export default function EditionCard({
     }) => saveEditionEvent({ editionId: edition.id, editingEventId, formData }),
     retry: false,
   });
+  const publishEventMutation = useMutation({
+    mutationFn: ({ eventId, published }: { eventId: string; published: boolean }) =>
+      setEventPublished(eventId, published),
+    retry: false,
+  });
   const deleteEventMutation = useMutation({
     mutationFn: (eventId: string) => deleteEditionEvent(eventId),
     retry: false,
@@ -168,6 +179,17 @@ export default function EditionCard({
     setSaveError("");
     try {
       await deleteEventMutation.mutateAsync(eventId);
+      queryClient.invalidateQueries({ queryKey: editionEventsQueryKey });
+      await onEventMutation?.();
+    } catch (error) {
+      setSaveError(apiErrorMessage(error, m.admin_content_error_save()));
+    }
+  }
+
+  async function handleSetEventPublished(eventId: string, published: boolean) {
+    setSaveError("");
+    try {
+      await publishEventMutation.mutateAsync({ eventId, published });
       queryClient.invalidateQueries({ queryKey: editionEventsQueryKey });
       await onEventMutation?.();
     } catch (error) {
@@ -343,7 +365,10 @@ export default function EditionCard({
                   id={auditRecordId("event", event.id)}
                   tabIndex={-1}
                   ref={focusAuditRecord}
-                  className="flex justify-between items-center gap-2 py-1 px-0"
+                  className={cn(
+                    "flex justify-between items-center gap-2 py-1 px-0",
+                    !event.published && "opacity-50",
+                  )}
                 >
                   <span className="flex items-center gap-2 flex-wrap">
                     <Badge variant="secondary" className="text-micro">
@@ -354,6 +379,11 @@ export default function EditionCard({
                       {event.end_time ? `–${formatTime(event.end_time, locale)}` : ""}
                     </span>
                     <span>{event.title}</span>
+                    {!event.published && (
+                      <Badge variant="secondary" className="text-micro">
+                        {m.admin_content_unpublished_badge()}
+                      </Badge>
+                    )}
                     <Badge variant="info" className="capitalize text-micro">
                       {categoryLabel(categories, event.category) ?? m.admin_edition_uncategorised()}
                     </Badge>
@@ -381,6 +411,13 @@ export default function EditionCard({
                     >
                       <Icon icon={PencilIcon} />
                     </Button>
+                    <PublishUnpublishButton
+                      published={event.published}
+                      name={event.title}
+                      disabled={publishEventMutation.isPending}
+                      onPublish={() => handleSetEventPublished(event.id, true)}
+                      onUnpublish={() => handleSetEventPublished(event.id, false)}
+                    />
                     <Button
                       size="sm"
                       variant="outline-danger"

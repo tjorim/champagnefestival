@@ -101,7 +101,7 @@ describe("saveEditionEvent", () => {
         registrations_open_from: "2026-03-20T18:00",
         registrations_close_at: "2026-03-21T17:00",
 
-        active: true,
+        published: true,
       },
     });
 

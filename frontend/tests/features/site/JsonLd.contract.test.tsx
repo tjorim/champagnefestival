@@ -88,7 +88,7 @@ const apiEdition: import("@/api-types").EditionPublicOut = {
     description: event.description_nl ?? "",
     category: "ceremony",
     registration_required: false,
-    active: true,
+    published: true,
     created_at: "",
     updated_at: "",
   })),

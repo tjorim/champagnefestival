@@ -131,7 +131,7 @@ def event_to_summary_out(
         registration_required=event.registration_required,
         registrations_open_from=event.registrations_open_from,
         registrations_close_at=event.registrations_close_at,
-        active=event.active,
+        published=event.published,
         created_at=event.created_at,
         updated_at=event.updated_at,
         edition=edition_summary_to_out(edition) if include_edition and edition is not None else None,

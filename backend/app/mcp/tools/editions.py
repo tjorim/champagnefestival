@@ -80,7 +80,7 @@ class EditionsTools(McpBackendBase):
         )
 
     async def get_edition(self, edition_id: str) -> dict:
-        """Return full admin detail for a single edition (including inactive events). Requires the ``admin`` role."""
+        """Return full admin detail for a single edition (including unpublished events). Requires the ``admin`` role."""
         self._require_admin()
         return await mcp_admin_editions.get_edition(self.session_factory, edition_id)
 
@@ -147,7 +147,7 @@ class EditionsTools(McpBackendBase):
         registration_required: bool = False,
         registrations_open_from: datetime | None = None,
         registrations_close_at: datetime | None = None,
-        active: bool = True,
+        published: bool = True,
     ) -> dict:
         """Create an event within an edition. Requires the ``admin`` role.
 
@@ -181,7 +181,7 @@ class EditionsTools(McpBackendBase):
             registration_required=registration_required,
             registrations_open_from=registrations_open_from,
             registrations_close_at=registrations_close_at,
-            active=active,
+            published=published,
         )
 
     async def get_event(self, event_id: str) -> dict:
@@ -208,7 +208,7 @@ class EditionsTools(McpBackendBase):
         registration_required: bool | None = None,
         registrations_open_from: datetime | None = None,
         registrations_close_at: datetime | None = None,
-        active: bool | None = None,
+        published: bool | None = None,
         clear_end_time: bool = False,
         clear_registrations_open_from: bool = False,
         clear_registrations_close_at: bool = False,
@@ -245,7 +245,7 @@ class EditionsTools(McpBackendBase):
             registration_required=registration_required,
             registrations_open_from=registrations_open_from,
             registrations_close_at=registrations_close_at,
-            active=active,
+            published=published,
             clear_end_time=clear_end_time,
             clear_registrations_open_from=clear_registrations_open_from,
             clear_registrations_close_at=clear_registrations_close_at,

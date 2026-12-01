@@ -22,7 +22,7 @@ data class EventSummary(
     val end_time: String? = null,
     val category: String,
     val registration_required: Boolean,
-    val active: Boolean,
+    val published: Boolean,
     val edition: EditionSummary? = null
 )
 

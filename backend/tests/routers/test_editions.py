@@ -47,7 +47,7 @@ async def test_active_edition_returns_404_when_only_past_editions_exist(client):
             "end_time": "22:00",
             "category": "general",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -114,7 +114,7 @@ async def test_active_edition_returns_embedded_venue_and_organizations(client):
             "end_time": "18:00",
             "category": "general",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -175,7 +175,7 @@ async def test_active_edition_dates_are_unique_when_multiple_events_share_a_day(
             "end_time": "18:00",
             "category": "general",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
         {
             "edition_id": "edition-multi-day",
@@ -185,7 +185,7 @@ async def test_active_edition_dates_are_unique_when_multiple_events_share_a_day(
             "end_time": "20:00",
             "category": "general",
             "registration_required": True,
-            "active": True,
+            "published": True,
         },
         {
             "edition_id": "edition-multi-day",
@@ -195,7 +195,7 @@ async def test_active_edition_dates_are_unique_when_multiple_events_share_a_day(
             "end_time": "22:00",
             "category": "general",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
     ]:
         event_response = await client.post("/api/events", json=payload, headers=ADMIN_HEADERS)
@@ -252,7 +252,7 @@ async def test_active_edition_type_filter_excludes_nearer_community_editions(cli
                 "end_time": "22:00",
                 "category": "general",
                 "registration_required": False,
-                "active": True,
+                "published": True,
             },
             headers=ADMIN_HEADERS,
         )
@@ -309,7 +309,7 @@ async def test_standalone_event_can_move_within_same_single_day(client):
             "end_time": "11:00",
             "category": "exchange",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -330,7 +330,7 @@ async def test_standalone_event_can_move_within_same_single_day(client):
 async def test_community_edition_upcoming_lists_every_active_event_in_time_order(client):
     """Off-festival editions may hold multiple same-day events; the public payload lists every
 
-    active one in date/time order, and excludes inactive (draft/cancelled) events entirely.
+    published one in date/time order, and excludes unpublished (draft/cancelled) events entirely.
     """
     venue_response = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
     assert venue_response.status_code == 201
@@ -359,7 +359,7 @@ async def test_community_edition_upcoming_lists_every_active_event_in_time_order
             "start_time": "15:00",
             "category": "exchange",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
         {
             "edition_id": "edition-bourse-multi-event",
@@ -368,7 +368,7 @@ async def test_community_edition_upcoming_lists_every_active_event_in_time_order
             "start_time": "10:00",
             "category": "exchange",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
         {
             "edition_id": "edition-bourse-multi-event",
@@ -377,7 +377,7 @@ async def test_community_edition_upcoming_lists_every_active_event_in_time_order
             "start_time": "12:00",
             "category": "exchange",
             "registration_required": False,
-            "active": False,
+            "published": False,
         },
     ]:
         event_response = await client.post("/api/events", json=payload, headers=ADMIN_HEADERS)
@@ -394,7 +394,7 @@ async def test_community_edition_upcoming_lists_every_active_event_in_time_order
 
 @pytest.mark.anyio
 async def test_inactive_event_does_not_keep_finished_edition_upcoming(client):
-    """An edition whose only future event is inactive must not be reported as active/upcoming."""
+    """An edition whose only future event is unpublished must not be reported as active/upcoming."""
     venue_response = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
     assert venue_response.status_code == 201
     venue_id = venue_response.json()["id"]
@@ -421,7 +421,7 @@ async def test_inactive_event_does_not_keep_finished_edition_upcoming(client):
             "start_time": "14:00",
             "category": "general",
             "registration_required": False,
-            "active": False,
+            "published": False,
         },
         headers=ADMIN_HEADERS,
     )
@@ -437,7 +437,7 @@ async def test_inactive_event_does_not_keep_finished_edition_upcoming(client):
 
 @pytest.mark.anyio
 async def test_inactive_events_excluded_from_active_edition_response(client):
-    """A mix of active and inactive events on the same edition: only the active one is returned."""
+    """A mix of published and unpublished events on the same edition: only the published one is returned."""
     venue_response = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
     assert venue_response.status_code == 201
     venue_id = venue_response.json()["id"]
@@ -463,7 +463,7 @@ async def test_inactive_events_excluded_from_active_edition_response(client):
             "start_time": "10:00",
             "category": "general",
             "registration_required": False,
-            "active": False,
+            "published": False,
         },
         {
             "edition_id": "edition-mixed-active",
@@ -472,7 +472,7 @@ async def test_inactive_events_excluded_from_active_edition_response(client):
             "start_time": "18:00",
             "category": "general",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
     ]:
         event_response = await client.post("/api/events", json=payload, headers=ADMIN_HEADERS)
@@ -581,7 +581,7 @@ async def _create_upcoming_event(
     date: str,
     title: str = "Event",
     start_time: str = "10:00",
-    active: bool = True,
+    published: bool = True,
 ):
     r = await client.post(
         "/api/events",
@@ -592,7 +592,7 @@ async def _create_upcoming_event(
             "start_time": start_time,
             "category": "exchange",
             "registration_required": False,
-            "active": active,
+            "published": published,
         },
         headers=ADMIN_HEADERS,
     )
@@ -661,7 +661,7 @@ async def test_upcoming_excludes_inactive_editions(client):
 
 @pytest.mark.anyio
 async def test_upcoming_excludes_editions_whose_latest_event_is_in_the_past(client):
-    """An edition whose only (active) event already happened must not be reported upcoming."""
+    """An edition whose only (published) event already happened must not be reported upcoming."""
     venue_response = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
     venue_id = venue_response.json()["id"]
 
@@ -711,7 +711,7 @@ async def test_upcoming_includes_embedded_venue(client):
 @pytest.mark.anyio
 async def test_upcoming_editions_are_ordered_by_start_date(client):
     """Editions in the response must be ordered chronologically by their earliest
-    active event, regardless of creation order.
+    published event, regardless of creation order.
 
     Uses two different edition types (a same-type pair would now have its earlier
     edition auto-deactivated by the #832 invariant, dropping it from `/upcoming`
@@ -773,7 +773,7 @@ async def test_standalone_event_rejects_a_second_date(client):
             "start_time": "10:00",
             "category": "exchange",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -788,7 +788,7 @@ async def test_standalone_event_rejects_a_second_date(client):
             "start_time": "10:00",
             "category": "exchange",
             "registration_required": False,
-            "active": True,
+            "published": True,
         },
         headers=ADMIN_HEADERS,
     )

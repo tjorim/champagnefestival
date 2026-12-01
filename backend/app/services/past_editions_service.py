@@ -8,7 +8,7 @@ One rule says which editions are public, and every reader goes through it (the R
 * it has **ended**: its last programme date is before today. An edition without a programme never ends,
   so it is never public.
 
-The programme is the edition's active events that are not volunteers-only (staff shifts are not for
+The programme is the edition's published events that are not volunteers-only (staff shifts are not for
 visitors). Nothing from registrations, orders, tables, people or payments is read here, so the retention
 rules of `docs/decisions/934-data-retention-and-erasure.md` never apply to what leaves this module: the
 output holds dates, the venue, artwork, programme titles and the organisations of the lineup.
@@ -33,8 +33,8 @@ logger = logging.getLogger(__name__)
 
 
 def programme(edition: Edition) -> list[Event]:
-    """The events visitors may see: active and not volunteers-only (the events load date-ordered)."""
-    return [event for event in edition.events if event.active and not event.volunteers_only]
+    """The events visitors may see: published and not volunteers-only (the events load date-ordered)."""
+    return [event for event in edition.events if event.published and not event.volunteers_only]
 
 
 def is_public(edition: Edition, *, today: date | None = None) -> bool:

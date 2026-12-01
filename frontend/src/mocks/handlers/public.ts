@@ -106,7 +106,7 @@ function pastEditionSummary(edition: SeedEdition): PastEditionSummaryOut {
 
 function pastEdition(edition: SeedEdition, locale: string): PastEditionOut {
   const programme = events
-    .filter((event) => event.edition_id === edition.id && event.active && !event.volunteers_only)
+    .filter((event) => event.edition_id === edition.id && event.published && !event.volunteers_only)
     .sort((left, right) => left.date.localeCompare(right.date));
   return {
     ...pastEditionSummary(edition),

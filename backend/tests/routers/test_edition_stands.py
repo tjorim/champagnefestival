@@ -78,7 +78,7 @@ async def _setup(client, *, is_current: bool = True) -> dict:
                 "start_time": "14:00",
                 "category": "general",
                 "registration_required": True,
-                "active": True,
+                "published": True,
             },
         )
     layouts = {}
@@ -173,7 +173,7 @@ async def test_inactive_event_and_inactive_organization_are_excluded(client):
     await _stand(client, ctx["layouts"][("sat", "Hall 5")], "Stand 2", ctx["producers"]["Bollinger"])
     await _stand(client, ctx["layouts"][("sat", "Hall 5")], "Stand 5", ctx["producers"]["Taittinger"])
     saturday = ctx["events"]["sat"]
-    r = await client.put(f"/api/events/{saturday['id']}", json={"active": False}, headers=ADMIN_HEADERS)
+    r = await client.put(f"/api/events/{saturday['id']}", json={"published": False}, headers=ADMIN_HEADERS)
     assert r.status_code == 200, r.text
     r = await client.post(f"/api/organizations/{ctx['producers']['Taittinger']['id']}/archive", headers=ADMIN_HEADERS)
     assert r.status_code == 200, r.text

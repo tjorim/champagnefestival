@@ -181,7 +181,7 @@ async def playlist(
         select(Area.organization_id)
         .join(Layout, Area.layout_id == Layout.id)
         .join(Event, Layout.event_id == Event.id)
-        .where(Event.edition_id == edition.id, Event.active.is_(True))
+        .where(Event.edition_id == edition.id, Event.published.is_(True))
     )
     organizations = list(
         (

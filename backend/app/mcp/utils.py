@@ -158,7 +158,7 @@ def event_dict(event: Any, locale: str | None = None) -> dict:
         "members_only": event.members_only,
         "volunteers_only": event.volunteers_only,
         "registration_required": event.registration_required,
-        "active": event.active,
+        "published": event.published,
     }
 
 

@@ -85,7 +85,7 @@ const EMPTY_FORM: EventFormData = {
   registrations_open_from: "",
   registrations_close_at: "",
 
-  active: true,
+  published: true,
 };
 
 export default function EventModal({
@@ -140,7 +140,7 @@ export default function EventModal({
             registrations_open_from: record.registrations_open_from ?? "",
             registrations_close_at: record.registrations_close_at ?? "",
 
-            active: record.active,
+            published: record.published,
           }
         : {
             ...EMPTY_FORM,

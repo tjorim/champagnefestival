@@ -93,7 +93,7 @@ export const seedEvents: EventOut[] = [
     members_only: false,
     registrations_close_at: null,
     order_questions: [],
-    active: true,
+    published: true,
     edition: {
       id: "march-2027",
       year: 2027,
@@ -123,7 +123,7 @@ export const seedEvents: EventOut[] = [
     members_only: false,
     registrations_close_at: null,
     order_questions: [],
-    active: true,
+    published: true,
     edition: {
       id: "march-2027",
       year: 2027,
@@ -212,7 +212,7 @@ export const seedEvents: EventOut[] = [
     members_only: false,
     registrations_close_at: null,
     order_questions: [],
-    active: true,
+    published: true,
     edition: {
       id: "march-2027",
       year: 2027,
@@ -262,7 +262,7 @@ export const seedEvents: EventOut[] = [
     members_only: false,
     registrations_close_at: null,
     order_questions: [],
-    active: true,
+    published: true,
     edition: {
       id: "march-2027",
       year: 2027,
@@ -292,7 +292,7 @@ export const seedEvents: EventOut[] = [
     members_only: false,
     registrations_close_at: null,
     order_questions: [],
-    active: true,
+    published: true,
     edition: {
       id: "march-2027",
       year: 2027,

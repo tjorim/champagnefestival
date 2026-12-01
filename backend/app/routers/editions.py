@@ -55,7 +55,7 @@ async def get_active_edition(
     `locale` resolves each event's `title`/`description` for that language, falling
     back to Dutch; every stored language is returned too.
 
-    Only the edition's *active* events are considered: an inactive (draft/cancelled)
+    Only the edition's published events are considered: an unpublished (draft/cancelled)
     event neither keeps an otherwise-finished edition classified as upcoming, nor
     appears in the response. Unauthenticated — products are the visitor-safe
     shape (see `EditionPublicOut`), not the admin one `EditionOut` carries.
@@ -76,8 +76,8 @@ async def list_upcoming_editions(
 
     `locale` behaves as on `get_active_edition`.
 
-    Only each edition's active events count toward its upcoming status, and only
-    active events are serialized in the response; see `get_active_edition`.
+    Only each edition's published events count toward its upcoming status, and only
+    published events are serialized in the response; see `get_active_edition`.
     """
     today = datetime.now(UTC).date()
     editions = await editions_service.load_editions(db, include_not_current=False, edition_type=edition_type)
@@ -172,7 +172,7 @@ async def get_edition_plan(
 ) -> EditionPlanOut:
     """Public floor plan of a current edition (#1253).
 
-    Unauthenticated and safe to cache: per active event day and room, the room
+    Unauthenticated and safe to cache: per published event day and room, the room
     geometry and its areas (stands, stage, entrance, ...) — nothing from tables,
     registrations or allocations (see `app.services.stands_service`). Published in
     the same window as the stands and empty outside it. Editions that are not current 404.
@@ -189,7 +189,7 @@ async def list_editions(
     db: AsyncSession = Depends(get_db),
     include_not_current: bool = Query(False),
 ) -> list[EditionOut | EditionPublicOut]:
-    """Admin listing: exposes every event (active or not) for management purposes."""
+    """Admin listing: exposes every event (published or not) for management purposes."""
     editions = await editions_service.load_editions(db, include_not_current=include_not_current)
     return await editions_service.edition_payloads(
         db, editions_service.sorted_editions(editions, active_only=False), active_only=False

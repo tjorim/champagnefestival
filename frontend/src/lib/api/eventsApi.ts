@@ -1,4 +1,4 @@
-import type { Event, EventCreate } from "@/api-types";
+import type { Event, EventCreate, EventUpdate } from "@/api-types";
 import { m } from "@/paraglide/messages";
 import { type EventFormData } from "@/types/event";
 import { adminRequest } from "./adminApi";
@@ -57,12 +57,30 @@ export async function saveEditionEvent(payload: {
           payload.formData.registration_required && payload.formData.registrations_close_at
             ? datetimeLocalToIso(payload.formData.registrations_close_at)
             : null,
-        active: payload.formData.active,
+        published: payload.formData.published,
       } satisfies EventCreate),
     },
     m.admin_content_error_save(),
   );
 
+  return (await response.json()) as Event;
+}
+
+/**
+ * Publish or unpublish an event (#1816). An absolute value on a named row, so repeating it after
+ * an ambiguous failure reaches the same state; `docs/retry-safety.md` lists it. An unpublished
+ * event is neither shown nor bookable for visitors, and keeps its registrations.
+ */
+export async function setEventPublished(eventId: string, published: boolean): Promise<Event> {
+  const response = await adminRequest(
+    `/api/events/${encodeURIComponent(eventId)}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ published } satisfies EventUpdate),
+    },
+    m.admin_content_error_save(),
+  );
   return (await response.json()) as Event;
 }
 

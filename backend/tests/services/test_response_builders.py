@@ -178,7 +178,7 @@ def event():
         registration_required=True,
         registrations_open_from=None,
         registrations_close_at=None,
-        active=True,
+        published=True,
         order_questions=[],
         products=[product(), product(id="hidden", purchasable=False)],
         edition=None,

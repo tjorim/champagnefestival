@@ -57,7 +57,7 @@ def make_event(
     event_id: str = "ev-1",
     edition_id: str = "2026-march",
     event_date: date = date(2026, 3, 21),
-    active: bool = True,
+    published: bool = True,
 ) -> Any:
     ev = MagicMock()
     ev.id = event_id
@@ -69,7 +69,7 @@ def make_event(
     ev.end_time = time.fromisoformat("22:00")
     ev.category = "festival"
     ev.registration_required = True
-    ev.active = active
+    ev.published = published
     ev.created_at = datetime(2026, 1, 1, tzinfo=UTC)
     ev.updated_at = datetime(2026, 1, 1, tzinfo=UTC)
     return ev
