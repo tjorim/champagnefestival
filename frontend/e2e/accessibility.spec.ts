@@ -19,7 +19,7 @@ import {
  */
 const PUBLIC_ROUTES: readonly { path: string; ready: string; allThemes?: boolean }[] = [
   { path: "/", ready: "main#main-content #welcome", allThemes: true },
-  { path: "/privacy", ready: "main, h1" },
+  { path: "/privacy", ready: "main, h1", allThemes: true },
   { path: "/me", ready: "#my-account-title" },
   { path: "/check-in", ready: "#checkin-title", allThemes: true },
 ];

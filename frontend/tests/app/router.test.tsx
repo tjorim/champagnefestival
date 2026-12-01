@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { RouterProvider } from "@tanstack/react-router";
+import { Outlet, RouterProvider } from "@tanstack/react-router";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -22,6 +22,12 @@ function renderAt(path: string) {
   window.history.pushState({}, "", path);
   const router = createAppRouter({
     App: page("Home"),
+    PublicShell: () => (
+      <div data-testid="public-shell">
+        <Outlet />
+      </div>
+    ),
+    NotFound: page("Home"),
     AdminPage: page("Admin"),
     CheckInRoute: page("Check-in"),
     PrivacyPolicyRoute: page("Privacy"),

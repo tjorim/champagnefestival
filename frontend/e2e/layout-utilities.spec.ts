@@ -30,15 +30,18 @@ for (const theme of [
         )
         .toBe(true);
       await expect(page.getByText("Your privacy matters.")).toBeVisible();
-      await expect(page.locator("#privacy-policy h1")).toBeVisible();
+      await expect(page.locator(".site-page-title")).toBeVisible();
       const column = page.locator("#privacy-policy .site-content-column");
       await expect(column).toBeVisible();
-      const header = page.locator(".standalone-navbar");
+      // The classic design has its own top bar; Riviera's header is a side rail on wide screens.
+      const header = page.locator(".site-header, .App > nav.fixed").first();
       expect(await header.evaluate((e) => getComputedStyle(e).position)).toBe("fixed");
       const headerBox = await header.boundingBox();
-      const titleBox = await page.locator("#privacy-policy h1").boundingBox();
+      const titleBox = await page.locator(".site-page-title").boundingBox();
       // Allow the one-pixel header border at fractional browser dimensions.
-      expect(titleBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1);
+      const belowHeader = titleBox!.y >= headerBox!.y + headerBox!.height - 1;
+      const besideHeader = titleBox!.x >= headerBox!.x + headerBox!.width - 1;
+      expect(belowHeader || besideHeader).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );

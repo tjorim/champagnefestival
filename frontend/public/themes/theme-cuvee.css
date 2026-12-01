@@ -970,9 +970,15 @@
     --layout-highlight: var(--foil-deep) !important;
   }
 
-  .standalone-document-main #privacy-policy h1 {
+  .standalone-document-main #privacy-policy h1,
+  .site-page-header .site-page-title {
     font-family: var(--serif-display);
     font-weight: 600;
+  }
+
+  /* Inner page titles sit on the dark green stock, so they take the light foil gold. */
+  .standalone-document-main .site-page-header .site-page-title {
+    color: #e7c979 !important;
   }
 
   .standalone-document-main #privacy-policy .site-content-column {

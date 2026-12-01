@@ -24,6 +24,13 @@ const LiveUpdatesProvider = lazy(() =>
   })),
 );
 
+declare module "@tanstack/react-router" {
+  interface StaticDataRouteOption {
+    /** Set on the landing page's routes: the public shell then frames the home page. */
+    publicHome?: boolean;
+  }
+}
+
 interface RouterContext {
   queryClient: QueryClient;
 }
@@ -63,6 +70,10 @@ export function validateMyRegistrationsSearch(
 
 interface AppRouteComponents {
   App: RouteComponent;
+  /** Layout of the public pages (header, footer, banner and so on) around the matched page. */
+  PublicShell: RouteComponent;
+  /** What an unknown path shows: the landing page inside the public shell. */
+  NotFound: RouteComponent;
   AdminPage: RouteComponent;
   CheckInRoute: RouteComponent;
   PrivacyPolicyRoute: RouteComponent;
@@ -75,6 +86,8 @@ interface AppRouteComponents {
 
 export function createAppRouter({
   App,
+  PublicShell,
+  NotFound,
   AdminPage,
   CheckInRoute,
   PrivacyPolicyRoute,
@@ -86,16 +99,24 @@ export function createAppRouter({
   queryClient,
 }: AppRouteComponents & { queryClient: QueryClient }) {
   const rootRoute = createRootRouteWithContext<RouterContext>()({
-    notFoundComponent: App,
+    notFoundComponent: NotFound,
     component: function RootDocument() {
       useLanguage();
       return <Outlet />;
     },
   });
 
-  const indexRoute = createRoute({
+  // The header, footer, banner and theme switcher of every public page live here, once.
+  const publicLayoutRoute = createRoute({
     getParentRoute: () => rootRoute,
+    id: "public-layout",
+    component: PublicShell,
+  });
+
+  const indexRoute = createRoute({
+    getParentRoute: () => publicLayoutRoute,
     path: "/",
+    staticData: { publicHome: true },
     component: App,
   });
 
@@ -161,7 +182,7 @@ export function createAppRouter({
   });
 
   const privacyPolicyRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => publicLayoutRoute,
     path: "/privacy",
     component: PrivacyPolicyRoute,
   });
@@ -199,23 +220,26 @@ export function createAppRouter({
       path: "/signage/$channel",
       component: lazyRouteComponent(() => import("@/features/signage/SignagePage")),
     }),
-    ...(["/en", "/fr"] as const).map((path) =>
-      createRoute({
-        getParentRoute: () => rootRoute,
-        path,
-        component: App,
-      }),
-    ),
-    ...(["/en/privacy", "/fr/privacy"] as const).map((path) =>
-      createRoute({
-        getParentRoute: () => rootRoute,
-        path,
-        component: PrivacyPolicyRoute,
-      }),
-    ),
-    indexRoute,
+    publicLayoutRoute.addChildren([
+      indexRoute,
+      ...(["/en", "/fr"] as const).map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          staticData: { publicHome: true },
+          component: App,
+        }),
+      ),
+      privacyPolicyRoute,
+      ...(["/en/privacy", "/fr/privacy"] as const).map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: PrivacyPolicyRoute,
+        }),
+      ),
+    ]),
     adminLayoutRoute.addChildren([adminRoute, checkInRoute, venuePlanRoute]),
-    privacyPolicyRoute,
     pebblePairRoute,
     myAccountRoute,
     emailConsentRoute,

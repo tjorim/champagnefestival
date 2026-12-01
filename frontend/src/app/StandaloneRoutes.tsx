@@ -5,7 +5,6 @@ import {
   MailCheckIcon,
   MapIcon,
   ScanQrCodeIcon,
-  ShieldCheckIcon,
   ShieldIcon,
   WatchIcon,
 } from "lucide-react";
@@ -16,6 +15,7 @@ import { ButtonLink } from "@/components/ui/button";
 import React, { lazy } from "react";
 import { localizedPublicPath } from "@/config/localePath";
 import LanguageSwitcher from "@/app/layout/LanguageSwitcher";
+import { PublicPage } from "@/app/layout/PublicPage";
 import { useNoIndex } from "@/app/layout/useNoIndex";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
@@ -146,20 +146,12 @@ export function VenuePlanRoute() {
   );
 }
 
-/** Route component for /privacy */
+/** Route component for /privacy: the first inner page of the public shell. */
 export function PrivacyPolicyRoute() {
   return (
-    <div className="App standalone-app">
-      <a href="#main-content" className="skip-link">
-        {m.accessibility_skip_to_content()}
-      </a>
-      <StandaloneNavBar icon={ShieldCheckIcon} title={m.privacy_title()} />
-      <main id="main-content" className="standalone-main standalone-document-main">
-        <AppSuspense errorFallbackText={m.error_loading_privacy()}>
-          <PrivacyPolicyPage />
-        </AppSuspense>
-      </main>
-    </div>
+    <PublicPage title={m.privacy_title()} errorFallbackText={m.error_loading_privacy()}>
+      <PrivacyPolicyPage />
+    </PublicPage>
   );
 }
 

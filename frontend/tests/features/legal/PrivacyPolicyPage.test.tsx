@@ -60,7 +60,7 @@ describe("PrivacyPolicyPage component", () => {
     expect(paragraph.parentElement).toHaveAttribute("lang", "nl");
   });
 
-  it("renders the title and the fetched, sanitized policy content", async () => {
+  it("renders the fetched, sanitized policy content", async () => {
     renderPage({
       key: "privacy",
       title: "Privacy Policy",
@@ -69,7 +69,6 @@ describe("PrivacyPolicyPage component", () => {
       version_number: 1,
       published_at: "2026-01-15T00:00:00Z",
     });
-    expect(screen.getByText("Privacy Policy Title")).toBeInTheDocument();
     await screen.findByText("Data Collection");
     expect(screen.getByText("We collect minimal data.")).toBeInTheDocument();
   });

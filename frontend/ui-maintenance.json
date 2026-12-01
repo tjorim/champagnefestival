@@ -44,6 +44,17 @@
       "upstreamSha256": "6cb86279e420a7db5f9e7507dddbbfd2d069ce7021e3b15107b900a90ef26385",
       "capturedAt": "2026-10-23T22:47:12.357560Z"
     },
+    "breadcrumb": {
+      "files": ["src/components/ui/breadcrumb.tsx"],
+      "registry": "breadcrumb",
+      "origin": "https://ui.shadcn.com/r/styles/base-vega/breadcrumb.json",
+      "reason": "Adapted registry component; preserve app tokens, accessibility and documented wrapper decisions.",
+      "upstreamSha256": "41387cef8734afc8d491289b447b9eb8c5f9849a284a9d729452861bb502b177",
+      "capturedAt": "2026-12-01T07:16:45.422Z",
+      "reviewedAt": "2026-12-01T07:16:45.422Z",
+      "reviewNote": "Generated from the base-vega registry for the public page header: imports cn from @/lib/utils, dropped the unused ellipsis and the hard-coded English aria-label (the consumer passes a translated one). Validated by the public shell tests.",
+      "reviewedLocalSha256": "d00ce9633a4ef95c08743718dc366c71dbc9e84a436c4cf7fd7a89470f8898b0"
+    },
     "button-group": {
       "files": ["src/components/ui/button-group.tsx"],
       "registry": "button-group",
