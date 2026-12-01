@@ -2180,5 +2180,21 @@
   "past_editions_all": "All previous editions",
   "past_edition_flyer_alt": "Flyer of {name}",
   "past_edition_co_organizer": "In collaboration with {name}",
-  "past_edition_venue": "Venue"
+  "past_edition_venue": "Venue",
+  "nav_history": "History",
+  "nav_practical_information": "Practical information",
+  "content_page_error": "The page could not be loaded.",
+  "content_page_not_found": "This page does not exist or has not been published yet.",
+  "admin_content_pages_section": "Pages",
+  "admin_content_pages_help": "Text pages of the website. Write the text in Dutch; French and English are optional translations. A language is shown only when both its title and text are filled, otherwise visitors see the Dutch page. The text uses Markdown; images are not shown. A page is visible only once it is published.",
+  "admin_no_content_pages": "There are no pages yet.",
+  "admin_edit_content_page": "Edit page",
+  "admin_content_page_title_label_in": "Title ({language})",
+  "admin_content_page_body_label_in": "Text ({language})",
+  "admin_content_page_title_required": "Enter a Dutch title.",
+  "admin_content_page_preview_label": "Preview",
+  "admin_error_update_content_page": "The page could not be saved.",
+  "api_error_content_page_body_required": "A published page needs Dutch text. Add the text or unpublish the page.",
+  "api_error_content_page_title_required": "A page needs a Dutch title.",
+  "api_error_content_page_not_found": "This page does not exist."
 }

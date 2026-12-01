@@ -275,6 +275,19 @@ export const publicHandlers = [
     return jsonResponse<PastEditionOut>(pastEdition(edition, locale));
   }),
 
+  /** GET /api/content-pages/published — the managed text pages are drafts until an admin publishes them (#1802). */
+  http.get("/api/content-pages/published", () =>
+    jsonResponse<import("@/api-types").ContentPageSummaryOut[]>([]),
+  ),
+
+  /** GET /api/content-pages/published/:key — a draft is a 404. */
+  http.get("/api/content-pages/published/:key", () =>
+    HttpResponse.json(
+      { detail: "Content page not found.", code: "content_page_not_found" },
+      { status: 404 },
+    ),
+  ),
+
   /** GET /api/editions — returns all editions (also used by admin with include_not_current). */
   http.get("/api/editions", ({ request }) => {
     const url = new URL(request.url);

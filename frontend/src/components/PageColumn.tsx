@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-/** The centred content column of the archive pages, the same one the privacy policy uses. */
-export function ArchiveColumn({ children }: { children: ReactNode }) {
+/** The centred content column of the inner public pages (the archive, the text pages), the same one the privacy policy uses. */
+export function PageColumn({ children }: { children: ReactNode }) {
   return (
     <section className="pt-6 pb-12">
       <div className="site-container mx-auto w-full">

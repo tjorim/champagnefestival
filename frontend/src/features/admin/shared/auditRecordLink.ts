@@ -3,6 +3,7 @@ const recordSections: Readonly<Record<string, string>> = {
   edition: "editions",
   email_category: "email-categories",
   event_category: "event-categories",
+  content_page: "content-pages",
   faq_item: "faq",
   product_category: "product-categories",
   event: "editions",

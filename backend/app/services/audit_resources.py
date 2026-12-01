@@ -10,6 +10,7 @@ from app.models import (
     Area,
     AuditEntry,
     ComposedMessage,
+    ContentPage,
     Edition,
     EditionPollOption,
     EditionPollQuestion,
@@ -41,6 +42,7 @@ NAMED_RESOURCES = {
     "announcement": (Announcement.id, Announcement.text_nl),
     "area": (Area.id, Area.label),
     "composed_message": (ComposedMessage.id, ComposedMessage.title_nl),
+    "content_page": (ContentPage.key, ContentPage.title_nl),
     "edition": (
         Edition.id,
         cast(func.upper(func.substr(Edition.month, 1, 1)), String)

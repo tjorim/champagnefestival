@@ -9,6 +9,7 @@ from app.models.audit import AuditEntry
 from app.models.categories import EventCategory, ProductCategory
 from app.models.composer import ComposedMessage
 from app.models.contact import ContactMessage
+from app.models.content_pages import ContentPage
 from app.models.editions import Edition, EditionOrganization
 from app.models.email_preferences import EmailCategory, EmailConsent, EmailConsentConfirmation, EmailSuppression
 from app.models.events import Event
@@ -53,6 +54,7 @@ __all__ = [
     "AuditEntry",
     "ComposedMessage",
     "ContactMessage",
+    "ContentPage",
     "DeliveryAttempt",
     "Edition",
     "EditionOrganization",

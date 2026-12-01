@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { usePublishedPages } from "@/app/layout/usePublishedPages";
 import { jsonResponse } from "@/mocks/response";
 import { server } from "@/mocks/server";
-import type { PastEditionSummaryOut } from "@/api-types";
+import type { ContentPageSummaryOut, PastEditionSummaryOut } from "@/api-types";
 import { createTestQueryClientWrapper } from "../../utils/queryClient";
 
 describe("usePublishedPages", () => {
@@ -34,5 +34,32 @@ describe("usePublishedPages", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect([...failed.result.current]).toEqual([]);
+  });
+});
+
+describe("usePublishedPages: text pages", () => {
+  it("links a text page only once an admin has published it", async () => {
+    server.use(
+      http.get("/api/editions/past", () => jsonResponse<PastEditionSummaryOut[]>([])),
+      http.get("/api/content-pages/published", () =>
+        jsonResponse<ContentPageSummaryOut[]>([
+          { key: "practical-information", title: "Praktisch" },
+        ]),
+      ),
+    );
+    const published = renderHook(() => usePublishedPages(), {
+      wrapper: createTestQueryClientWrapper(),
+    });
+    await waitFor(() => expect([...published.result.current]).toEqual(["practical-information"]));
+  });
+
+  it("keeps drafts out of the navigation", async () => {
+    // The default handler lists no published text page.
+    server.use(http.get("/api/editions/past", () => jsonResponse<PastEditionSummaryOut[]>([])));
+    const drafts = renderHook(() => usePublishedPages(), {
+      wrapper: createTestQueryClientWrapper(),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect([...drafts.result.current]).toEqual([]);
   });
 });

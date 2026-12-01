@@ -48,6 +48,12 @@ from app.schemas.composer import (
     ComposedMessageWrite,
     MemberMailUnsubscribeCategoryOut,
 )
+from app.schemas.content_pages import (
+    ContentPageOut,
+    ContentPagePublicOut,
+    ContentPageSummaryOut,
+    ContentPageUpdate,
+)
 from app.schemas.edition_views import (
     EditionOut,
     EditionPlanOut,
@@ -371,6 +377,10 @@ __all__ = [
     "EventTextFields",
     "EventTextOut",
     "EventUpdate",
+    "ContentPageOut",
+    "ContentPagePublicOut",
+    "ContentPageSummaryOut",
+    "ContentPageUpdate",
     "FaqItemCreate",
     "FaqItemOut",
     "FaqItemPublicOut",

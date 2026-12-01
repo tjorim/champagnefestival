@@ -86,6 +86,9 @@ const API_ERROR_MESSAGES: Record<string, () => string> = {
   organization_change_conflict: m.manager_change_conflict,
   organization_change_not_found: m.api_error_organization_change_not_found,
   organization_change_submission_reused: m.api_error_organization_change_submission_reused,
+  content_page_body_required: m.api_error_content_page_body_required,
+  content_page_title_required: m.api_error_content_page_title_required,
+  content_page_not_found: m.api_error_content_page_not_found,
 };
 
 export function hasApiErrorCode(error: unknown, code: string): boolean {

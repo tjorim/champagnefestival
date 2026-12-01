@@ -11,7 +11,7 @@ import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import type { SliderItem } from "@/config/editions";
 import type { PastEditionOut, PastEventOut } from "@/api-types";
-import { ArchiveColumn } from "./ArchiveColumn";
+import { PageColumn } from "@/components/PageColumn";
 
 /** A website is linked only when it is a web address, whatever an organiser typed. */
 function webAddress(website: string): string | null {
@@ -118,7 +118,7 @@ export function PastEditionContent({ edition }: { edition: PastEditionOut }) {
   const name = pastEditionName(edition, locale);
   const sponsorGroups = groupSponsorsByTier(edition.sponsors);
   return (
-    <ArchiveColumn>
+    <PageColumn>
       <Artwork edition={edition} name={name} />
 
       <address className="mb-8 not-italic">
@@ -171,14 +171,14 @@ export function PastEditionContent({ edition }: { edition: PastEditionOut }) {
       <p>
         <a href={pastEditionsPath(locale)}>{m.past_editions_all()}</a>
       </p>
-    </ArchiveColumn>
+    </PageColumn>
   );
 }
 
 /** Loading, failure and not-found states around `PastEditionContent`. */
 export function PastEditionStatus({ state }: { state: "pending" | "error" | "not-found" }) {
   return (
-    <ArchiveColumn>
+    <PageColumn>
       {state === "pending" && (
         <div className="py-12 text-center">
           <Spinner role="status" aria-label={m.ui_loading()} />
@@ -193,6 +193,6 @@ export function PastEditionStatus({ state }: { state: "pending" | "error" | "not
           </p>
         </>
       )}
-    </ArchiveColumn>
+    </PageColumn>
   );
 }

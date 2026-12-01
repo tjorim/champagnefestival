@@ -46,6 +46,24 @@ export const EDITION_PATHS = [
   "/fr/editions-precedentes/$editionId",
 ] as const;
 
+// The text pages load on demand too (#1802).
+const HistoryRoute = lazyRouteComponent(
+  () => import("@/features/content-pages/ContentPageRoutes"),
+  "HistoryRoute",
+);
+const PracticalInformationRoute = lazyRouteComponent(
+  () => import("@/features/content-pages/ContentPageRoutes"),
+  "PracticalInformationRoute",
+);
+
+/** The text pages' paths: the slugs of the `history` and `practical-information` page links, per locale. */
+export const HISTORY_PATHS = ["/geschiedenis", "/en/history", "/fr/histoire"] as const;
+export const PRACTICAL_INFORMATION_PATHS = [
+  "/praktisch",
+  "/en/practical-information",
+  "/fr/pratique",
+] as const;
+
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     /** Set on the landing page's routes: the public shell then frames the home page. */
@@ -272,6 +290,20 @@ export function createAppRouter({
           getParentRoute: () => publicLayoutRoute,
           path,
           component: PastEditionRoute,
+        }),
+      ),
+      ...HISTORY_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: HistoryRoute,
+        }),
+      ),
+      ...PRACTICAL_INFORMATION_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: PracticalInformationRoute,
         }),
       ),
     ]),

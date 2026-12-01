@@ -123,6 +123,30 @@ Caddy must route `/edities`, `/edities/*`, `/en/editions`, `/en/editions/*`,
 locales redirect (`/en/edities`, `/fr/editions` and so on, see the printed route list), with the usual
 static fallback on a 404.
 
+## Managed text pages (#1802)
+
+Step 5 of #1670 registers one page per row of `content_pages` in `backend/app/services/public_page_content.py`
+(the pages that exist, with their slugs, are listed in `app.services.content_page_defs`):
+
+| Page | Dutch | English | French | Instances |
+| --- | --- | --- | --- | --- |
+| `history` | `/geschiedenis` | `/en/history` | `/fr/histoire` | one while the page is published with Dutch text, else none and a 404 |
+| `practical-information` | `/praktisch` | `/en/practical-information` | `/fr/pratique` | the same |
+
+`app.services.content_pages_service.find_published` is the one place the rule lives (published and has Dutch text);
+the renderer, the lister and `GET /api/content-pages/published[/{key}]` all use it, so a draft is a 404 for
+everyone and never in the sitemap. The title, body and language come from `ContentPage.localized`: a language is
+used only when both its title and its body have text, otherwise the page reads in Dutch and `<html lang>` says
+so. The fragment is the sanitised Markdown from `app.services.policy_markdown.render_markdown` (the privacy
+policy's renderer: no raw HTML, no images, `http`/`https`/`mailto` links with `rel="noopener noreferrer
+nofollow"`) under an escaped `<h1>`; the meta description is the first 160 characters of its plain text. Edits
+notify the render cache in the same transaction. The slugs are fixed per key in code, so the navigation
+(`frontend/src/config/navigation.ts`), the router and this registry agree; a test compares them.
+
+Caddy must route `/geschiedenis`, `/praktisch`, `/en/history`, `/en/practical-information`, `/fr/histoire` and
+`/fr/pratique` to the API, and also the slugs the other locales redirect (`/en/geschiedenis`, `/fr/history` and so
+on, see the printed route list), with the usual static fallback on a 404 (routing is tracked in tjorim/apps#373).
+
 ## Deployment
 
 The API needs a read-only mount of the same frontend build Caddy serves.
@@ -139,7 +163,7 @@ Today the registry answers `GET` on exactly these paths:
 
 Every page added later adds its own paths, each locale under its own prefix, and also the slugs
 of the other locales (they answer with a redirect). A dynamic page adds a pattern such as
-`/edities/*` (the previous editions pages, #1803). The list can be printed from the registry:
+`/edities/*` (the previous editions pages, #1803). The text pages (#1802) are fixed paths. The list can be printed from the registry:
 
 ```bash
 cd backend && uv run python -c "from app.routers.public_pages import PUBLIC_PAGES; from app.services.public_page_registry import page_routes; [print(r.pattern) for r in page_routes(PUBLIC_PAGES)]"

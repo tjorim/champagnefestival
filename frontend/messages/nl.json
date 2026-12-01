@@ -2180,5 +2180,21 @@
   "past_editions_all": "Alle eerdere edities",
   "past_edition_flyer_alt": "Flyer van {name}",
   "past_edition_co_organizer": "In samenwerking met {name}",
-  "past_edition_venue": "Locatie"
+  "past_edition_venue": "Locatie",
+  "nav_history": "Geschiedenis",
+  "nav_practical_information": "Praktische informatie",
+  "content_page_error": "De pagina kon niet worden geladen.",
+  "content_page_not_found": "Deze pagina bestaat niet of is nog niet gepubliceerd.",
+  "admin_content_pages_section": "Pagina's",
+  "admin_content_pages_help": "Tekstpagina's van de website. Schrijf de tekst in het Nederlands; Frans en Engels zijn optionele vertalingen. Een taal wordt enkel getoond als zowel titel als tekst zijn ingevuld, anders zien bezoekers de Nederlandse pagina. De tekst gebruikt Markdown; afbeeldingen worden niet getoond. Een pagina is pas zichtbaar na publiceren.",
+  "admin_no_content_pages": "Er zijn nog geen pagina's.",
+  "admin_edit_content_page": "Pagina bewerken",
+  "admin_content_page_title_label_in": "Titel ({language})",
+  "admin_content_page_body_label_in": "Tekst ({language})",
+  "admin_content_page_title_required": "Vul een Nederlandse titel in.",
+  "admin_content_page_preview_label": "Voorbeeld",
+  "admin_error_update_content_page": "De pagina kon niet worden opgeslagen.",
+  "api_error_content_page_body_required": "Een gepubliceerde pagina heeft Nederlandse tekst nodig. Voeg de tekst toe of depubliceer de pagina.",
+  "api_error_content_page_title_required": "Een pagina heeft een Nederlandse titel nodig.",
+  "api_error_content_page_not_found": "Deze pagina bestaat niet."
 }

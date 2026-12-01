@@ -5,6 +5,7 @@ import {
   CalendarIcon,
   ChartColumnIcon,
   CircleQuestionMarkIcon,
+  FileTextIcon,
   Grid3x3Icon,
   HourglassIcon,
   LayersIcon,
@@ -30,6 +31,7 @@ const LayoutEditor = lazy(() => import("../venue/LayoutEditor"));
 const VenueManagement = lazy(() => import("../venue/VenueManagement"));
 const CategoryManagement = lazy(() => import("../content/CategoryManagement"));
 const EmailCategoryManagement = lazy(() => import("../content/EmailCategoryManagement"));
+const ContentPagesManagement = lazy(() => import("../content/ContentPagesManagement"));
 const FaqManagement = lazy(() => import("../content/FaqManagement"));
 const AnnouncementsSection = lazy(() => import("../content/AnnouncementsSection"));
 const SignageSection = lazy(() => import("@/features/signage/SignageSection"));
@@ -138,6 +140,12 @@ const sections = {
     component: FaqManagement,
     icon: CircleQuestionMarkIcon,
     label: m.admin_content_faq_section,
+    group: "content",
+  },
+  "content-pages": {
+    component: ContentPagesManagement,
+    icon: FileTextIcon,
+    label: m.admin_content_pages_section,
     group: "content",
   },
   "email-categories": {

@@ -4,6 +4,7 @@ import type {
   AuditEntryOut,
   EditionAttendanceStats,
   EventCheckInStats,
+  ContentPageOut,
   FaqItemOut,
   FloorArea,
   FloorTableRecord,
@@ -448,6 +449,10 @@ export async function fetchRegistrationDashboardStats(
 
 export async function fetchEditionStats(): Promise<EditionAttendanceStats[]> {
   return fetchArrayOrThrow("/api/editions/stats", {}, m.admin_error_load_data());
+}
+
+export async function fetchContentPagesAdmin(): Promise<ContentPageOut[]> {
+  return fetchArrayOrThrow("/api/content-pages", {}, m.admin_error_load_data());
 }
 
 export async function fetchFaqItemsAdmin(): Promise<FaqItemOut[]> {

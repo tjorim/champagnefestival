@@ -50,6 +50,22 @@ export const editionsPageItem: PageNavigationItem = {
   getLabel: () => m.nav_previous_editions(),
 };
 
+/** History (#1802), a managed text page. The id is the page's key in the backend (`content_pages`). */
+export const historyPageItem: PageNavigationItem = {
+  kind: "page",
+  id: "history",
+  slugs: { nl: "geschiedenis", en: "history", fr: "histoire" },
+  getLabel: () => m.nav_history(),
+};
+
+/** Practical information (#1802), a managed text page: getting there, accessibility, what to expect. */
+export const practicalInformationPageItem: PageNavigationItem = {
+  kind: "page",
+  id: "practical-information",
+  slugs: { nl: "praktisch", en: "practical-information", fr: "pratique" },
+  getLabel: () => m.nav_practical_information(),
+};
+
 /**
  * The one list header, mobile menu and footer read. Landing-page sections are anchors; a page
  * link shows only once its id is in `publishedPages`, so the list never links to a page that
@@ -59,6 +75,8 @@ export const editionsPageItem: PageNavigationItem = {
  */
 export const navigationItems: NavigationItem[] = [
   editionsPageItem,
+  historyPageItem,
+  practicalInformationPageItem,
   { kind: "anchor", id: "schedule", anchor: "schedule", getLabel: () => m.nav_schedule() },
   {
     kind: "anchor",

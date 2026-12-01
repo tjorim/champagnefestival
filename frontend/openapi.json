@@ -14645,6 +14645,206 @@
         ]
       }
     },
+    "/api/content-pages/published": {
+      "get": {
+        "tags": [
+          "content-pages"
+        ],
+        "summary": "List Published Pages",
+        "description": "Public: the pages visitors can open, named in `locale`. The navigation links exactly these.",
+        "operationId": "list_published_pages_api_content_pages_published_get",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "nl",
+                "fr",
+                "en"
+              ],
+              "type": "string",
+              "default": "nl",
+              "title": "Locale"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContentPageSummaryOut"
+                  },
+                  "title": "Response List Published Pages Api Content Pages Published Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content-pages/published/{key}": {
+      "get": {
+        "tags": [
+          "content-pages"
+        ],
+        "summary": "Get Published Page",
+        "description": "Public: one published page rendered for `locale` (Dutch when that locale has no translation of\nboth its title and text). An unpublished or unknown page is a 404.",
+        "operationId": "get_published_page_api_content_pages_published__key__get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "nl",
+                "fr",
+                "en"
+              ],
+              "type": "string",
+              "default": "nl",
+              "title": "Locale"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPagePublicOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content-pages": {
+      "get": {
+        "tags": [
+          "content-pages"
+        ],
+        "summary": "List Content Pages",
+        "description": "Admin: every page and every language, published or not.",
+        "operationId": "list_content_pages_api_content_pages_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ContentPageOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Content Pages Api Content Pages Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/content-pages/{key}": {
+      "put": {
+        "tags": [
+          "content-pages"
+        ],
+        "summary": "Update Content Page",
+        "description": "Admin: edit a page's text and publish or unpublish it. Omitted fields are left alone.",
+        "operationId": "update_content_page_api_content_pages__key__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentPageUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/policies/{policy_key}/current": {
       "get": {
         "tags": [
@@ -17891,6 +18091,245 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Content"
+      },
+      "ContentPageOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title_nl": {
+            "type": "string",
+            "title": "Title Nl"
+          },
+          "title_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Fr"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "body_nl": {
+            "type": "string",
+            "title": "Body Nl"
+          },
+          "body_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Fr"
+          },
+          "body_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body En"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title_nl",
+          "title_fr",
+          "title_en",
+          "body_nl",
+          "body_fr",
+          "body_en",
+          "published",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ContentPageOut",
+        "description": "Admin shape: every language, published or not."
+      },
+      "ContentPagePublicOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "nl",
+              "fr",
+              "en"
+            ],
+            "title": "Locale"
+          },
+          "html": {
+            "type": "string",
+            "title": "Html"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "locale",
+          "html",
+          "updated_at"
+        ],
+        "title": "ContentPagePublicOut",
+        "description": "Public: a published page rendered for one locale."
+      },
+      "ContentPageSummaryOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title"
+        ],
+        "title": "ContentPageSummaryOut",
+        "description": "Public: a published page, named in the requested locale. The navigation lists these."
+      },
+      "ContentPageUpdate": {
+        "properties": {
+          "title_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Nl"
+          },
+          "title_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Fr"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "body_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Nl"
+          },
+          "body_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Fr"
+          },
+          "body_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body En"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ContentPageUpdate",
+        "description": "Partial update of a page. An omitted field is left alone; an empty French or English title or body\nclears that translation. The Dutch title cannot be cleared, the Dutch body may be empty while the page is\nunpublished (a draft) but not while it is published."
       },
       "CreateExport": {
         "properties": {
