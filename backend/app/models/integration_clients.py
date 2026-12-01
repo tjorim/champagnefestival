@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String
+from sqlalchemy import DateTime, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.vocabularies import IntegrationRole
@@ -38,10 +38,10 @@ class IntegrationClient(Base):
     created_by_actor: Mapped[str] = mapped_column(String(255), nullable=False)
     """OIDC 'sub' claim of the admin who created this credential (audit/ownership)."""
     rate_limit_per_minute: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """When the credential was revoked; ``None`` means it still works. The only statement of revocation."""
     rate_limit_window_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     rate_limit_window_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

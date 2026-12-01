@@ -427,6 +427,62 @@ never `window.confirm`.
 Reversible changes (archive, restore, hide, reorder) do not ask. Archive of a
 venue asks because it hides it from new editions.
 
+### Active, archived, published, current and revoked (#1661, #1796)
+
+`active` used to mean something different on almost every entity. Each state now
+has one name, one dashboard label and one control. The columns and the dashboard
+follow in slices; this section is the rule they apply.
+
+| Term | Column | Meaning | Control (row action) |
+| --- | --- | --- | --- |
+| archived | `archived_at` | Kept for history, no longer offered for new use. Existing records that use it keep working and keep showing it. Reversible. | Archive / Restore. Archiving a venue asks (it hides it from new editions); the others do not. |
+| published | published/visible flag (`published_at` where a publishing time matters) | Visitor-facing content that visitors can see. Reversible, and nothing is lost by unpublishing. | Publish / Unpublish (eye icon). A badge "Unpublished" shows the state in the row. |
+| current | `active` on editions only, unique per edition type | The edition the site, the selector and the dashboard default to. Making one current supersedes the previous one of its type. | "Make current". There is no "not current" control: another edition takes over. |
+| revoked | `revoked_at` | A credential that was switched off for good. One-way; there is no restore, create a new one. | Revoke (destructive, asks). |
+
+Rules that apply to every entity:
+
+- One flag states one thing. Never keep a boolean beside a timestamp that says
+  the same (`integration_clients.is_active` next to `revoked_at`; removed in #1796).
+- Delete means the record never mattered for history. When something still
+  refers to a record, or it appeared on something a visitor or guest saw, delete
+  is refused (or not offered) and archive or unpublish is the way to retire it.
+- A retire action that keeps the records says so in its label: "Archive", never
+  "Deactivate" or "Disable". "Deactivate" is kept only for retiring a person's
+  member or volunteer role (see the person row).
+
+| Entity | Term | Hard delete | Archive or unpublish instead |
+| --- | --- | --- | --- |
+| Edition | current (`active`) | Allowed; refused while attendance polls still link to it or one of its events. | Not archived: an edition that is no longer current is already history. Make another edition current. |
+| Event | published (`active`: shown and bookable) | Allowed; refused while it has floor plans or a linked attendance poll. | Unpublish to stop showing and booking it while keeping registrations. |
+| Venue | archived | Allowed only while no edition and no room uses it. | Archive once an edition or room uses it. Archiving asks. |
+| Room | archived | Allowed only while no layout uses it. | Archive once a layout uses it. |
+| Table type | archived | Allowed only while no table uses it. | Archive once a table uses it. |
+| Organisation | archived | Allowed; it also removes the organisation from every edition lineup and deletes its logo. | Archive once the organisation appears in an edition lineup, so past editions keep their names and logos. |
+| FAQ item | published | Always allowed; a question has no history to keep. | Unpublish to take it down for a while. |
+| Announcement | published (today `active` plus a start/end window and `published_at`) | Always allowed. | Unpublish. The window and `published_at` stay the schedule of a published announcement; they are not a second flag. |
+| Signage channel, slide | published (`active`) | Allowed for admins. | Unpublish a channel or slide to take it off the screens without losing its content. |
+| Stamp card type | archived | Not offered: issued stamp cards refer to the type and the database refuses (`RESTRICT`). | Archive: no new cards, existing cards keep their type. |
+| Order question | archived | Allowed only while no order answered it; when you save the form without a question that has answers, the question is archived instead of deleted. | Archive: not asked on new orders, answers stay readable. |
+| Integration client | revoked (`revoked_at`) | Not offered: the audit trail refers to the client. | Revoke. It is permanent: rejected exactly as an unknown key, and not rotatable. Create a new client to replace it. |
+| Product | `purchasable` (own vocabulary) | Allowed; refused while another product includes it in a package. | Turn off "purchasable". |
+| Person | `anonymised` and retired roles (own vocabulary) | Allowed as erasure: it deletes the person and their registrations; refused while stamp cards refer to the person. | Anonymise to keep stamp cards and counts; retire a member or volunteer role to end it while keeping the history. |
+
+Decisions for the two entities that never had an `active` flag:
+
+- **Product keeps `purchasable`.** It is a sales rule, not a lifecycle state. A
+  product that is not purchasable can still be included in a package and still
+  appears on the orders that already contain it, so it is neither unpublished
+  (nothing is hidden from existing orders) nor archived (it stays editable and
+  can be turned back on per event). Calling it "archived" would promise that
+  orders stop showing it, which is not true. The label stays "Purchasable".
+- **Person keeps `anonymised` plus retired roles.** A person has no on/off
+  state: whether someone is a member or volunteer is the ordered list of role
+  periods, and ending one is "Deactivate membership" or "Deactivate volunteer"
+  (retire a role). `anonymised` is irreversible erasure of personal data that
+  keeps the row for history, which no archive can undo. Archive and publish
+  would hide a person from directories and not erase them, so they do not apply.
+
 ## Shared admin controls (2026-10-19, PR #1356)
 
 Sidebar, Toggle Group, Skeleton, Empty and Pagination were generated from the

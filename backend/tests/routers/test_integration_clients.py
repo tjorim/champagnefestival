@@ -18,7 +18,7 @@ async def test_create_list_revoke_rotate_integration_client(client):
     created = r.json()
     assert created["name"] == "Home Assistant"
     assert created["allowed_role"] == "volunteer"
-    assert created["is_active"] is True
+    assert created["revoked_at"] is None
     assert created["key"].startswith("cfic_")
     client_id = created["id"]
 
@@ -38,7 +38,6 @@ async def test_create_list_revoke_rotate_integration_client(client):
     r = await client.post(f"/api/integration-clients/{client_id}/revoke", headers=ADMIN_HEADERS)
     assert r.status_code == 200
     revoked = r.json()
-    assert revoked["is_active"] is False
     assert revoked["revoked_at"] is not None
 
 
