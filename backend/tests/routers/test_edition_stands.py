@@ -59,7 +59,10 @@ async def _setup(client, *, active: bool = True) -> dict:
             "year": 2099,
             "month": "march",
             "venue_id": venue["id"],
-            "organizations": [producers["Bollinger"]["id"], producers["Taittinger"]["id"], producers["Krug"]["id"]],
+            "lineup": [
+                {"organization_id": producers[name]["id"], "role": "producer"}
+                for name in ("Bollinger", "Taittinger", "Krug")
+            ],
             "active": active,
         },
     )
@@ -147,7 +150,7 @@ async def test_any_organization_type_with_a_stand_is_listed_even_outside_the_lin
     await _stand(client, layout, "Stand 1", ctx["producers"]["Bollinger"])
     await _stand(client, layout, "Stand 99", ctx["outsider"])  # producer that is not in the edition lineup
     await _stand(client, layout, "Stand 50", sponsor)
-    await _stand(client, layout, "Stand 60", vendor)  # vendors cannot join a lineup but can have a stand
+    await _stand(client, layout, "Stand 60", vendor)  # vendors can have a stand without being in the lineup
     await _stand(client, layout, "DJ Stage", None)  # area without an organization
 
     data = (await _public_get(client, f"/api/editions/{EDITION_ID}/stands")).json()

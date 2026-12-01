@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.core.auth import require_admin
 from app.main import app
-from app.models import Area, AuditEntry, Edition, Layout, Organization, Room
+from app.models import Area, AuditEntry, Edition, EditionOrganization, Layout, Organization, Room
 from app.services.signage_service import playlist
 from tests.helpers import _create_event
 
@@ -30,8 +30,11 @@ async def setup(client, db_session):
     ]
     db_session.add_all(organizations)
     await db_session.flush()
-    edition.organizations = [org.id for org in organizations[:-1]]
-    edition.sponsor_tiers = {str(organizations[2].id): "partner", str(organizations[3].id): "main"}
+    tiers = {organizations[2].id: "partner", organizations[3].id: "main"}
+    edition.lineup = [
+        EditionOrganization(organization_id=org.id, position=position, role=org.type, sponsor_tier=tiers.get(org.id))
+        for position, org in enumerate(organizations[:-1])
+    ]
     room = Room(id="signage-room", name="Private room", venue_id=edition.venue_id)
     db_session.add(room)
     await db_session.flush()

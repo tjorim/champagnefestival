@@ -162,8 +162,9 @@ class PeopleTools(McpBackendBase):
     ) -> dict:
         """Partially update an organization; omitted fields are left unchanged.
 
-        Retyping to ``"vendor"`` fails while any edition still lists this organization
-        (vendors may not appear in an edition lineup). ``contact_person_id`` has no
+        ``type`` (producer, sponsor or vendor) is only the default role suggested when the
+        organization is added to an edition lineup; each lineup entry states its own role.
+        ``contact_person_id`` has no
         natural "clear" value, so pass ``clear_contact_person=True`` to unset it.
         Descriptions are literal plain text (600 characters per language), in
         nl/fr/en; the Dutch text is required whenever there is any description. Pass an empty

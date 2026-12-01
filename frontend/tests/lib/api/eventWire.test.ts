@@ -53,7 +53,7 @@ describe("generated event, product and edition wire shapes", () => {
     };
     const { edition: _edition, ...base } = eventOut();
     const event: EventPublicOut = { ...base, products: [product] };
-    const { organizations: _organizations, ...baseEdition } = editionOut();
+    const { lineup: _lineup, ...baseEdition } = editionOut();
     const edition: EditionPublicOut = { ...baseEdition, dates: ["2026-03-06"], events: [event] };
     server.use(
       http.get("/api/editions/active", () =>

@@ -2,26 +2,46 @@ import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon } from "lucide-react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { AdminOption, AdminSelect } from "@/components/admin/AdminFields";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/Icon";
+import type { EditionLineupEntryIn } from "@/api-types";
 import { SPONSOR_TIERS, type SponsorTier } from "@/config/editions";
 import { m } from "@/paraglide/messages";
 import { sponsorTierLabel } from "@/lib/editions/sponsorTiers";
 
+export type LineupRole = EditionLineupEntryIn["role"];
+
+export const LINEUP_ROLES = [
+  "producer",
+  "sponsor",
+  "vendor",
+] as const satisfies readonly LineupRole[];
+
+/** One lineup entry as edited: the organisation, its part in this edition and, for sponsors, its level. */
 export interface LineupEntry {
   id: number;
   name: string;
-  /** Organisation type; only sponsors get a level. */
-  type?: string;
+  role: LineupRole;
+  /** Only meaningful for the sponsor role. */
+  tier: SponsorTier | null;
+}
+
+export function lineupRoleLabel(role: LineupRole): string {
+  switch (role) {
+    case "producer":
+      return m.admin_item_producer();
+    case "sponsor":
+      return m.admin_item_sponsor();
+    case "vendor":
+      return m.admin_item_vendor();
+  }
 }
 
 interface EditionLineupOrderProps {
   /** The lineup in display order. */
   entries: LineupEntry[];
-  /** Level per sponsor (organisation id); sponsors without an entry have none. */
-  tiers: Record<number, SponsorTier>;
   onMove: (from: number, to: number) => void;
+  onRoleChange: (id: number, role: LineupRole) => void;
   onTierChange: (id: number, tier: SponsorTier | null) => void;
 }
 
@@ -29,12 +49,12 @@ interface LineupRowProps {
   entry: LineupEntry;
   index: number;
   count: number;
-  tier: SponsorTier | null;
   onMove: (from: number, to: number) => void;
+  onRoleChange: (id: number, role: LineupRole) => void;
   onTierChange: (id: number, tier: SponsorTier | null) => void;
 }
 
-function LineupRow({ entry, index, count, tier, onMove, onTierChange }: LineupRowProps) {
+function LineupRow({ entry, index, count, onMove, onRoleChange, onTierChange }: LineupRowProps) {
   const { ref, handleRef, isDragging } = useSortable({ id: entry.id, index });
   return (
     <li
@@ -54,11 +74,27 @@ function LineupRow({ entry, index, count, tier, onMove, onTierChange }: LineupRo
         <Icon icon={GripVerticalIcon} />
       </Button>
       <span className="min-w-0 flex-1 truncate text-sm text-content">{entry.name}</span>
-      {entry.type === "sponsor" ? (
+      <AdminSelect
+        size="sm"
+        className="w-36"
+        value={entry.role}
+        aria-label={m.admin_edition_lineup_role({ name: entry.name })}
+        onValueChange={(value) => {
+          const role = LINEUP_ROLES.find((candidate) => candidate === value);
+          if (role) onRoleChange(entry.id, role);
+        }}
+      >
+        {LINEUP_ROLES.map((candidate) => (
+          <AdminOption key={candidate} value={candidate}>
+            {lineupRoleLabel(candidate)}
+          </AdminOption>
+        ))}
+      </AdminSelect>
+      {entry.role === "sponsor" && (
         <AdminSelect
           size="sm"
           className="w-40"
-          value={tier ?? ""}
+          value={entry.tier ?? ""}
           aria-label={m.admin_edition_sponsor_level({ name: entry.name })}
           onValueChange={(value) =>
             onTierChange(entry.id, SPONSOR_TIERS.find((candidate) => candidate === value) ?? null)
@@ -71,8 +107,6 @@ function LineupRow({ entry, index, count, tier, onMove, onTierChange }: LineupRo
             </AdminOption>
           ))}
         </AdminSelect>
-      ) : (
-        <Badge variant="secondary">{m.admin_item_producer()}</Badge>
       )}
       <Button
         type="button"
@@ -99,13 +133,14 @@ function LineupRow({ entry, index, count, tier, onMove, onTierChange }: LineupRo
 }
 
 /**
- * The edition lineup as a reorderable list (#1226): drag a row (or use its arrow buttons)
- * to set the order the public site follows, and give each sponsor its level.
+ * The edition lineup as a reorderable list of entries (#1226, #1654): drag a row (or use its
+ * arrow buttons) to set the order the public site follows, choose each organisation's role in
+ * this edition and give each sponsor its level.
  */
 export function EditionLineupOrder({
   entries,
-  tiers,
   onMove,
+  onRoleChange,
   onTierChange,
 }: EditionLineupOrderProps) {
   if (entries.length === 0) return null;
@@ -130,8 +165,8 @@ export function EditionLineupOrder({
               entry={entry}
               index={index}
               count={entries.length}
-              tier={tiers[entry.id] ?? null}
               onMove={onMove}
+              onRoleChange={onRoleChange}
               onTierChange={onTierChange}
             />
           ))}

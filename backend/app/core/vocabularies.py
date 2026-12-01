@@ -72,6 +72,8 @@ EditionMonth = Literal[
     "december",
 ]
 SponsorTier = Literal["main", "partner", "supporter"]
+LineupRole = Literal["producer", "sponsor", "vendor"]
+"""An organization's part in one edition (``edition_organizations.role``). ``OrganizationType`` only suggests it."""
 OrganizationChangeStatus = Literal["pending", "accepted", "rejected", "superseded", "replaced"]
 ComposedMessageState = Literal["draft", "scheduled", "sent"]
 SuppressionReason = Literal["hard_bounce", "complaint"]

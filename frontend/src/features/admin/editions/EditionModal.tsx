@@ -42,14 +42,18 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
-import { EditionLineupOrder } from "./EditionLineupOrder";
-import type { SponsorTier } from "@/config/editions";
+import {
+  EditionLineupOrder,
+  LINEUP_ROLES,
+  type LineupEntry,
+  type LineupRole,
+} from "./EditionLineupOrder";
 import { isDraftDirty, useDirtyDismiss, useEditorSession } from "@/hooks/useDirtyDismiss";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import type { EditionType } from "./editionTypes";
-import type { Edition, EditionCreate } from "@/api-types";
+import type { Edition, EditionCreate, EditionLineupEntryIn } from "@/api-types";
 import type { Organization, Venue } from "@/api-types";
 import { saveEdition } from "@/lib/api/editionsApi";
 import { editionDisplayName } from "@/lib/editions/editionName";
@@ -69,8 +73,13 @@ interface ItemOption {
   value: number;
   label: string;
   isArchived: boolean;
-  /** Organisation type; only sponsors can have a level. */
+  /** Organisation type; it only suggests the role of a new lineup entry. */
   type?: string;
+}
+
+/** A lineup entry in the form: what the API stores, plus whether the organisation is archived. */
+interface DraftEntry extends LineupEntry {
+  isArchived: boolean;
 }
 
 /** Moves one entry, as a new array. */
@@ -81,18 +90,40 @@ function moved<T>(items: T[], from: number, to: number): T[] {
   return next;
 }
 
-/** The lineup of a saved edition in its admin-defined order (producers and sponsors, never vendors). */
-function lineupOptions(initial: Edition | null | undefined): ItemOption[] {
-  const known = new Map<number, { name: string; type: string }>([
-    ...(initial?.producers ?? []).map((e) => [e.id, { name: e.name, type: "producer" }] as const),
-    ...(initial?.sponsors ?? []).map((e) => [e.id, { name: e.name, type: "sponsor" }] as const),
-  ]);
-  // Older responses carry no order; fall back to producers then sponsors.
-  const ids = initial?.organizations?.length ? initial.organizations : [...known.keys()];
-  return ids.flatMap((id) => {
-    const entry = known.get(id);
-    return entry ? [{ value: id, label: entry.name, isArchived: false, type: entry.type }] : [];
-  });
+/** The role an organisation starts with when it joins a lineup: its type, which the admin can change. */
+function suggestedRole(type: string | undefined): LineupRole {
+  return LINEUP_ROLES.find((role) => role === type) ?? "producer";
+}
+
+/**
+ * The saved lineup in its admin-defined order. Every stored entry is kept: the response names only
+ * active organisations, so an entry without a name belongs to an archived organisation and takes its
+ * name from the organisation list (or its id until that list has loaded). Dropping it would delete
+ * it from the edition on the next save.
+ */
+function lineupDrafts(
+  initial: Edition | null | undefined,
+  organizations: readonly Organization[] = [],
+): DraftEntry[] {
+  const names = new Map<number, string>(
+    [...(initial?.producers ?? []), ...(initial?.sponsors ?? []), ...(initial?.vendors ?? [])].map(
+      (item) => [item.id, item.name] as const,
+    ),
+  );
+  const known = new Map(organizations.map((organization) => [organization.id, organization]));
+  return [...(initial?.lineup ?? [])]
+    .sort((left, right) => left.position - right.position)
+    .map((entry) => {
+      const listed = names.get(entry.organization_id);
+      const organization = known.get(entry.organization_id);
+      return {
+        id: entry.organization_id,
+        name: listed ?? organization?.name ?? String(entry.organization_id),
+        role: entry.role,
+        tier: entry.sponsor_tier ?? null,
+        isArchived: listed === undefined || organization?.active === false,
+      };
+    });
 }
 
 function toOptions(items: Organization[]): { active: ItemOption[]; archived: ItemOption[] } {
@@ -122,8 +153,11 @@ function typeLabel(type: EditionType) {
   }
 }
 
-function draftOf<T extends { selectedOrganizations: ItemOption[] }>(values: T) {
-  return { ...values, selectedOrganizations: values.selectedOrganizations.map((o) => o.value) };
+function draftOf<T extends { lineup: DraftEntry[] }>(values: T) {
+  return {
+    ...values,
+    lineup: values.lineup.map(({ id, role, tier }) => ({ id, role, tier })),
+  };
 }
 
 const EDITION_MONTHS = [
@@ -176,15 +210,9 @@ export default function EditionModal({
       venueId: record?.venue?.id ?? fallbackVenueId,
       active: record?.active ?? true,
       coOrganizerId: record?.co_organizer?.id ? String(record.co_organizer.id) : "",
-      // Producers and sponsors only — the API rejects vendor ids on an edition,
-      // so vendors are deliberately not selectable and not submitted.
-      // In lineup order: the public site lists sponsors in this order (#1226).
-      selectedOrganizations: lineupOptions(record),
-      sponsorTiers: Object.fromEntries(
-        (record?.sponsors ?? []).flatMap((sponsor) =>
-          sponsor.sponsor_tier ? [[sponsor.id, sponsor.sponsor_tier]] : [],
-        ),
-      ) as Record<number, SponsorTier>,
+      // One entry per organisation with its own role and sponsor level, in lineup order:
+      // the public site lists sponsors in this order (#1226, #1654).
+      lineup: lineupDrafts(record),
     }),
     [fallbackVenueId, record, currentYear],
   );
@@ -209,22 +237,12 @@ export default function EditionModal({
           edition_type: value.edition_type,
           venueId: value.venueId,
           active: value.active,
-          // Producers and sponsors only, deliberately. The API rejects vendor ids
-          // on an edition outright ("Vendor-type organizations may not be linked to
-          // editions"), so an edition showing vendors is in a state the backend
-          // considers invalid — re-sending them would make it unsaveable. Leaving
-          // them out lets the next save clear the invalid link.
-          organizations:
-            value.edition_type === "festival"
-              ? value.selectedOrganizations.map((option: ItemOption) => option.value)
-              : [],
-          // Levels only for sponsors that are still in the lineup.
-          sponsorTiers: Object.fromEntries(
-            value.selectedOrganizations.flatMap((option: ItemOption) => {
-              const tier = value.sponsorTiers[option.value];
-              return option.type === "sponsor" && tier ? [[option.value, tier]] : [];
-            }),
-          ),
+          lineup: value.lineup.map((entry: DraftEntry) => ({
+            organization_id: entry.id,
+            role: entry.role,
+            // A level belongs to the sponsor role only; null clears it (leaving it out would keep the stored one).
+            ...(entry.role === "sponsor" ? { sponsor_tier: entry.tier } : {}),
+          })),
           // Any edition type may name one; it is not part of the lineup.
           coOrganizerOrganizationId: value.coOrganizerId ? Number(value.coOrganizerId) : null,
         });
@@ -264,8 +282,7 @@ export default function EditionModal({
       edition_type: EditionType;
       venueId: string;
       active: boolean;
-      organizations: number[];
-      sponsorTiers: Record<number, SponsorTier>;
+      lineup: EditionLineupEntryIn[];
       coOrganizerOrganizationId: number | null;
     }) => saveEdition(payload, record?.id),
     retry: false,
@@ -275,44 +292,38 @@ export default function EditionModal({
   const isEdit = !!record;
   const values = useSelector(form.atom, (s) => s.values);
   const { requestClose, confirmDialog } = useDirtyDismiss({
-    // Compare the lineup by id: loading the organization list enriches the
-    // selected options (archived, type) without the user changing anything.
+    // Compare the lineup by id, role and level: loading the organization list enriches the
+    // entries (archived) without the user changing anything.
     dirty: isDraftDirty(draftOf(values), draftOf(defaultValues)),
     busy: saveEditionMutation.isPending,
     onDismiss: onHide,
   });
   const edition_type = useSelector(form.atom, (s) => s.values.edition_type as EditionType);
-  const sponsorTiers = useSelector(
-    form.atom,
-    (s) => s.values.sponsorTiers as Record<number, SponsorTier>,
-  );
   const isFestival = edition_type === "festival";
-  const programmableOrganizations = useMemo(
-    () => allOrganizations.filter((organization) => organization.type !== "vendor"),
-    [allOrganizations],
-  );
 
-  // Once the organization list loads, re-derive the selected options from it so the
-  // archived ones pick up their styling. Same ids as `defaultValues` seeded —
-  // this only enriches them, so it must not run after the user starts editing.
+  // Once the organization list loads, refresh the entries' names and archived state from it. The
+  // ids, roles and levels stay as seeded — this only enriches them, so it must not run
+  // after the user starts editing.
   useEffect(() => {
     if (!show || allOrganizations.length === 0 || hydratedRef.current) return;
-    const { active: act, archived: arch } = toOptions(programmableOrganizations);
+    const { active: act, archived: arch } = toOptions(allOrganizations);
     const byId = new Map([...act, ...arch].map((option) => [option.value, option]));
-    // Keep the saved lineup order; only the option details (archived, type) are refreshed.
     form.setFieldValue(
-      "selectedOrganizations",
-      lineupOptions(record).flatMap((option) => byId.get(option.value) ?? []),
+      "lineup",
+      lineupDrafts(record, allOrganizations).map((entry) => ({
+        ...entry,
+        isArchived: byId.get(entry.id)?.isArchived ?? entry.isArchived,
+      })),
     );
     hydratedRef.current = true;
-  }, [allOrganizations, programmableOrganizations, record, form, show]);
+  }, [allOrganizations, record, form, show]);
   const organizationGroups = useMemo(() => {
-    const { active: act, archived: arch } = toOptions(programmableOrganizations);
+    const { active: act, archived: arch } = toOptions(allOrganizations);
     const groups: { label: string; items: ItemOption[] }[] = [];
     if (act.length) groups.push({ label: m.admin_edition_organizations(), items: act });
     if (arch.length) groups.push({ label: m.admin_content_archived_section(), items: arch });
     return groups;
-  }, [programmableOrganizations]);
+  }, [allOrganizations]);
 
   const comboboxAnchor = useComboboxAnchor();
   const previewDates = useMemo(() => record?.dates ?? [], [record?.dates]);
@@ -454,7 +465,7 @@ export default function EditionModal({
                       onValueChange={(e) => {
                         field.handleChange(e as EditionType);
                         if (e !== "festival") {
-                          form.setFieldValue("selectedOrganizations", [] as ItemOption[]);
+                          form.setFieldValue("lineup", [] as DraftEntry[]);
                         }
                       }}
                       onBlur={field.handleBlur}
@@ -606,25 +617,36 @@ export default function EditionModal({
                     {m.admin_edition_loading_organizations()}
                   </div>
                 ) : (
-                  <form.Field name="selectedOrganizations">
+                  <form.Field name="lineup">
                     {(field) => (
                       <>
                         <Combobox
                           multiple
                           items={organizationGroups}
-                          value={field.value}
-                          onValueChange={(options) => {
-                            // Selecting appends and deselecting removes; everyone else keeps their place.
-                            const chosen = new Set(
-                              options.map((option: ItemOption) => option.value),
+                          value={field.value.map((entry: DraftEntry): ItemOption => ({
+                            value: entry.id,
+                            label: entry.name,
+                            isArchived: entry.isArchived,
+                          }))}
+                          onValueChange={(options: ItemOption[]) => {
+                            // Selecting appends a new entry (its role suggested by the organisation's
+                            // type) and deselecting removes it; everyone else keeps their place.
+                            const chosen = new Set(options.map((option) => option.value));
+                            const kept = field.value.filter((entry: DraftEntry) =>
+                              chosen.has(entry.id),
                             );
-                            const kept = field.value.filter((option: ItemOption) =>
-                              chosen.has(option.value),
-                            );
-                            const keptIds = new Set(kept.map((option: ItemOption) => option.value));
+                            const keptIds = new Set(kept.map((entry: DraftEntry) => entry.id));
                             field.handleChange([
                               ...kept,
-                              ...options.filter((option: ItemOption) => !keptIds.has(option.value)),
+                              ...options
+                                .filter((option) => !keptIds.has(option.value))
+                                .map((option): DraftEntry => ({
+                                  id: option.value,
+                                  name: option.label,
+                                  role: suggestedRole(option.type),
+                                  tier: null,
+                                  isArchived: option.isArchived,
+                                })),
                             ]);
                           }}
                           itemToStringLabel={(option: ItemOption) => option.label}
@@ -679,20 +701,24 @@ export default function EditionModal({
                           </ComboboxContent>
                         </Combobox>
                         <EditionLineupOrder
-                          entries={field.value.map((option: ItemOption) => ({
-                            id: option.value,
-                            name: option.label,
-                            type: option.type,
-                          }))}
-                          tiers={sponsorTiers}
+                          entries={field.value}
                           onMove={(from, to) => field.handleChange(moved(field.value, from, to))}
-                          onTierChange={(id, tier) => {
-                            const { [id]: _previous, ...others } = sponsorTiers;
-                            form.setFieldValue(
-                              "sponsorTiers",
-                              tier ? { ...others, [id]: tier } : others,
-                            );
-                          }}
+                          onRoleChange={(id, role) =>
+                            field.handleChange(
+                              field.value.map((entry: DraftEntry) =>
+                                entry.id === id
+                                  ? { ...entry, role, tier: role === "sponsor" ? entry.tier : null }
+                                  : entry,
+                              ),
+                            )
+                          }
+                          onTierChange={(id, tier) =>
+                            field.handleChange(
+                              field.value.map((entry: DraftEntry) =>
+                                entry.id === id ? { ...entry, tier } : entry,
+                              ),
+                            )
+                          }
                         />
                       </>
                     )}

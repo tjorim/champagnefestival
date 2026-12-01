@@ -8,7 +8,7 @@ from datetime import datetime
 from pydantic import ConfigDict, Field
 
 from app.schemas.base import ResponseModel
-from app.schemas.editions import EditionItemOut, EditionType
+from app.schemas.editions import EditionItemOut, EditionLineupEntryOut, EditionType
 from app.schemas.events import EventOut, EventPublicOut
 from app.schemas.types import EditionMonthOut
 from app.schemas.venues import VenueOut
@@ -22,8 +22,8 @@ class EditionOut(ResponseModel):
     dates: list[dt_date] = Field(default_factory=list)
     venue: VenueOut
     events: list[EventOut]
-    organizations: list[int] = Field(
-        default_factory=list, description="The lineup organization ids in admin-defined order."
+    lineup: list[EditionLineupEntryOut] = Field(
+        default_factory=list, description="The lineup entries in admin-defined order."
     )
     producers: list[EditionItemOut]
     sponsors: list[EditionItemOut] = Field(description="Ordered by sponsor tier (main first), then lineup order.")

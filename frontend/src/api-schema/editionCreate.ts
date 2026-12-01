@@ -7,7 +7,7 @@
  */
 import type { EditionCreateEditionType } from './editionCreateEditionType';
 import type { EditionCreateMonth } from './editionCreateMonth';
-import type { EditionCreateSponsorTiers } from './editionCreateSponsorTiers';
+import type { EditionLineupEntryIn } from './editionLineupEntryIn';
 
 export type EditionCreate = {
   /**
@@ -23,9 +23,8 @@ export type EditionCreate = {
   month: EditionCreateMonth;
   venue_id: string;
   edition_type?: EditionCreateEditionType;
-  organizations?: number[];
-  /** Sponsor level per lineup sponsor (organization id -> tier); sponsors without one are untiered. */
-  sponsor_tiers?: EditionCreateSponsorTiers;
+  /** The lineup entries in display order. */
+  lineup?: EditionLineupEntryIn[];
   co_organizer_organization_id?: number | null;
   active?: boolean;
 };

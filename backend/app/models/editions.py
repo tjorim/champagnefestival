@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.vocabularies import EditionMonth, EditionType, SponsorTier
+from app.core.vocabularies import EditionMonth, EditionType, LineupRole, SponsorTier
 from app.db.base import Base
 from app.models.base import _utcnow
 from app.models.vocabulary import vocabulary_check
@@ -46,36 +46,16 @@ class Edition(Base):
         lazy="selectin",
         order_by="EditionOrganization.position",
     )
-    """The festival lineup — producers and sponsors programmed for this edition, in the
-    admin-defined order (kept: sponsors appear on the public site in this order within their
-    tier, #1226). Sponsorship is per edition, so a sponsor's level lives on its lineup row
-    rather than on the organization. Read and written through `organizations` and
-    `sponsor_tiers`; see `app.services.editions_service`."""
+    """The edition's lineup: one entry per organization taking part, each stating its part
+    (`role`, and for sponsors the `sponsor_tier`) in this edition, in the admin-defined order
+    (kept: sponsors appear on the public site in this order within their tier, #1226). The
+    entry is the single statement of that part: `organizations.type` only suggests the role
+    when an organization is added (#1654). Read and written as a list of entries; see
+    `app.services.editions_service`."""
 
     @property
-    def organizations(self) -> list[int]:
+    def lineup_organization_ids(self) -> list[int]:
         return [entry.organization_id for entry in self.lineup]
-
-    @organizations.setter
-    def organizations(self, organization_ids: list[int]) -> None:
-        existing = {entry.organization_id: entry for entry in self.lineup}
-        entries = []
-        for position, organization_id in enumerate(dict.fromkeys(organization_ids)):
-            entry = existing.get(organization_id) or EditionOrganization(organization_id=organization_id)
-            entry.position = position
-            entries.append(entry)
-        self.lineup = entries
-
-    @property
-    def sponsor_tiers(self) -> dict[str, str]:
-        """Sponsor level per lineup organization, ``{organization id (string): "main" | "partner" |
-        "supporter"}``. Set `organizations` first: only lineup members can hold a level."""
-        return {str(entry.organization_id): entry.sponsor_tier for entry in self.lineup if entry.sponsor_tier}
-
-    @sponsor_tiers.setter
-    def sponsor_tiers(self, tiers: dict[str, str]) -> None:
-        for entry in self.lineup:
-            entry.sponsor_tier = tiers.get(str(entry.organization_id))
 
     co_organizer_organization_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True
@@ -124,7 +104,10 @@ class EditionOrganization(Base):
     """One organization in an edition's lineup (see `Edition.lineup`)."""
 
     __tablename__ = "edition_organizations"
-    __table_args__ = (vocabulary_check("ck_edition_organizations_sponsor_tier", "sponsor_tier", SponsorTier),)
+    __table_args__ = (
+        vocabulary_check("ck_edition_organizations_sponsor_tier", "sponsor_tier", SponsorTier),
+        vocabulary_check("ck_edition_organizations_role", "role", LineupRole),
+    )
 
     edition_id: Mapped[str] = mapped_column(
         String(100), ForeignKey("editions.id", ondelete="CASCADE"), primary_key=True
@@ -133,4 +116,7 @@ class EditionOrganization(Base):
         Integer, ForeignKey("organizations.id", ondelete="CASCADE"), primary_key=True, index=True
     )
     position: Mapped[int] = mapped_column(Integer, default=0)
+    role: Mapped[str] = mapped_column(String(20))
+    """The organization's part in this edition: ``producer``, ``sponsor`` or ``vendor``."""
     sponsor_tier: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    """Sponsor level; meaningful only for the ``sponsor`` role."""

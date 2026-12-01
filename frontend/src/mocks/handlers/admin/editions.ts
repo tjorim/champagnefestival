@@ -22,7 +22,12 @@ export const editionHandlers = [
     if (authError) return authError;
     const body = (await request.json()) as Partial<import("@/api-types").EditionCreate>;
     const newEdition: SeedEdition = {
-      organizations: [],
+      lineup: (body.lineup ?? []).map((entry, position) => ({
+        organization_id: entry.organization_id,
+        role: entry.role,
+        sponsor_tier: entry.sponsor_tier ?? null,
+        position,
+      })),
       co_organizer: null,
       flyer_image: null,
       hero_image: null,

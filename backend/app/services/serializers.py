@@ -11,11 +11,13 @@ from app.core.translations import resolve_text
 from app.core.vocabularies import (
     EditionMonth,
     EditionType,
+    LineupRole,
     Locale,
     OrganizationType,
     PaymentStatus,
     ProductUnit,
     RegistrationStatus,
+    SponsorTier,
 )
 from app.models import (
     AppSettings,
@@ -39,6 +41,7 @@ from app.schemas import (
     AreaOut,
     CheckInGuestOut,
     EditionItemOut,
+    EditionLineupEntryOut,
     EditionOut,
     EditionPublicOut,
     EditionSummaryOut,
@@ -467,7 +470,15 @@ def edition_to_out(
         dates=dates if dates is not None else [],
         venue=venue,
         events=events if events is not None else [],
-        organizations=list(e.organizations),
+        lineup=[
+            EditionLineupEntryOut(
+                organization_id=entry.organization_id,
+                role=type_cast(LineupRole, entry.role),
+                sponsor_tier=type_cast(SponsorTier | None, entry.sponsor_tier) if entry.role == "sponsor" else None,
+                position=entry.position,
+            )
+            for entry in e.lineup
+        ],
         producers=producers if producers is not None else [],
         sponsors=sponsors if sponsors is not None else [],
         vendors=vendors if vendors is not None else [],

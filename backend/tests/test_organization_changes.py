@@ -58,7 +58,11 @@ async def test_private_until_accept_and_retry(client, db_session, manager, monke
     row.type = "producer"
     await db_session.commit()
     await _create_event(client)
-    linked = await client.put("/api/editions/edition-public", json={"organizations": [row.id]}, headers=ADMIN_HEADERS)
+    linked = await client.put(
+        "/api/editions/edition-public",
+        json={"lineup": [{"organization_id": row.id, "role": "producer"}]},
+        headers=ADMIN_HEADERS,
+    )
     assert linked.status_code == 200
     public = await client.get("/api/editions/active")
     assert public.status_code == 200

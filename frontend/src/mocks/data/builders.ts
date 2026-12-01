@@ -151,7 +151,7 @@ export function editionOut(overrides: Partial<EditionOut> = {}): EditionOut {
     dates: [],
     venue: venueOut(),
     events: [],
-    organizations: [],
+    lineup: [],
     producers: [],
     sponsors: [],
     vendors: [],

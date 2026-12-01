@@ -219,7 +219,7 @@ async def test_organization_contract_has_no_legacy_aliases(client):
     schema = app.openapi()
     assert "exhibitor" not in json.dumps(schema).lower()
     assert "OrganizationOut" in schema["components"]["schemas"]
-    assert "organizations" in schema["components"]["schemas"]["EditionCreate"]["properties"]
+    assert "lineup" in schema["components"]["schemas"]["EditionCreate"]["properties"]
     assert "organization_id" in schema["components"]["schemas"]["AreaCreate"]["properties"]
     assert "co_organizer_organization_id" in schema["components"]["schemas"]["EditionCreate"]["properties"]
     for path in ("/api/exhibitors", "/api/me/exhibitors", "/uploads/exhibitors/logo.png"):

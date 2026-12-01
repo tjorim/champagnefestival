@@ -5,11 +5,11 @@ from __future__ import annotations
 from datetime import date as dt_date
 from datetime import datetime
 from decimal import Decimal
-from typing import Self
+from typing import Annotated, Self
 
-from pydantic import ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, ConfigDict, Field, field_validator, model_validator
 
-from app.core.vocabularies import EditionMonth, EditionType, OrganizationType, SponsorTier
+from app.core.vocabularies import EditionMonth, EditionType, LineupRole, OrganizationType, SponsorTier
 from app.schemas.base import RequestModel, ResponseModel
 from app.schemas.types import EditionMonthOut, EditionYear, ResourceKey
 
@@ -58,17 +58,57 @@ class EditionMonthInput(RequestModel):
         return value
 
 
+class EditionLineupEntryIn(RequestModel):
+    """One organization's part in an edition. The position is the entry's index in the list."""
+
+    organization_id: int
+    role: LineupRole = Field(
+        description=(
+            "The organization's part in this edition. `organizations.type` only suggests it; "
+            "this value is what the site, signage and exports show."
+        )
+    )
+    sponsor_tier: SponsorTier | None = Field(
+        default=None,
+        description=(
+            "Sponsor level; only for the `sponsor` role. A sponsor without one is untiered. On update, "
+            "leaving the field out keeps the level already stored for that sponsor; null clears it."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def tier_only_for_sponsors(self) -> Self:
+        if self.sponsor_tier is not None and self.role != "sponsor":
+            raise ValueError("sponsor_tier can only be set on the sponsor role.")
+        return self
+
+
+def _unique_organizations(entries: list[EditionLineupEntryIn]) -> list[EditionLineupEntryIn]:
+    ids = [entry.organization_id for entry in entries]
+    if len(ids) != len(set(ids)):
+        raise ValueError("An organization can appear in the lineup only once.")
+    return entries
+
+
+Lineup = Annotated[list[EditionLineupEntryIn], AfterValidator(_unique_organizations)]
+
+
+class EditionLineupEntryOut(ResponseModel):
+    organization_id: int
+    role: LineupRole
+    sponsor_tier: SponsorTier | None = Field(
+        default=None, description="Sponsor level for this edition; null for other roles and untiered sponsors."
+    )
+    position: int = Field(description="Zero-based place in the admin-defined order.")
+
+
 class EditionCreate(EditionMonthInput):
     id: ResourceKey
     year: EditionYear
     month: EditionMonth
     venue_id: str
     edition_type: EditionType = "festival"
-    organizations: list[int] = Field(default_factory=list)
-    sponsor_tiers: dict[int, SponsorTier] = Field(
-        default_factory=dict,
-        description="Sponsor level per lineup sponsor (organization id -> tier); sponsors without one are untiered.",
-    )
+    lineup: Lineup = Field(default_factory=list, description="The lineup entries in display order.")
     co_organizer_organization_id: int | None = None
     active: bool = True
 
@@ -78,13 +118,8 @@ class EditionUpdate(EditionMonthInput):
     month: EditionMonth | None = None
     venue_id: str | None = None
     edition_type: EditionType | None = None
-    organizations: list[int] | None = None
-    sponsor_tiers: dict[int, SponsorTier] | None = Field(
-        default=None,
-        description=(
-            "Replaces the sponsor levels when given. When omitted, existing levels are kept for sponsors "
-            "that stay in the lineup."
-        ),
+    lineup: Lineup | None = Field(
+        default=None, description="Replaces the whole lineup (organizations, roles, tiers and order) when given."
     )
     co_organizer_organization_id: int | None = None
     active: bool | None = None

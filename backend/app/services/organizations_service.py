@@ -1,9 +1,8 @@
 """Shared application-service operations for organizations.
 
 Used by both ``app.routers.organizations`` (REST) and ``app.mcp.admin.organizations``
-(MCP) so contact-person resolution, the vendor-retype-vs-linked-editions guard,
-and audit-detail assembly live in exactly one place instead of two copies
-(#860). Follows the ``ServiceError`` convention in ``app/services/errors.py``:
+(MCP) so contact-person resolution and audit-detail assembly live in exactly one place instead
+of two copies (#860). Follows the ``ServiceError`` convention in ``app/services/errors.py``:
 each adapter fetches the row with its own idiomatic 404 helper (``get_or_404``
 for REST, ``get_or_error`` for MCP) and passes it in, then translates a raised
 ``ServiceError`` at its own boundary.
@@ -14,21 +13,14 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.vocabularies import OrganizationType
-from app.models import Edition, Organization, Person
+from app.models import Organization, Person
 from app.schemas import OrganizationCreate, OrganizationDescription, OrganizationOut, OrganizationUpdate
 from app.services import organization_logos
 from app.services.audit_service import write_audit_entry
-from app.services.errors import ConflictError, NotFoundError, ValidationFailedError
+from app.services.errors import NotFoundError, ValidationFailedError
 from app.services.serializers import organization_to_out
 
 DESCRIPTION_FIELDS = ("description_nl", "description_fr", "description_en")
-
-
-async def editions_linking(db: AsyncSession, organization_id: int) -> list[str]:
-    """Ids of editions whose organization list still contains this organization."""
-    result = await db.execute(select(Edition))
-    return sorted(edition.id for edition in result.scalars().all() if organization_id in edition.organizations)
 
 
 async def load_contact(db: AsyncSession, person_id: str | None) -> Person | None:
@@ -123,21 +115,6 @@ async def apply_organization_update(
     if body.active is not None:
         e.active = body.active
     if body.type is not None:
-        if body.type == OrganizationType.VENDOR and e.type != OrganizationType.VENDOR:
-            # Lock this organization row so a concurrent edition update that's about
-            # to link it to a lineup (see validate_organization_ids in
-            # editions_service, which locks the same row) can't interleave with
-            # this retype and leave a vendor organization linked to an edition.
-            await db.execute(select(Organization.id).where(Organization.id == e.id).with_for_update())
-            # Editions reject vendor ids (see validate_organization_ids in
-            # editions_service), so retyping an organization that editions still link
-            # to would strand them in a state their own update endpoint refuses.
-            linked = await editions_linking(db, e.id)
-            if linked:
-                raise ConflictError(
-                    "Cannot change this organization to a vendor while editions still link to it: "
-                    f"{', '.join(linked)}. Remove it from those editions first."
-                )
         e.type = body.type
 
     fields_changed = set(body.model_fields_set)
