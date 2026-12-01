@@ -17582,25 +17582,13 @@
             "title": "Edition Type",
             "default": "festival"
           },
-          "organizations": {
+          "lineup": {
             "items": {
-              "type": "integer"
+              "$ref": "#/components/schemas/EditionLineupEntryIn"
             },
             "type": "array",
-            "title": "Organizations"
-          },
-          "sponsor_tiers": {
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "main",
-                "partner",
-                "supporter"
-              ]
-            },
-            "type": "object",
-            "title": "Sponsor Tiers",
-            "description": "Sponsor level per lineup sponsor (organization id -> tier); sponsors without one are untiered."
+            "title": "Lineup",
+            "description": "The lineup entries in display order."
           },
           "co_organizer_organization_id": {
             "anyOf": [
@@ -17716,6 +17704,96 @@
         "title": "EditionItemOut",
         "description": "Slim organization shape embedded in the public edition response.\nOnly active items are included; contact person and active flag are\nintentionally excluded — they are internal admin data."
       },
+      "EditionLineupEntryIn": {
+        "properties": {
+          "organization_id": {
+            "type": "integer",
+            "title": "Organization Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "producer",
+              "sponsor",
+              "vendor"
+            ],
+            "title": "Role",
+            "description": "The organization's part in this edition. `organizations.type` only suggests it; this value is what the site, signage and exports show."
+          },
+          "sponsor_tier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "main",
+                  "partner",
+                  "supporter"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sponsor Tier",
+            "description": "Sponsor level; only for the `sponsor` role. A sponsor without one is untiered."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organization_id",
+          "role"
+        ],
+        "title": "EditionLineupEntryIn",
+        "description": "One organization's part in an edition. The position is the entry's index in the list."
+      },
+      "EditionLineupEntryOut": {
+        "properties": {
+          "organization_id": {
+            "type": "integer",
+            "title": "Organization Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "producer",
+              "sponsor",
+              "vendor"
+            ],
+            "title": "Role"
+          },
+          "sponsor_tier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "main",
+                  "partner",
+                  "supporter"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sponsor Tier",
+            "description": "Sponsor level for this edition; null for other roles and untiered sponsors."
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position",
+            "description": "Zero-based place in the admin-defined order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "organization_id",
+          "role",
+          "sponsor_tier",
+          "position"
+        ],
+        "title": "EditionLineupEntryOut"
+      },
       "EditionOut": {
         "properties": {
           "id": {
@@ -17771,13 +17849,13 @@
             "type": "array",
             "title": "Events"
           },
-          "organizations": {
+          "lineup": {
             "items": {
-              "type": "integer"
+              "$ref": "#/components/schemas/EditionLineupEntryOut"
             },
             "type": "array",
-            "title": "Organizations",
-            "description": "The lineup organization ids in admin-defined order."
+            "title": "Lineup",
+            "description": "The lineup entries in admin-defined order."
           },
           "producers": {
             "items": {
@@ -17871,7 +17949,7 @@
           "dates",
           "venue",
           "events",
-          "organizations",
+          "lineup",
           "producers",
           "sponsors",
           "vendors",
@@ -18243,11 +18321,11 @@
             ],
             "title": "Edition Type"
           },
-          "organizations": {
+          "lineup": {
             "anyOf": [
               {
                 "items": {
-                  "type": "integer"
+                  "$ref": "#/components/schemas/EditionLineupEntryIn"
                 },
                 "type": "array"
               },
@@ -18255,27 +18333,8 @@
                 "type": "null"
               }
             ],
-            "title": "Organizations"
-          },
-          "sponsor_tiers": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string",
-                  "enum": [
-                    "main",
-                    "partner",
-                    "supporter"
-                  ]
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sponsor Tiers",
-            "description": "Replaces the sponsor levels when given. When omitted, existing levels are kept for sponsors that stay in the lineup."
+            "title": "Lineup",
+            "description": "Replaces the whole lineup (organizations, roles, tiers and order) when given."
           },
           "co_organizer_organization_id": {
             "anyOf": [

@@ -7,6 +7,7 @@ import pytest
 from app.mcp.admin import audit as mcp_audit
 from app.mcp.admin import editions as mcp_editions
 from app.models import Organization, Venue
+from app.schemas import EditionLineupEntryIn
 from tests.helpers import mcp_session_factory
 
 
@@ -122,24 +123,25 @@ async def test_delete_edition(db_session):
         await mcp_editions.get_edition(factory, created["id"])
 
 
-async def test_create_edition_rejects_vendor_organizations(db_session):
-    """Vendor-type organizations must not be linked to editions."""
+async def test_create_edition_takes_the_role_from_the_entry_not_the_organization_type(db_session):
+    """A vendor-type organization can be programmed as a producer: the entry states the role."""
     factory = mcp_session_factory(db_session)
     venue_id = await _create_venue(db_session)
     vendor = Organization(name="Food Vendor", type="vendor")
     db_session.add(vendor)
     await db_session.flush()
 
-    with pytest.raises(ValueError, match="[Vv]endor"):
-        await mcp_editions.create_edition(
-            factory,
-            "admin-1",
-            id="edition-vendor",
-            year=2099,
-            month="march",
-            venue_id=venue_id,
-            organizations=[vendor.id],
-        )
+    created = await mcp_editions.create_edition(
+        factory,
+        "admin-1",
+        id="edition-vendor",
+        year=2099,
+        month="march",
+        venue_id=venue_id,
+        lineup=[EditionLineupEntryIn(organization_id=vendor.id, role="producer")],
+    )
+    assert [item["name"] for item in created["producers"]] == ["Food Vendor"]
+    assert created["vendors"] == []
 
 
 async def test_update_edition_rejects_organizations_on_non_festival_edition(db_session):
@@ -162,10 +164,15 @@ async def test_update_edition_rejects_organizations_on_non_festival_edition(db_s
     )
 
     with pytest.raises(ValueError, match="festival"):
-        await mcp_editions.update_edition(factory, "admin-1", created["id"], organizations=[producer.id])
+        await mcp_editions.update_edition(
+            factory,
+            "admin-1",
+            created["id"],
+            lineup=[EditionLineupEntryIn(organization_id=producer.id, role="producer")],
+        )
 
 
-async def test_update_edition_records_implicit_organization_clearing_in_audit(db_session):
+async def test_update_edition_records_implicit_lineup_clearing_in_audit(db_session):
     """Dropping the organization lineup because the edition type moved off festival is
     an implicit, destructive change — it must be visible in the audit trail, not
     just folded silently into fields_changed."""
@@ -183,7 +190,7 @@ async def test_update_edition_records_implicit_organization_clearing_in_audit(db
         month="march",
         venue_id=venue_id,
         edition_type="festival",
-        organizations=[producer.id],
+        lineup=[EditionLineupEntryIn(organization_id=producer.id, role="producer")],
     )
     assert created["producers"]
 
@@ -194,7 +201,7 @@ async def test_update_edition_records_implicit_organization_clearing_in_audit(db
     ]
     updated_entries = [e for e in entries if e["action"] == "edition_updated"]
     assert len(updated_entries) == 1
-    assert updated_entries[0]["details"].get("organizations_cleared") is True
+    assert updated_entries[0]["details"].get("lineup_cleared") is True
 
     # A second update to an already-non-festival edition, changing an unrelated
     # field, must NOT claim organizations were cleared again (there's nothing left).
@@ -204,7 +211,7 @@ async def test_update_edition_records_implicit_organization_clearing_in_audit(db
     ]
     updated_entries = [e for e in entries if e["action"] == "edition_updated"]
     assert len(updated_entries) == 2
-    assert "organizations_cleared" not in updated_entries[0]["details"]  # newest first
+    assert "lineup_cleared" not in updated_entries[0]["details"]  # newest first
 
 
 # ---------------------------------------------------------------------------
@@ -279,19 +286,40 @@ async def test_sponsor_tiers_through_the_mcp_tools(db_session):
         year=2099,
         month="march",
         venue_id=venue_id,
-        organizations=[first.id, producer.id, second.id],
-        sponsor_tiers={second.id: "main"},
+        lineup=[
+            EditionLineupEntryIn(organization_id=first.id, role="sponsor"),
+            EditionLineupEntryIn(organization_id=producer.id, role="producer"),
+            EditionLineupEntryIn(organization_id=second.id, role="sponsor", sponsor_tier="main"),
+        ],
     )
     assert [(s["name"], s["sponsor_tier"]) for s in created["sponsors"]] == [("Alpha", "main"), ("Zeta", None)]
 
-    # Omitted tiers are kept; an explicit mapping replaces them.
+    # The whole lineup is replaced: order and tiers come from the entries.
     reordered = await mcp_editions.update_edition(
-        factory, "admin-1", created["id"], organizations=[second.id, first.id, producer.id]
+        factory,
+        "admin-1",
+        created["id"],
+        lineup=[
+            EditionLineupEntryIn(organization_id=second.id, role="sponsor", sponsor_tier="partner"),
+            EditionLineupEntryIn(organization_id=first.id, role="sponsor", sponsor_tier="main"),
+            EditionLineupEntryIn(organization_id=producer.id, role="producer"),
+        ],
     )
-    assert reordered["organizations"] == [second.id, first.id, producer.id]
-    assert reordered["sponsors"][0]["sponsor_tier"] == "main"
-    retiered = await mcp_editions.update_edition(factory, "admin-1", created["id"], sponsor_tiers={first.id: "partner"})
-    assert [(s["name"], s["sponsor_tier"]) for s in retiered["sponsors"]] == [("Zeta", "partner"), ("Alpha", None)]
+    assert [(entry["organization_id"], entry["position"]) for entry in reordered["lineup"]] == [
+        (second.id, 0),
+        (first.id, 1),
+        (producer.id, 2),
+    ]
+    assert [(s["name"], s["sponsor_tier"]) for s in reordered["sponsors"]] == [("Zeta", "main"), ("Alpha", "partner")]
 
-    with pytest.raises(ValueError, match="only be set for sponsors"):
-        await mcp_editions.update_edition(factory, "admin-1", created["id"], sponsor_tiers={producer.id: "main"})
+    # Omitting the lineup keeps it.
+    kept = await mcp_editions.update_edition(factory, "admin-1", created["id"], active=False)
+    assert kept["lineup"] == reordered["lineup"]
+
+    with pytest.raises(ValueError, match="only be set on the sponsor role"):
+        await mcp_editions.update_edition(
+            factory,
+            "admin-1",
+            created["id"],
+            lineup=[EditionLineupEntryIn(organization_id=producer.id, role="producer", sponsor_tier="main")],
+        )

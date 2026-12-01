@@ -55,7 +55,7 @@ function hydrateEditionEvents(edition: SeedEdition): EditionPublicOut {
   );
   const dates = [...new Set(editionEvents.map((event) => event.date))].sort();
 
-  const { organizations: _organizations, ...publicFields } = edition;
+  const { lineup: _lineup, ...publicFields } = edition;
   return {
     ...publicFields,
     dates,

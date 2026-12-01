@@ -16,8 +16,8 @@ from app.mcp.admin import products as mcp_admin_products
 from app.mcp.admin import waitlist as mcp_admin_waitlist
 from app.mcp.tools.base import McpBackendBase
 from app.schemas import (
+    EditionLineupEntryIn,
     EditionType,
-    SponsorTier,
 )
 
 
@@ -47,16 +47,17 @@ class EditionsTools(McpBackendBase):
         month: str,
         venue_id: str,
         edition_type: EditionType = "festival",
-        organizations: list[int] | None = None,
-        sponsor_tiers: dict[int, SponsorTier] | None = None,
+        lineup: list[EditionLineupEntryIn] | None = None,
         co_organizer_organization_id: int | None = None,
         active: bool = True,
     ) -> dict:
         """Create a festival/bourse/capsule-exchange edition. Requires the ``admin`` role.
 
-        Only festival editions may carry an ``organizations`` lineup, whose order is the
-        order they are listed in on the public site. ``sponsor_tiers`` maps a lineup
-        sponsor's organization id to ``"main"``, ``"partner"`` or ``"supporter"``. See
+        Only festival editions may carry a ``lineup``: a list of
+        ``{organization_id, role, sponsor_tier}`` entries (``role`` is ``"producer"``,
+        ``"sponsor"`` or ``"vendor"``, defaulting in the admin UI from the organization's
+        type; ``sponsor_tier`` is ``"main"``, ``"partner"`` or ``"supporter"`` and only for
+        sponsors). The list order is the order they are listed in on the public site. See
         ``list_editions`` for public discovery of existing edition ids.
         """
         self._require_admin()
@@ -68,8 +69,7 @@ class EditionsTools(McpBackendBase):
             month=month,
             venue_id=venue_id,
             edition_type=edition_type,
-            organizations=organizations,
-            sponsor_tiers=sponsor_tiers,
+            lineup=lineup,
             co_organizer_organization_id=co_organizer_organization_id,
             active=active,
         )
@@ -86,20 +86,17 @@ class EditionsTools(McpBackendBase):
         month: str | None = None,
         venue_id: str | None = None,
         edition_type: EditionType | None = None,
-        organizations: list[int] | None = None,
-        sponsor_tiers: dict[int, SponsorTier] | None = None,
+        lineup: list[EditionLineupEntryIn] | None = None,
         co_organizer_organization_id: int | None = None,
         clear_co_organizer: bool = False,
         active: bool | None = None,
     ) -> dict:
         """Partially update an edition; omitted fields are left unchanged.
 
-        ``organizations=None`` leaves the lineup unchanged — pass an explicit list
-        (including an empty one) to replace it; its order is the public listing order.
-        ``sponsor_tiers=None`` keeps the sponsor levels (``"main"``, ``"partner"``,
-        ``"supporter"`` per lineup sponsor id); pass a mapping (including an empty one)
-        to replace them. ``co_organizer_organization_id`` has
-        no natural "clear" value, so pass ``clear_co_organizer=True`` to unset it.
+        ``lineup=None`` leaves the lineup unchanged — pass an explicit list of
+        ``{organization_id, role, sponsor_tier}`` entries (including an empty one) to
+        replace it; its order is the public listing order. ``co_organizer_organization_id``
+        has no natural "clear" value, so pass ``clear_co_organizer=True`` to unset it.
         Requires the ``admin`` role.
         """
         self._require_admin()
@@ -111,8 +108,7 @@ class EditionsTools(McpBackendBase):
             month=month,
             venue_id=venue_id,
             edition_type=edition_type,
-            organizations=organizations,
-            sponsor_tiers=sponsor_tiers,
+            lineup=lineup,
             co_organizer_organization_id=co_organizer_organization_id,
             clear_co_organizer=clear_co_organizer,
             active=active,

@@ -6,6 +6,7 @@
  * OpenAPI spec version: snapshot
  */
 import type { EditionItemOut } from './editionItemOut';
+import type { EditionLineupEntryOut } from './editionLineupEntryOut';
 import type { EditionOutEditionType } from './editionOutEditionType';
 import type { EditionOutMonth } from './editionOutMonth';
 import type { EventOut } from './eventOut';
@@ -19,8 +20,8 @@ export type EditionOut = {
   dates: string[];
   venue: VenueOut;
   events: EventOut[];
-  /** The lineup organization ids in admin-defined order. */
-  organizations: number[];
+  /** The lineup entries in admin-defined order. */
+  lineup: EditionLineupEntryOut[];
   producers: EditionItemOut[];
   /** Ordered by sponsor tier (main first), then lineup order. */
   sponsors: EditionItemOut[];

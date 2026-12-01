@@ -508,18 +508,31 @@ public edition organizations include all four fields. The visitor's language win
 when non-empty, otherwise the Dutch text is displayed. Descriptions appear
 under organization names in the public carousel, including a conditional vendor
 section when the edition payload contains vendors; floor plans and compact admin
-lists remain unchanged. The existing edition lineup restriction to producers
-and sponsors is unchanged (vendors cannot currently be linked to a lineup).
+lists remain unchanged.
 
-The lineup (`Edition.organizations`) is an ordered list of organization ids whose
-order is the admin-defined display order. Sponsorship is per edition, so a sponsor's
-level lives on the edition: `Edition.sponsor_tiers` maps an organization id to
-`main`, `partner` or `supporter` (`SponsorTier`). Only lineup sponsors may have a
-level (anything else is a 400), a sponsor that leaves the lineup or is deleted loses
-its level, and a sponsor without one is untiered. Edition responses return `sponsors`
-ordered by level (main first, untiered last) and then by lineup order, each with a
-`sponsor_tier`; producers keep lineup order and the public site sorts them by name.
-`EditionOut` (admin) also returns `organizations`, the lineup ids in order.
+The lineup (`Edition.lineup`, table `edition_organizations`) is the single statement of an
+organization's part in an edition (#1654): an ordered list of entries
+`{organization_id, role, sponsor_tier, position}`, read and written as one list by REST
+(`lineup` on `EditionCreate`/`EditionUpdate`, `EditionOut.lineup`) and MCP
+(`create_edition`/`update_edition`). The order of the list is the admin-defined display
+order (`position` is only returned). `role` is `producer`, `sponsor` or `vendor`
+(`LineupRole`); `sponsor_tier` (`main`, `partner` or `supporter`, `SponsorTier`) is only
+valid on the `sponsor` role (a 422 otherwise), and a sponsor without one is untiered. An
+organization appears once per lineup, must exist and be active (a 400 otherwise), and loses
+its entry (and level) when it leaves the lineup or is deleted. Omitting `lineup` on update
+keeps the entries; a list replaces them all.
+
+`organizations.type` (`producer`, `sponsor`, `vendor`) is only a default suggestion: it
+pre-fills the role when an organization is added to a lineup in the admin UI and still
+filters organization lists. It does not limit the roles an organization can have, and
+changing it never changes an existing lineup. The public site, signage and exports derive
+producer, sponsor and vendor display from the entry's `role`: edition responses return
+`producers`, `sponsors` and `vendors` by role, `sponsors` ordered by level (main first,
+untiered last) and then by lineup order, each with the entry's `sponsor_tier`; producers
+keep lineup order and the public site sorts them by name. `EditionOut` (admin) also returns
+`lineup`. `editions.co_organizer_organization_id` stays a separate relation: it applies to
+editions without a lineup (such as a bourse) and names who ran the event with the vzw rather
+than who was programmed at it.
 
 MCP `create_organization` and `update_organization` expose the same fields and validation.
 Omitted/null MCP arguments leave update fields unchanged; empty text strings

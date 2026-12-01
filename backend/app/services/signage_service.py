@@ -174,33 +174,36 @@ async def playlist(
     edition = await db.get(Edition, channel.edition_id)
     if edition is None:
         fail(404, "signage_edition_not_found", "Edition not found.")
+    entries = {entry.organization_id: entry for entry in edition.lineup}
+    stand_vendor_ids = (
+        select(Area.organization_id)
+        .join(Layout, Area.layout_id == Layout.id)
+        .join(Event, Layout.event_id == Event.id)
+        .where(Event.edition_id == edition.id, Event.active.is_(True))
+    )
     organizations = list(
         (
             await db.scalars(
                 select(Organization).where(
                     or_(
-                        Organization.id.in_(edition.organizations),
-                        (Organization.type == OrganizationType.VENDOR)
-                        & Organization.id.in_(
-                            select(Area.organization_id)
-                            .join(Layout, Area.layout_id == Layout.id)
-                            .join(Event, Layout.event_id == Event.id)
-                            .where(Event.edition_id == edition.id, Event.active.is_(True))
-                        ),
+                        Organization.id.in_(entries),
+                        (Organization.type == OrganizationType.VENDOR) & Organization.id.in_(stand_vendor_ids),
                     ),
                     Organization.active.is_(True),
                 )
             )
         ).all()
     )
-    lineup = {oid: index for index, oid in enumerate(edition.organizations)}
+    # An organization's part comes from its lineup entry; only vendors that are not in the
+    # lineup but hold a stand fall back to being shown as vendors.
+    roles = {org.id: entries[org.id].role if org.id in entries else "vendor" for org in organizations}
     tiers = {"main": 0, "partner": 1, "supporter": 2}
     organizations.sort(
         key=lambda org: (
-            {"producer": 0, "vendor": 1, "sponsor": 2}.get(org.type, 3),
-            tiers.get(edition.sponsor_tiers.get(str(org.id)), 3) if org.type == OrganizationType.SPONSOR else 0,
-            org.name.casefold() if org.type in ("producer", "vendor") else "",
-            lineup.get(org.id, org.id),
+            {"producer": 0, "vendor": 1, "sponsor": 2}.get(roles[org.id], 3),
+            tiers.get(entries[org.id].sponsor_tier, 3) if roles[org.id] == "sponsor" else 0,
+            org.name.casefold() if roles[org.id] in ("producer", "vendor") else "",
+            entries[org.id].position if org.id in entries else org.id,
         )
     )
     rows = (
@@ -241,7 +244,7 @@ async def playlist(
         if slide.kind == "organizations":
             for org in organizations:
                 selected_type = slide.content.get("organization_type")
-                if org.type not in ("producer", "vendor", "sponsor") or selected_type and org.type != selected_type:
+                if selected_type and roles[org.id] != selected_type:
                     continue
                 description = getattr(org, f"description_{locale}") or org.description_nl
                 append_slide(
@@ -254,10 +257,8 @@ async def playlist(
                             "name": org.name,
                             "logo": org.image,
                             "description": description,
-                            "sponsor": org.type == OrganizationType.SPONSOR,
-                            "sponsor_tier": edition.sponsor_tiers.get(str(org.id))
-                            if org.type == OrganizationType.SPONSOR
-                            else None,
+                            "sponsor": roles[org.id] == "sponsor",
+                            "sponsor_tier": entries[org.id].sponsor_tier if roles[org.id] == "sponsor" else None,
                         },
                     )
                 )

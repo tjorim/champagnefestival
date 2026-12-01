@@ -7,8 +7,8 @@ module is responsible only for validating MCP kwargs into a schema instance
 and translating ``HTTPException`` into ``MCPToolError`` at its own boundary.
 
 Partial-update convention differs slightly from strict REST ``model_fields_set``
-semantics for ``organizations``: MCP tool kwargs can't distinguish "omitted" from
-"explicitly null", so ``organizations=None`` always means "leave unchanged" here —
+semantics for ``lineup``: MCP tool kwargs can't distinguish "omitted" from
+"explicitly null", so ``lineup=None`` always means "leave unchanged" here —
 pass an explicit list (including ``[]``) to replace the lineup. See
 ``app/mcp/admin/__init__.py`` for the module-wide convention this follows.
 """
@@ -20,7 +20,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from app.mcp.utils import MCPToolError, as_value_error, dump_response, validate_with_schema
-from app.schemas import EditionCreate, EditionType, EditionUpdate, SponsorTier
+from app.schemas import EditionCreate, EditionLineupEntryIn, EditionType, EditionUpdate
 from app.services import editions_service
 
 
@@ -33,13 +33,12 @@ async def create_edition(
     month: str,
     venue_id: str,
     edition_type: EditionType = "festival",
-    organizations: list[int] | None = None,
-    sponsor_tiers: dict[int, SponsorTier] | None = None,
+    lineup: list[EditionLineupEntryIn] | None = None,
     co_organizer_organization_id: int | None = None,
     active: bool = True,
 ) -> dict:
-    """Create an edition. ``organizations=None`` is treated as an empty lineup (``[]``) and
-    ``sponsor_tiers=None`` as no tiers, matching the REST ``EditionCreate`` schema's defaults."""
+    """Create an edition. ``lineup=None`` is treated as an empty lineup (``[]``), matching the REST
+    ``EditionCreate`` schema's default."""
     body = validate_with_schema(
         EditionCreate,
         id=id,
@@ -47,8 +46,7 @@ async def create_edition(
         month=month,
         venue_id=venue_id,
         edition_type=edition_type,
-        organizations=organizations if organizations is not None else [],
-        sponsor_tiers=sponsor_tiers if sponsor_tiers is not None else {},
+        lineup=lineup if lineup is not None else [],
         co_organizer_organization_id=co_organizer_organization_id,
         active=active,
     )
@@ -77,23 +75,20 @@ async def update_edition(
     month: str | None = None,
     venue_id: str | None = None,
     edition_type: EditionType | None = None,
-    organizations: list[int] | None = None,
-    sponsor_tiers: dict[int, SponsorTier] | None = None,
+    lineup: list[EditionLineupEntryIn] | None = None,
     co_organizer_organization_id: int | None = None,
     clear_co_organizer: bool = False,
     active: bool | None = None,
 ) -> dict:
     """Partially update an edition.
 
-    ``organizations=None`` means "leave the lineup unchanged"; pass an explicit list
+    ``lineup=None`` means "leave the lineup unchanged"; pass an explicit list
     (including ``[]``) to replace it. Changing ``edition_type`` away from
-    ``"festival"`` without an explicit ``organizations`` payload silently clears the
+    ``"festival"`` without an explicit ``lineup`` payload silently clears the
     now-invalid lineup, matching ``app.services.editions_service.apply_edition_update``.
 
-    The lineup order is the order sponsors (and producers) are listed in. ``sponsor_tiers``
-    maps a lineup sponsor's organization id to ``"main"``, ``"partner"`` or ``"supporter"``;
-    ``None`` keeps the existing levels (dropping those of sponsors that left the lineup),
-    while an explicit mapping (including ``{}``) replaces them.
+    Each lineup entry is ``{organization_id, role, sponsor_tier}``; the list order is the
+    order the organizations are listed in.
 
     ``co_organizer_organization_id`` has no natural "clear" sentinel (an unset kwarg
     already means "leave unchanged"), so pass ``clear_co_organizer=True`` to unset
@@ -106,8 +101,7 @@ async def update_edition(
             "month": month,
             "venue_id": venue_id,
             "edition_type": edition_type,
-            "organizations": organizations,
-            "sponsor_tiers": sponsor_tiers,
+            "lineup": lineup,
             "co_organizer_organization_id": co_organizer_organization_id,
             "active": active,
         }.items()

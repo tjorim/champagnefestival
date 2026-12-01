@@ -6,7 +6,11 @@
  * OpenAPI spec version: snapshot
  */
 
-/**
- * Replaces the sponsor levels when given. When omitted, existing levels are kept for sponsors that stay in the lineup.
- */
-export type EditionUpdateSponsorTiers = {[key: string]: 'main' | 'partner' | 'supporter'} | null;
+export type EditionLineupEntryOutRole = typeof EditionLineupEntryOutRole[keyof typeof EditionLineupEntryOutRole];
+
+
+export const EditionLineupEntryOutRole = {
+  producer: 'producer',
+  sponsor: 'sponsor',
+  vendor: 'vendor',
+} as const;

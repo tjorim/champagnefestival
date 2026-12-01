@@ -93,7 +93,10 @@ async def test_active_edition_returns_embedded_venue_and_organizations(client):
             "year": 2026,
             "month": "march",
             "venue_id": venue_id,
-            "organizations": [producer_id, sponsor_id],
+            "lineup": [
+                {"organization_id": producer_id, "role": "producer"},
+                {"organization_id": sponsor_id, "role": "sponsor"},
+            ],
             "active": True,
         },
         headers=ADMIN_HEADERS,
@@ -794,15 +797,11 @@ async def test_standalone_event_rejects_a_second_date(client):
 
 
 @pytest.mark.anyio
-async def test_edition_rejects_vendor_organizations(client):
-    """Vendor-type organizations must not be linked to editions."""
+async def test_lineup_role_is_the_entrys_own_not_the_organization_type(client):
+    """A vendor-type organization can be programmed under another role; the entry states it."""
     r = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
     venue_id = r.json()["id"]
-    r = await client.post(
-        "/api/organizations",
-        json={"name": "Food Vendor", "type": "vendor"},
-        headers=ADMIN_HEADERS,
-    )
+    r = await client.post("/api/organizations", json={"name": "Food Vendor", "type": "vendor"}, headers=ADMIN_HEADERS)
     vendor_id = r.json()["id"]
 
     r = await client.post(
@@ -812,12 +811,52 @@ async def test_edition_rejects_vendor_organizations(client):
             "year": 2026,
             "month": "march",
             "venue_id": venue_id,
-            "organizations": [vendor_id],
+            "lineup": [{"organization_id": vendor_id, "role": "sponsor", "sponsor_tier": "partner"}],
         },
         headers=ADMIN_HEADERS,
     )
-    assert r.status_code == 400
-    assert "vendor" in r.json()["detail"].lower()
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert [item["id"] for item in body["sponsors"]] == [vendor_id]
+    assert body["sponsors"][0]["sponsor_tier"] == "partner"
+    assert body["producers"] == [] and body["vendors"] == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "entries",
+    [
+        [{"organization_id": 1, "role": "producer", "sponsor_tier": "main"}],
+        [{"organization_id": 1, "role": "producer"}, {"organization_id": 1, "role": "sponsor"}],
+        [{"organization_id": 1, "role": "co_organizer"}],
+        [{"organization_id": 1}],
+    ],
+)
+async def test_invalid_lineup_entries_are_rejected(client, entries):
+    r = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
+    r = await client.post(
+        "/api/editions",
+        json={"id": "bad", "year": 2026, "month": "march", "venue_id": r.json()["id"], "lineup": entries},
+        headers=ADMIN_HEADERS,
+    )
+    assert r.status_code == 422, r.text
+
+
+@pytest.mark.anyio
+async def test_unknown_lineup_organization_is_rejected(client):
+    r = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
+    r = await client.post(
+        "/api/editions",
+        json={
+            "id": "bad",
+            "year": 2026,
+            "month": "march",
+            "venue_id": r.json()["id"],
+            "lineup": [{"organization_id": 999999, "role": "producer"}],
+        },
+        headers=ADMIN_HEADERS,
+    )
+    assert r.status_code == 400, r.text
 
 
 @pytest.mark.anyio
@@ -850,7 +889,10 @@ async def test_converting_festival_to_community_edition_clears_organizations(cli
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "festival",
-            "organizations": [producer_id, sponsor_id],
+            "lineup": [
+                {"organization_id": producer_id, "role": "producer"},
+                {"organization_id": sponsor_id, "role": "sponsor"},
+            ],
         },
         headers=ADMIN_HEADERS,
     )
@@ -897,7 +939,7 @@ async def test_implicit_organization_clearing_is_recorded_in_audit_details(clien
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "festival",
-            "organizations": [producer_id],
+            "lineup": [{"organization_id": producer_id, "role": "producer"}],
         },
         headers=ADMIN_HEADERS,
     )
@@ -926,7 +968,7 @@ async def test_implicit_organization_clearing_is_recorded_in_audit_details(clien
         .all()
     )
     assert len(entries) == 1
-    assert entries[0].details.get("organizations_cleared") is True
+    assert entries[0].details.get("lineup_cleared") is True
 
     # A second update to an already-non-festival edition, changing an unrelated
     # field, must NOT claim organizations were cleared again (there's nothing left).
@@ -952,7 +994,7 @@ async def test_implicit_organization_clearing_is_recorded_in_audit_details(clien
         .all()
     )
     assert len(entries) == 2
-    assert "organizations_cleared" not in entries[1].details
+    assert "lineup_cleared" not in entries[1].details
 
 
 @pytest.mark.anyio
@@ -977,7 +1019,7 @@ async def test_converting_festival_to_community_edition_with_explicit_empty_orga
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "festival",
-            "organizations": [producer_id],
+            "lineup": [{"organization_id": producer_id, "role": "producer"}],
         },
         headers=ADMIN_HEADERS,
     )
@@ -985,7 +1027,7 @@ async def test_converting_festival_to_community_edition_with_explicit_empty_orga
 
     r = await client.put(
         "/api/editions/edition-convert-explicit-empty",
-        json={"edition_type": "bourse", "organizations": []},
+        json={"edition_type": "bourse", "lineup": []},
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 200, r.text
@@ -1012,7 +1054,7 @@ async def test_festival_to_festival_edit_preserves_organizations(client):
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "festival",
-            "organizations": [producer_id],
+            "lineup": [{"organization_id": producer_id, "role": "producer"}],
         },
         headers=ADMIN_HEADERS,
     )
@@ -1058,7 +1100,7 @@ async def test_community_edition_update_still_rejects_explicit_organizations(cli
 
     r = await client.put(
         "/api/editions/edition-community-reject",
-        json={"organizations": [producer_id]},
+        json={"lineup": [{"organization_id": producer_id, "role": "producer"}]},
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 400

@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from app.mcp.admin import organizations as mcp_organizations
-from app.models import Edition, Venue
 from tests.helpers import mcp_session_factory
 
 
@@ -111,23 +110,6 @@ async def test_list_organizations_filters_by_type(db_session):
     ids = [e["id"] for e in listed["organizations"]]
     assert producer["id"] in ids
     assert all(e["type"] == "producer" for e in listed["organizations"])
-
-
-async def test_update_organization_blocked_retype_to_vendor_while_linked(db_session):
-    factory = mcp_session_factory(db_session)
-
-    created = await mcp_organizations.create_organization(factory, "admin-1", name="Bollinger", type="producer")
-    organization_id = created["id"]
-
-    db_session.add(Venue(id="venue-1", name="Test Venue"))
-    await db_session.flush()
-    db_session.add(
-        Edition(id="edition-1", year=2099, month="march", venue_id="venue-1", organizations=[organization_id])
-    )
-    await db_session.commit()
-
-    with pytest.raises(ValueError, match="editions still link"):
-        await mcp_organizations.update_organization(factory, "admin-1", organization_id, type="vendor")
 
 
 async def test_mcp_description_update_and_clear(db_session):

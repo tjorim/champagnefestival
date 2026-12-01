@@ -32,57 +32,49 @@ describe("saveEdition", () => {
     active: true,
   };
 
-  it("sends the selected organization ids for a festival edition", async () => {
+  it("sends the lineup entries for a festival edition", async () => {
     const fetchMock = serveJson(editionOut({ id: "2026-march" }));
 
     await saveEdition(
-      { ...basePayload, edition_type: "festival", organizations: [1, 2] },
+      {
+        ...basePayload,
+        edition_type: "festival",
+        lineup: [
+          { organization_id: 1, role: "producer" },
+          { organization_id: 2, role: "sponsor", sponsor_tier: "main" },
+        ],
+      },
 
       "2026-march",
     );
 
     const body = fetchMock[0]!;
-    expect(body.organizations).toEqual([1, 2]);
-  });
-
-  it("sends the lineup order and sponsor levels, and none for off-festival editions", async () => {
-    const festivalFetch = serveJson(editionOut({ id: "2026-march" }));
-    await saveEdition(
-      {
-        ...basePayload,
-        edition_type: "festival",
-        organizations: [3, 1, 2],
-        sponsorTiers: { 3: "main", 2: "supporter" },
-      },
-
-      "2026-march",
-    );
-    expect(festivalFetch[0]!.organizations).toEqual([3, 1, 2]);
-    expect(festivalFetch[0]!.sponsor_tiers).toEqual({ 3: "main", 2: "supporter" });
-
-    const bourseFetch = serveJson(editionOut({ id: "2026-march" }));
-    await saveEdition(
-      { ...basePayload, edition_type: "bourse", organizations: [3], sponsorTiers: { 3: "main" } },
-
-      "2026-march",
-    );
-    expect(bourseFetch[0]!.sponsor_tiers).toEqual({});
+    expect(body.lineup).toEqual([
+      { organization_id: 1, role: "producer" },
+      { organization_id: 2, role: "sponsor", sponsor_tier: "main" },
+    ]);
+    expect(body).not.toHaveProperty("organizations");
+    expect(body).not.toHaveProperty("sponsor_tiers");
   });
 
   it.each(["bourse", "capsule_exchange"] as const)(
-    "explicitly sends an empty organizations list when converting to %s",
+    "explicitly sends an empty lineup when converting to %s",
     async (edition_type) => {
       const fetchMock = serveJson(editionOut({ id: "2026-march" }));
 
       await saveEdition(
-        { ...basePayload, edition_type, organizations: [1, 2] },
+        {
+          ...basePayload,
+          edition_type,
+          lineup: [{ organization_id: 1, role: "sponsor", sponsor_tier: "main" }],
+        },
 
         "2026-march",
       );
 
       const body = fetchMock[0]!;
-      expect(body).toHaveProperty("organizations");
-      expect(body.organizations).toEqual([]);
+      expect(body).toHaveProperty("lineup");
+      expect(body.lineup).toEqual([]);
     },
   );
 });
@@ -188,7 +180,7 @@ describe("error handling", () => {
           edition_type: "festival",
           venueId: "venue-1",
           active: true,
-          organizations: [],
+          lineup: [],
         },
 
         "2026-march",
@@ -210,7 +202,7 @@ describe("error handling", () => {
           edition_type: "festival",
           venueId: "venue-1",
           active: true,
-          organizations: [],
+          lineup: [],
         },
 
         "2026-march",

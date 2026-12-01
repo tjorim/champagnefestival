@@ -1,5 +1,4 @@
-import type { Edition, EditionCreate } from "@/api-types";
-import type { SponsorTier } from "@/config/editions";
+import type { Edition, EditionCreate, EditionLineupEntryIn } from "@/api-types";
 import { m } from "@/paraglide/messages";
 import { adminRequest } from "./adminApi";
 
@@ -22,10 +21,8 @@ export async function saveEdition(
     edition_type: Edition["edition_type"];
     venueId: string;
     active: boolean;
-    /** The lineup, in display order. */
-    organizations: number[];
-    /** Level per lineup sponsor (organization id); sponsors without an entry are untiered. */
-    sponsorTiers?: Record<number, SponsorTier>;
+    /** The lineup entries (organisation, role, sponsor level), in display order. */
+    lineup: EditionLineupEntryIn[];
     /**
      * Omit to leave an existing co-organizer untouched; pass `null` to clear it.
      * The backend only acts on the field when it is present in the payload.
@@ -48,11 +45,10 @@ export async function saveEdition(
         venue_id: payload.venueId,
         edition_type: payload.edition_type,
         active: payload.active,
-        // Always send `organizations` explicitly (even `[]` for off-festival editions) so the
+        // Always send `lineup` explicitly (even `[]` for off-festival editions) so the
         // backend receives an intentional instruction rather than treating the omitted
-        // field as "leave existing associations alone".
-        organizations: payload.edition_type === "festival" ? payload.organizations : [],
-        sponsor_tiers: payload.edition_type === "festival" ? (payload.sponsorTiers ?? {}) : {},
+        // field as "leave the existing lineup alone".
+        lineup: payload.edition_type === "festival" ? payload.lineup : [],
         // Independent of the lineup: any edition type may name a co-organizer.
         ...(payload.coOrganizerOrganizationId === undefined
           ? {}

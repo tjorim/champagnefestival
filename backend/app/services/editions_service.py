@@ -2,7 +2,7 @@
 
 Used by both ``app.routers.editions`` (REST) and ``app.mcp.admin.editions``
 (MCP) so the deferred ``active``/``edition_type`` application, target-value
-computation, implicit organization clearing, the ``deactivate_conflicting_editions``
+computation, implicit lineup clearing, the ``deactivate_conflicting_editions``
 call, and audit-detail assembly for ``create_edition``/``apply_edition_update``
 live in exactly one place instead of two near-identical copies (#860, following
 on from #832 and #855). The payload-building and lookup helpers below back
@@ -21,7 +21,7 @@ boundary (see ``app.mcp.utils.as_value_error``).
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from typing import get_args
 
@@ -31,13 +31,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.vocabularies import OrganizationType
 from app.db.queries import get_or_404
 from app.db.session import violated_constraint_name
-from app.models import Edition, Event, Organization, Venue
+from app.models import Edition, EditionOrganization, Event, Organization, Venue
 from app.schemas import (
     EditionCreate,
     EditionItemOut,
+    EditionLineupEntryIn,
     EditionOut,
     EditionPublicOut,
     EditionScratchpadOut,
@@ -191,26 +191,19 @@ async def _load_organizations_by_ids(db: AsyncSession, ids: set[int]) -> dict[in
     return {organization.id: EditionItemOut.model_validate(organization) for organization in result.scalars().all()}
 
 
-async def validate_organization_ids(db: AsyncSession, organization_ids: list[int]) -> None:
+async def validate_lineup(db: AsyncSession, lineup: Sequence[EditionLineupEntryIn]) -> None:
+    """Every lineup organization must exist and be active.
+
+    The role is the entry's own statement, so the organization's type does not limit it
+    (it only suggests the role when an entry is added, #1654).
+    """
+    organization_ids = [entry.organization_id for entry in lineup]
     if not organization_ids:
         return
-    # Lock the referenced organization rows so a concurrent retype-to-vendor (see
-    # organizations.update_organization, which locks the same rows) can't interleave
-    # with this check and leave a vendor organization linked to an edition lineup.
-    # Ordered by id so two overlapping requests always acquire locks in the same
-    # sequence and can't deadlock against each other.
-    await db.execute(
-        select(Organization.id).where(Organization.id.in_(organization_ids)).order_by(Organization.id).with_for_update()
-    )
     organization_map = await _load_organizations_by_ids(db, set(organization_ids))
-    invalid = [eid for eid in organization_ids if eid not in organization_map]
+    invalid = [organization_id for organization_id in organization_ids if organization_id not in organization_map]
     if invalid:
         raise HTTPException(status_code=400, detail=f"Invalid or inactive organization IDs: {invalid}")
-    vendor_ids = [eid for eid in organization_ids if organization_map[eid].type == OrganizationType.VENDOR]
-    if vendor_ids:
-        raise HTTPException(
-            status_code=400, detail=f"Vendor-type organizations may not be linked to editions: {vendor_ids}"
-        )
 
 
 async def validate_co_organizer(db: AsyncSession, organization_id: int | None) -> None:
@@ -231,36 +224,25 @@ async def validate_co_organizer(db: AsyncSession, organization_id: int | None) -
         )
 
 
-def _tier_map(tiers: Mapping[int, str]) -> dict[str, str]:
-    """The JSON shape stored on ``Edition.sponsor_tiers``: string ids (JSON keys), sorted for stable diffs."""
-    return {str(organization_id): tier for organization_id, tier in sorted(tiers.items())}
+def set_lineup(edition: Edition, lineup: Sequence[EditionLineupEntryIn]) -> None:
+    """Replace the edition's lineup with *lineup*, in list order.
+
+    Existing rows are reused per organization so a reorder or role change updates them in
+    place instead of deleting and re-inserting the same primary key.
+    """
+    existing = {entry.organization_id: entry for entry in edition.lineup}
+    entries = []
+    for position, item in enumerate(lineup):
+        entry = existing.get(item.organization_id) or EditionOrganization(organization_id=item.organization_id)
+        entry.role = item.role
+        entry.sponsor_tier = item.sponsor_tier if item.role == "sponsor" else None
+        entry.position = position
+        entries.append(entry)
+    edition.lineup = entries
 
 
-def pruned_sponsor_tiers(tiers: dict[str, str], organizations: list[int]) -> dict[str, str]:
-    """``tiers`` without entries for organizations that are no longer in the lineup."""
-    lineup = {str(organization_id) for organization_id in organizations}
-    return {organization_id: tier for organization_id, tier in tiers.items() if organization_id in lineup}
-
-
-async def validate_sponsor_tiers(db: AsyncSession, organizations: list[int], tiers: Mapping[int, str]) -> None:
-    """Only sponsors in the edition's lineup can have a level."""
-    if not tiers:
-        return
-    outside_lineup = sorted(set(tiers) - set(organizations))
-    if outside_lineup:
-        raise HTTPException(
-            status_code=400, detail=f"Sponsor tiers set for organizations not in the lineup: {outside_lineup}"
-        )
-    organization_map = await _load_organizations_by_ids(db, set(tiers))
-    not_sponsors = sorted(
-        oid for oid in tiers if oid not in organization_map or organization_map[oid].type != OrganizationType.SPONSOR
-    )
-    if not_sponsors:
-        raise HTTPException(status_code=400, detail=f"Sponsor tiers can only be set for sponsors: {not_sponsors}")
-
-
-def validate_organizations_allowed(edition_type: EditionType, organizations: list[int]) -> None:
-    if edition_type != "festival" and organizations:
+def validate_lineup_allowed(edition_type: EditionType, lineup: Sequence[object]) -> None:
+    if edition_type != "festival" and lineup:
         raise HTTPException(
             status_code=400,
             detail="Organizations are only supported on festival editions.",
@@ -322,7 +304,7 @@ SPONSOR_TIER_ORDER = {tier: rank for rank, tier in enumerate(get_args(SponsorTie
 def _resolve_organizations(
     edition: Edition, organization_map: dict[int, EditionItemOut]
 ) -> tuple[list[EditionItemOut], list[EditionItemOut], list[EditionItemOut]]:
-    """Split the lineup by type, keeping the admin-defined order.
+    """Split the lineup by each entry's role, keeping the admin-defined order.
 
     Sponsors are then ordered by tier (main, partner, supporter, untiered); within a tier
     the lineup order stands. The organization items are shared between editions, so the
@@ -331,19 +313,15 @@ def _resolve_organizations(
     producers: list[EditionItemOut] = []
     sponsors: list[EditionItemOut] = []
     vendors: list[EditionItemOut] = []
-    for organization_id in edition.organizations:
-        item = organization_map.get(organization_id)
+    for entry in edition.lineup:
+        item = organization_map.get(entry.organization_id)
         if item is None:
             continue
-        if item.type == OrganizationType.PRODUCER:
+        if entry.role == "producer":
             producers.append(item)
-        elif item.type == OrganizationType.SPONSOR:
-            sponsors.append(
-                EditionItemOut.model_validate(
-                    {**item.model_dump(), "sponsor_tier": edition.sponsor_tiers.get(str(organization_id))}
-                )
-            )
-        elif item.type == OrganizationType.VENDOR:
+        elif entry.role == "sponsor":
+            sponsors.append(EditionItemOut.model_validate({**item.model_dump(), "sponsor_tier": entry.sponsor_tier}))
+        elif entry.role == "vendor":
             vendors.append(item)
     sponsors.sort(key=lambda sponsor: SPONSOR_TIER_ORDER.get(sponsor.sponsor_tier, len(SPONSOR_TIER_ORDER)))
     return producers, sponsors, vendors
@@ -370,7 +348,7 @@ async def edition_payloads(
     venues = await _load_venues_by_ids(db, {edition.venue_id for edition in editions})
     organization_map = await _load_organizations_by_ids(
         db,
-        {*edition.organizations for edition in editions}
+        {*edition.lineup_organization_ids for edition in editions}
         | {edition.co_organizer_organization_id for edition in editions if edition.co_organizer_organization_id},
     )
     payloads = []
@@ -422,7 +400,7 @@ async def create_edition(
             detail=f"Edition '{body.id}' already exists.",
         )
     await load_venue(db, body.venue_id)
-    validate_organizations_allowed(body.edition_type, body.organizations)
+    validate_lineup_allowed(body.edition_type, body.lineup)
 
     edition = Edition(
         id=body.id,
@@ -430,13 +408,11 @@ async def create_edition(
         month=body.month,
         venue_id=body.venue_id,
         edition_type=body.edition_type,
-        organizations=list(body.organizations),
-        sponsor_tiers=_tier_map(body.sponsor_tiers),
         co_organizer_organization_id=body.co_organizer_organization_id,
         active=body.active,
     )
-    await validate_organization_ids(db, edition.organizations)
-    await validate_sponsor_tiers(db, edition.organizations, body.sponsor_tiers)
+    await validate_lineup(db, body.lineup)
+    set_lineup(edition, body.lineup)
     await validate_co_organizer(db, edition.co_organizer_organization_id)
 
     deactivated: list[str] = []
@@ -490,28 +466,21 @@ async def apply_edition_update(
     target_edition_type: EditionType = body.edition_type or persisted_edition_type
     target_active = body.active if body.active is not None else edition.active
 
-    organizations_implicitly_cleared = False
-    if "organizations" in body.model_fields_set and body.organizations is not None:
-        validate_organizations_allowed(target_edition_type, body.organizations)
-        await validate_organization_ids(db, body.organizations)
-        edition.organizations = list(body.organizations)
-    elif target_edition_type != "festival" and edition.organizations:
-        # The edition type changed away from festival without an explicit organizations
-        # payload — either just now (edition_type in this update) or on an edition
-        # already non-festival before this update. Off-festival editions can't carry
-        # organizations, so clear the now-invalid associations as part of the same atomic
-        # transition instead of rejecting the update.
-        edition.organizations = []
-        organizations_implicitly_cleared = True
+    lineup_implicitly_cleared = False
+    if "lineup" in body.model_fields_set and body.lineup is not None:
+        validate_lineup_allowed(target_edition_type, body.lineup)
+        await validate_lineup(db, body.lineup)
+        set_lineup(edition, body.lineup)
+    elif target_edition_type != "festival" and edition.lineup:
+        # The edition type changed away from festival without an explicit lineup payload —
+        # either just now (edition_type in this update) or on an edition already
+        # non-festival before this update. Off-festival editions can't carry a lineup, so
+        # clear the now-invalid entries as part of the same atomic transition instead of
+        # rejecting the update.
+        edition.lineup = []
+        lineup_implicitly_cleared = True
 
-    validate_organizations_allowed(target_edition_type, edition.organizations)
-
-    if "sponsor_tiers" in body.model_fields_set and body.sponsor_tiers is not None:
-        await validate_sponsor_tiers(db, edition.organizations, body.sponsor_tiers)
-        edition.sponsor_tiers = _tier_map(body.sponsor_tiers)
-    else:
-        # Levels follow their sponsor: dropping one from the lineup drops its level too.
-        edition.sponsor_tiers = pruned_sponsor_tiers(edition.sponsor_tiers, edition.organizations)
+    validate_lineup_allowed(target_edition_type, edition.lineup)
 
     deactivated: list[str] = []
     if target_active:
@@ -526,8 +495,8 @@ async def apply_edition_update(
             setattr(edition, field, getattr(body, field))
 
     details: dict = {"fields_changed": sorted(body.model_fields_set)}
-    if organizations_implicitly_cleared:
-        details["organizations_cleared"] = True
+    if lineup_implicitly_cleared:
+        details["lineup_cleared"] = True
     if deactivated:
         details["deactivated_conflicting_editions"] = deactivated
     await write_audit_entry(

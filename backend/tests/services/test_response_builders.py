@@ -353,7 +353,7 @@ def test_edition_organization_and_floor_plan_composition():
         month="november",
         edition_type="festival",
         active=True,
-        organizations=[1],
+        lineup=[SimpleNamespace(organization_id=1, role="producer", sponsor_tier=None, position=0)],
         flyer_image=None,
         hero_image="hero.jpg",
         share_image=None,
@@ -378,8 +378,8 @@ def test_edition_organization_and_floor_plan_composition():
     )
     assert isinstance(admin, schemas.EditionOut)
     assert isinstance(public, schemas.EditionPublicOut)
-    assert admin.organizations == [1]
-    assert "organizations" not in public.model_dump()
+    assert [(entry.organization_id, entry.role) for entry in admin.lineup] == [(1, "producer")]
+    assert "lineup" not in public.model_dump()
     assert "contact_person" not in public.producers[0].model_dump()
     assert public.producers[0].description_fr is None
     assert utils.edition_summary_to_out(edition).model_dump() == {

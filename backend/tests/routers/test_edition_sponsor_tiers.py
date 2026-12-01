@@ -1,4 +1,4 @@
-"""Sponsor order and tiers on an edition's lineup (#1226)."""
+"""Roles, sponsor order and tiers on an edition's lineup entries (#1226, #1654)."""
 
 from __future__ import annotations
 
@@ -33,19 +33,33 @@ def _names(items: list[dict]) -> list[str]:
     return [item["name"] for item in items]
 
 
+def _entry(organization_id: int, role: str, tier: str | None = None) -> dict:
+    return {"organization_id": organization_id, "role": role, "sponsor_tier": tier}
+
+
+def _positions(edition: dict) -> list[tuple[int, int]]:
+    return [(entry["organization_id"], entry["position"]) for entry in edition["lineup"]]
+
+
 @pytest.mark.anyio
 async def test_sponsors_follow_the_lineup_order_without_tiers(client):
     venue_id = await _venue(client)
     ids = await _lineup(client)
-    lineup = [ids["zeta"], ids["producer_b"], ids["alpha"], ids["mid"], ids["producer_a"]]
+    lineup = [
+        _entry(ids["zeta"], "sponsor"),
+        _entry(ids["producer_b"], "producer"),
+        _entry(ids["alpha"], "sponsor"),
+        _entry(ids["mid"], "sponsor"),
+        _entry(ids["producer_a"], "producer"),
+    ]
     created = await client.post(
         "/api/editions",
-        json={"id": "tiers-order", "year": 2099, "month": "march", "venue_id": venue_id, "organizations": lineup},
+        json={"id": "tiers-order", "year": 2099, "month": "march", "venue_id": venue_id, "lineup": lineup},
         headers=ADMIN_HEADERS,
     )
     assert created.status_code == 201, created.text
     body = created.json()
-    assert body["organizations"] == lineup
+    assert body["lineup"] == [{**entry, "position": index} for index, entry in enumerate(lineup)]
     assert _names(body["sponsors"]) == ["Zeta", "Alpha", "Mid"]
     assert _names(body["producers"]) == ["Bollinger", "Ayala"]
     assert all(sponsor["sponsor_tier"] is None for sponsor in body["sponsors"])
@@ -55,7 +69,6 @@ async def test_sponsors_follow_the_lineup_order_without_tiers(client):
 async def test_tiered_sponsors_are_grouped_by_tier_then_lineup_order(client):
     venue_id = await _venue(client)
     ids = await _lineup(client)
-    lineup = [ids["zeta"], ids["alpha"], ids["mid"], ids["late"]]
     response = await client.post(
         "/api/editions",
         json={
@@ -63,9 +76,13 @@ async def test_tiered_sponsors_are_grouped_by_tier_then_lineup_order(client):
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "organizations": lineup,
-            # "Late" stays untiered and goes last.
-            "sponsor_tiers": {ids["zeta"]: "supporter", ids["alpha"]: "main", ids["mid"]: "supporter"},
+            "lineup": [
+                _entry(ids["zeta"], "sponsor", "supporter"),
+                _entry(ids["alpha"], "sponsor", "main"),
+                _entry(ids["mid"], "sponsor", "supporter"),
+                # "Late" stays untiered and goes last.
+                _entry(ids["late"], "sponsor"),
+            ],
         },
         headers=ADMIN_HEADERS,
     )
@@ -90,8 +107,12 @@ async def test_public_endpoint_returns_the_tiered_order(client):
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "organizations": [ids["zeta"], ids["alpha"], ids["producer_b"], ids["producer_a"]],
-            "sponsor_tiers": {ids["alpha"]: "main", ids["zeta"]: "partner"},
+            "lineup": [
+                _entry(ids["zeta"], "sponsor", "partner"),
+                _entry(ids["alpha"], "sponsor", "main"),
+                _entry(ids["producer_b"], "producer"),
+                _entry(ids["producer_a"], "producer"),
+            ],
         },
         headers=ADMIN_HEADERS,
     )
@@ -113,37 +134,68 @@ async def test_public_endpoint_returns_the_tiered_order(client):
     assert [(s["name"], s["sponsor_tier"]) for s in data["sponsors"]] == [("Alpha", "main"), ("Zeta", "partner")]
     # Producers keep the lineup order; the public site sorts them itself.
     assert _names(data["producers"]) == ["Bollinger", "Ayala"]
-    assert "organizations" not in data
+    assert "lineup" not in data
 
 
 @pytest.mark.anyio
-async def test_tiers_are_validated(client):
+async def test_the_entry_decides_the_display_not_the_organization_type(client):
+    """A producer that sponsors this edition is a sponsor here; a sponsor can also be a producer (#1654)."""
+    venue_id = await _venue(client)
+    ids = await _lineup(client)
+    response = await client.post(
+        "/api/editions",
+        json={
+            "id": "roles-per-edition",
+            "year": 2099,
+            "month": "march",
+            "venue_id": venue_id,
+            "lineup": [
+                _entry(ids["producer_b"], "sponsor", "main"),
+                _entry(ids["alpha"], "producer"),
+            ],
+        },
+        headers=ADMIN_HEADERS,
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert [(s["name"], s["sponsor_tier"]) for s in body["sponsors"]] == [("Bollinger", "main")]
+    assert _names(body["producers"]) == ["Alpha"]
+
+
+@pytest.mark.anyio
+async def test_lineup_entries_are_validated(client):
     venue_id = await _venue(client)
     ids = await _lineup(client)
     base = {"id": "tiers-invalid", "year": 2099, "month": "march", "venue_id": venue_id}
 
     producer_tier = await client.post(
         "/api/editions",
-        json={**base, "organizations": [ids["producer_a"]], "sponsor_tiers": {ids["producer_a"]: "main"}},
+        json={**base, "lineup": [_entry(ids["producer_a"], "producer", "main")]},
         headers=ADMIN_HEADERS,
     )
-    assert producer_tier.status_code == 400
-    assert "only be set for sponsors" in producer_tier.json()["detail"]
+    assert producer_tier.status_code == 422
+    assert "only be set on the sponsor role" in producer_tier.text
 
-    outside_lineup = await client.post(
+    duplicate = await client.post(
         "/api/editions",
-        json={**base, "organizations": [ids["alpha"]], "sponsor_tiers": {ids["zeta"]: "main"}},
+        json={**base, "lineup": [_entry(ids["alpha"], "sponsor"), _entry(ids["alpha"], "producer")]},
         headers=ADMIN_HEADERS,
     )
-    assert outside_lineup.status_code == 400
-    assert "not in the lineup" in outside_lineup.json()["detail"]
+    assert duplicate.status_code == 422
 
     unknown_tier = await client.post(
         "/api/editions",
-        json={**base, "organizations": [ids["alpha"]], "sponsor_tiers": {ids["alpha"]: "platinum"}},
+        json={**base, "lineup": [_entry(ids["alpha"], "sponsor", "platinum")]},
         headers=ADMIN_HEADERS,
     )
     assert unknown_tier.status_code == 422
+
+    legacy = await client.post(
+        "/api/editions",
+        json={**base, "organizations": [ids["alpha"]], "sponsor_tiers": {ids["alpha"]: "main"}},
+        headers=ADMIN_HEADERS,
+    )
+    assert legacy.status_code == 422
 
     listed = await client.get("/api/editions", headers=ADMIN_HEADERS)
     assert all(edition["id"] != "tiers-invalid" for edition in listed.json())
@@ -160,53 +212,71 @@ async def test_reordering_and_retiering_through_update(client):
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "organizations": [ids["alpha"], ids["zeta"], ids["mid"]],
-            "sponsor_tiers": {ids["alpha"]: "main", ids["zeta"]: "partner"},
+            "lineup": [
+                _entry(ids["alpha"], "sponsor", "main"),
+                _entry(ids["zeta"], "sponsor", "partner"),
+                _entry(ids["mid"], "sponsor"),
+            ],
         },
         headers=ADMIN_HEADERS,
     )
 
-    # Reordering the lineup alone keeps the levels.
+    # Omitting the lineup keeps the entries.
+    untouched = await client.put("/api/editions/tiers-update", json={"active": False}, headers=ADMIN_HEADERS)
+    assert _positions(untouched.json()) == [(ids["alpha"], 0), (ids["zeta"], 1), (ids["mid"], 2)]
+
+    # The entries carry the levels, so a reordering states them again.
     reordered = await client.put(
         "/api/editions/tiers-update",
-        json={"organizations": [ids["mid"], ids["zeta"], ids["alpha"]]},
+        json={
+            "lineup": [
+                _entry(ids["mid"], "sponsor"),
+                _entry(ids["zeta"], "sponsor", "partner"),
+                _entry(ids["alpha"], "sponsor", "main"),
+            ]
+        },
         headers=ADMIN_HEADERS,
     )
     assert reordered.status_code == 200, reordered.text
-    assert reordered.json()["organizations"] == [ids["mid"], ids["zeta"], ids["alpha"]]
+    assert _positions(reordered.json()) == [(ids["mid"], 0), (ids["zeta"], 1), (ids["alpha"], 2)]
     assert [(s["name"], s["sponsor_tier"]) for s in reordered.json()["sponsors"]] == [
         ("Alpha", "main"),
         ("Zeta", "partner"),
         ("Mid", None),
     ]
 
-    # Dropping a sponsor from the lineup drops its level; it does not come back when re-added.
-    dropped = await client.put(
-        "/api/editions/tiers-update", json={"organizations": [ids["mid"], ids["zeta"]]}, headers=ADMIN_HEADERS
-    )
-    assert dropped.status_code == 200
-    readded = await client.put(
+    # Changing a role in place keeps the entry's position and drops a tier that no longer applies.
+    reroled = await client.put(
         "/api/editions/tiers-update",
-        json={"organizations": [ids["mid"], ids["zeta"], ids["alpha"]]},
+        json={
+            "lineup": [
+                _entry(ids["mid"], "producer"),
+                _entry(ids["zeta"], "sponsor", "supporter"),
+                _entry(ids["alpha"], "sponsor"),
+            ]
+        },
         headers=ADMIN_HEADERS,
     )
-    assert [(s["name"], s["sponsor_tier"]) for s in readded.json()["sponsors"]] == [
-        ("Zeta", "partner"),
-        ("Mid", None),
+    assert reroled.status_code == 200, reroled.text
+    assert _names(reroled.json()["producers"]) == ["Mid"]
+    assert [(s["name"], s["sponsor_tier"]) for s in reroled.json()["sponsors"]] == [
+        ("Zeta", "supporter"),
         ("Alpha", None),
     ]
 
-    # An explicit mapping replaces all levels; an empty one clears them.
-    retiered = await client.put(
-        "/api/editions/tiers-update", json={"sponsor_tiers": {ids["mid"]: "main"}}, headers=ADMIN_HEADERS
+    # Dropping an entry drops its level; it does not come back when re-added.
+    await client.put(
+        "/api/editions/tiers-update", json={"lineup": [_entry(ids["zeta"], "sponsor")]}, headers=ADMIN_HEADERS
     )
-    assert [(s["name"], s["sponsor_tier"]) for s in retiered.json()["sponsors"]] == [
-        ("Mid", "main"),
-        ("Zeta", None),
-        ("Alpha", None),
-    ]
-    cleared = await client.put("/api/editions/tiers-update", json={"sponsor_tiers": {}}, headers=ADMIN_HEADERS)
-    assert all(s["sponsor_tier"] is None for s in cleared.json()["sponsors"])
+    readded = await client.put(
+        "/api/editions/tiers-update",
+        json={"lineup": [_entry(ids["zeta"], "sponsor"), _entry(ids["alpha"], "sponsor")]},
+        headers=ADMIN_HEADERS,
+    )
+    assert [(s["name"], s["sponsor_tier"]) for s in readded.json()["sponsors"]] == [("Zeta", None), ("Alpha", None)]
+
+    cleared = await client.put("/api/editions/tiers-update", json={"lineup": []}, headers=ADMIN_HEADERS)
+    assert cleared.json()["lineup"] == [] and cleared.json()["sponsors"] == []
 
 
 @pytest.mark.anyio
@@ -220,24 +290,23 @@ async def test_moving_off_festival_clears_the_levels(client):
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "organizations": [ids["alpha"]],
-            "sponsor_tiers": {ids["alpha"]: "main"},
+            "lineup": [_entry(ids["alpha"], "sponsor", "main")],
         },
         headers=ADMIN_HEADERS,
     )
     converted = await client.put("/api/editions/tiers-bourse", json={"edition_type": "bourse"}, headers=ADMIN_HEADERS)
     assert converted.status_code == 200
-    assert converted.json()["organizations"] == []
+    assert converted.json()["lineup"] == []
     back = await client.put(
         "/api/editions/tiers-bourse",
-        json={"edition_type": "festival", "organizations": [ids["alpha"]]},
+        json={"edition_type": "festival", "lineup": [_entry(ids["alpha"], "sponsor")]},
         headers=ADMIN_HEADERS,
     )
     assert back.json()["sponsors"][0]["sponsor_tier"] is None
 
 
 @pytest.mark.anyio
-async def test_deleting_a_sponsor_drops_its_level(client):
+async def test_deleting_a_sponsor_drops_its_entry(client):
     venue_id = await _venue(client)
     ids = await _lineup(client)
     await client.post(
@@ -247,13 +316,12 @@ async def test_deleting_a_sponsor_drops_its_level(client):
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "organizations": [ids["alpha"], ids["zeta"]],
-            "sponsor_tiers": {ids["alpha"]: "main", ids["zeta"]: "partner"},
+            "lineup": [_entry(ids["alpha"], "sponsor", "main"), _entry(ids["zeta"], "sponsor", "partner")],
         },
         headers=ADMIN_HEADERS,
     )
     deleted = await client.delete(f"/api/organizations/{ids['alpha']}", headers=ADMIN_HEADERS)
     assert deleted.status_code == 204, deleted.text
     edition = (await client.get("/api/editions/tiers-delete", headers=ADMIN_HEADERS)).json()
-    assert edition["organizations"] == [ids["zeta"]]
+    assert [entry["organization_id"] for entry in edition["lineup"]] == [ids["zeta"]]
     assert [(s["name"], s["sponsor_tier"]) for s in edition["sponsors"]] == [("Zeta", "partner")]

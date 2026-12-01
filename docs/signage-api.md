@@ -43,8 +43,10 @@ Slides sort by `sort_order`, then stable id. Only active slides with
 `starts_at <= now < ends_at` are included (missing bounds are unbounded).
 An `organizations` slide expands to one slide per active organisation: producers
 alphabetically, vendors alphabetically, sponsors by main/partner/supporter/untiered
-then edition lineup order. Producers/sponsors come from the edition lineup;
-vendors come from areas assigned to the edition's active events, deduplicated
+then edition lineup order. Each organisation's part (producer, sponsor, vendor) and a
+sponsor's level come from its edition lineup entry, not from the organisation's type;
+the slide's `organization_type` filter selects that role. Lineup organisations make up the
+list, plus vendors without a lineup entry that come from areas assigned to the edition's active events, deduplicated
 across layouts. Stand geometry and labels are never projected. Text and
 organisation descriptions fall back to Dutch. Notice text is
 typed once by the organiser and shown exactly as written (any languages are typed
