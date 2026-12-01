@@ -108,3 +108,31 @@ export const seedAuditEntries: AuditEntryOut[] = [
     details: {},
   },
 ];
+
+/** The two text pages migration 025 seeds: unpublished drafts with a title in every language (#1802). */
+export const seedContentPages: import("@/api-types").ContentPageOut[] = [
+  {
+    key: "history",
+    title_nl: "Geschiedenis",
+    title_fr: "Histoire",
+    title_en: "History",
+    body_nl: "",
+    body_fr: null,
+    body_en: null,
+    published: false,
+    created_at: "2026-12-01T09:00:00Z",
+    updated_at: "2026-12-01T09:00:00Z",
+  },
+  {
+    key: "practical-information",
+    title_nl: "Praktische informatie",
+    title_fr: "Informations pratiques",
+    title_en: "Practical information",
+    body_nl: "",
+    body_fr: null,
+    body_en: null,
+    published: false,
+    created_at: "2026-12-01T09:00:00Z",
+    updated_at: "2026-12-01T09:00:00Z",
+  },
+];

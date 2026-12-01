@@ -35,6 +35,7 @@ from app.routers import (
     check_in,
     composer,
     contact,
+    content_pages,
     edition_artwork,
     editions,
     email_categories,
@@ -110,6 +111,16 @@ if settings.sentry_dsn:
         logger.warning("SENTRY_DSN configured but sentry-sdk is not installed — install sentry-sdk[fastapi]")
 
 
+async def _ensure_content_pages() -> None:
+    """Start History and Practical information as unpublished drafts when the database has no row for them yet
+    (migration 025 seeds them on PostgreSQL; a SQLite development instance has no migration)."""
+    from app.db.session import async_session_factory
+    from app.services import content_pages_service
+
+    async with async_session_factory() as db:
+        await content_pages_service.ensure_pages(db)
+
+
 @asynccontextmanager
 async def _app_lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # Startup
@@ -122,6 +133,7 @@ async def _app_lifespan(app: FastAPI) -> AsyncGenerator[None]:
     try:
         await create_tables()
         logger.info("✓ Database tables verified / created")
+        await _ensure_content_pages()
     except Exception as exc:
         logger.error(f"❌ Database initialisation failed: {exc}")
         raise
@@ -317,6 +329,7 @@ app.include_router(my_organizations.router)
 app.include_router(live.router)
 app.include_router(health.router)
 app.include_router(faq.router)
+app.include_router(content_pages.router)
 app.include_router(policies.router)
 app.include_router(settings_router.router)
 app.include_router(public_pages.router)

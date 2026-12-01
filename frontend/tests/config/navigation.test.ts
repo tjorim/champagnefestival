@@ -1,22 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   editionsPageItem,
+  historyPageItem,
   isCurrentPath,
   navigationItems,
   pageLinkPath,
   resolveNavigation,
   type NavigationContext,
   type NavigationItem,
-  type PageNavigationItem,
+  practicalInformationPageItem,
 } from "@/config/navigation";
 
-// An example second page link, so the mechanism is tested with more than the one production has.
-const history: PageNavigationItem = {
-  kind: "page",
-  id: "history",
-  slugs: { nl: "geschiedenis", en: "history", fr: "histoire" },
-  getLabel: () => "History",
-};
+const history = historyPageItem;
 const editions = editionsPageItem;
 const list: NavigationItem[] = [
   editions,
@@ -36,13 +31,17 @@ function context(overrides: Partial<NavigationContext> = {}): NavigationContext 
 }
 
 describe("navigation list", () => {
-  it("links the previous editions and producers pages and has no registration or orders entry in production", () => {
+  it("links the archive, the text pages and the producers page and has no registration or orders entry in production", () => {
     expect(navigationItems.filter((item) => item.kind === "page").map((item) => item.id)).toEqual([
       "editions",
+      "history",
+      "practical-information",
       "participants",
     ]);
     expect(navigationItems.map((item) => item.id)).toEqual([
       "editions",
+      "history",
+      "practical-information",
       "participants",
       "schedule",
       "other-events",
@@ -50,6 +49,14 @@ describe("navigation list", () => {
       "map",
       "contact",
     ]);
+  });
+});
+
+describe("text pages", () => {
+  it("use the translated slugs the backend registry serves", () => {
+    expect(pageLinkPath(practicalInformationPageItem, "nl")).toBe("/praktisch");
+    expect(pageLinkPath(practicalInformationPageItem, "en")).toBe("/en/practical-information");
+    expect(pageLinkPath(practicalInformationPageItem, "fr")).toBe("/fr/pratique");
   });
 });
 

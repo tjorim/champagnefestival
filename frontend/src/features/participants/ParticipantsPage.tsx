@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { PublicField, PublicLabel, PublicOption, PublicSelect } from "@/components/PublicFields";
 import { LogoImage } from "@/features/site/LogoImage";
-import { ArchiveColumn } from "@/features/past-editions/ArchiveColumn";
+import { PageColumn } from "@/components/PageColumn";
 import { pastEditionPath } from "@/lib/editions/pastEditionPath";
 import { pastEditionName } from "@/lib/editions/pastEditionName";
 import { m } from "@/paraglide/messages";
@@ -129,7 +129,7 @@ export default function ParticipantsPage() {
   const total = overview?.participants.length ?? 0;
 
   return (
-    <ArchiveColumn>
+    <PageColumn>
       {query.isPending && (
         <div className="py-12 text-center">
           <Spinner role="status" aria-label={m.ui_loading()} />
@@ -191,6 +191,6 @@ export default function ParticipantsPage() {
           )}
         </>
       )}
-    </ArchiveColumn>
+    </PageColumn>
   );
 }

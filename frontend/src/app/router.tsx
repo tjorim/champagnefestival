@@ -51,6 +51,24 @@ export const EDITION_PATHS = [
   "/fr/editions-precedentes/$editionId",
 ] as const;
 
+// The text pages load on demand too (#1802).
+const HistoryRoute = lazyRouteComponent(
+  () => import("@/features/content-pages/ContentPageRoutes"),
+  "HistoryRoute",
+);
+const PracticalInformationRoute = lazyRouteComponent(
+  () => import("@/features/content-pages/ContentPageRoutes"),
+  "PracticalInformationRoute",
+);
+
+/** The text pages' paths: the slugs of the `history` and `practical-information` page links, per locale. */
+export const HISTORY_PATHS = ["/geschiedenis", "/en/history", "/fr/histoire"] as const;
+export const PRACTICAL_INFORMATION_PATHS = [
+  "/praktisch",
+  "/en/practical-information",
+  "/fr/pratique",
+] as const;
+
 /** The producers overview's paths (#1804): the slugs of the `participants` page link, one per locale. */
 export const PARTICIPANTS_PATHS = ["/producenten", "/en/producers", "/fr/producteurs"] as const;
 
@@ -280,6 +298,20 @@ export function createAppRouter({
           getParentRoute: () => publicLayoutRoute,
           path,
           component: PastEditionRoute,
+        }),
+      ),
+      ...HISTORY_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: HistoryRoute,
+        }),
+      ),
+      ...PRACTICAL_INFORMATION_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: PracticalInformationRoute,
         }),
       ),
       ...PARTICIPANTS_PATHS.map((path) =>

@@ -8,7 +8,7 @@ import { formatDateRange } from "@/lib/format/dateUtils";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import type { PastEditionSummaryOut } from "@/api-types";
-import { ArchiveColumn } from "./ArchiveColumn";
+import { PageColumn } from "@/components/PageColumn";
 import { usePastEditions } from "./usePastEditions";
 
 function EditionRow({ edition }: { edition: PastEditionSummaryOut }) {
@@ -49,7 +49,7 @@ export default function PastEditionsPage() {
   const editions = query.data ?? [];
 
   return (
-    <ArchiveColumn>
+    <PageColumn>
       {query.isPending && (
         <div className="py-12 text-center">
           <Spinner role="status" aria-label={m.ui_loading()} />
@@ -66,6 +66,6 @@ export default function PastEditionsPage() {
           ))}
         </ul>
       )}
-    </ArchiveColumn>
+    </PageColumn>
   );
 }

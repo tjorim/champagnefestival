@@ -50,6 +50,22 @@ export const editionsPageItem: PageNavigationItem = {
   getLabel: () => m.nav_previous_editions(),
 };
 
+/** History (#1802), a managed text page. The id is the page's key in the backend (`content_pages`). */
+export const historyPageItem: PageNavigationItem = {
+  kind: "page",
+  id: "history",
+  slugs: { nl: "geschiedenis", en: "history", fr: "histoire" },
+  getLabel: () => m.nav_history(),
+};
+
+/** Practical information (#1802), a managed text page: getting there, accessibility, what to expect. */
+export const practicalInformationPageItem: PageNavigationItem = {
+  kind: "page",
+  id: "practical-information",
+  slugs: { nl: "praktisch", en: "practical-information", fr: "pratique" },
+  getLabel: () => m.nav_practical_information(),
+};
+
 /** The producers and sponsors of previous editions (#1804): `/producenten`. */
 export const participantsPageItem: PageNavigationItem = {
   kind: "page",
@@ -67,6 +83,8 @@ export const participantsPageItem: PageNavigationItem = {
  */
 export const navigationItems: NavigationItem[] = [
   editionsPageItem,
+  historyPageItem,
+  practicalInformationPageItem,
   participantsPageItem,
   { kind: "anchor", id: "schedule", anchor: "schedule", getLabel: () => m.nav_schedule() },
   {

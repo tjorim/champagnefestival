@@ -167,6 +167,12 @@ def render_privacy_content(*, title: str, html_body: str) -> str:
     return f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}"><h1>{_text(title)}</h1>{html_body}</div>'
 
 
+def render_content_page_content(*, title: str, html_body: str) -> str:
+    """Fragment for a managed text page's `<!--ssr:content-->` slot. *html_body* is already-sanitised output of
+    `app.services.policy_markdown.render_markdown`, the same renderer the privacy policy uses."""
+    return render_privacy_content(title=title, html_body=html_body)
+
+
 def render_past_editions_list_content(*, title: str, lead: str, editions: Sequence[Mapping]) -> str:
     """Fragment for the archive list's `<!--ssr:content-->` slot: each edition as a link with its dates
     and venue. Every item holds `name`, `href`, `dates` and `venue` (already formatted text)."""

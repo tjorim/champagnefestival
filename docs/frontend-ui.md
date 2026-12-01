@@ -140,9 +140,10 @@ header and footer; inner pages keep the shell.
   page registry). A page link appears only when its id is in `usePublishedPages()`, so the
   menu never links to a page that does not exist. `usePublishedPages` asks each page's own
   source: `editions` (Previous editions, #1803) is published while `GET /api/editions/past`
-  lists at least one edition, and `participants` (Producers, #1804) while
-  `GET /api/editions/participants` lists at least one organisation; either stays out while
-  its request is pending or fails. The current
+  lists at least one edition, `participants` (Producers, #1804) while
+  `GET /api/editions/participants` lists at least one organisation, and `history` and
+  `practical-information` (managed text pages, #1802) while `GET /api/content-pages/published`
+  lists them; each stays out while its request is pending or fails. The current
   page's link carries `aria-current="page"` and is underlined (`site-nav-link`,
   `site-mobile-link` and the footer links), which reads in every theme without a
   per-theme rule. The "My orders" entry (#953) stays out until its email gate passes, and no
@@ -198,6 +199,28 @@ the switcher maps `/edities/2025-march` to `/fr/editions-precedentes/2025-march`
 - Photo albums of an edition (#1807) will link from the detail page; the page leaves a marked place
   after the lineup and builds nothing for it yet.
 
+### Managed text pages (#1802)
+
+History (`/geschiedenis`, `/en/history`, `/fr/histoire`) and Practical information (`/praktisch`,
+`/en/practical-information`, `/fr/pratique`) are inner pages in `PublicPage`
+(`src/features/content-pages/ContentPageRoutes.tsx`), loaded lazily by the router (`HISTORY_PATHS` and
+`PRACTICAL_INFORMATION_PATHS` in `src/app/router.tsx`, kept equal to `historyPageItem` and
+`practicalInformationPageItem` in `src/config/navigation.ts` and to the backend's `content_page_defs` by tests).
+One generic mechanism serves both: a page is a row of `content_pages` named by a key, so a later keyed page (the
+press kit's introduction) adds a definition, a migration seed and a route, not a new model.
+
+- The page shows the page header with the title and the backend-rendered, sanitised HTML in the same column the
+  archive uses, with `lang` set to the language the text is written in (Dutch when a translation is missing).
+  There is no registration action. An unpublished or unknown page shows "This page does not exist or has not been
+  published yet"; errors show the translated message, never the response text.
+- The menu links a page only while it is published: `usePublishedPages` reads `GET /api/content-pages/published`
+  (the page's key is its navigation id) and stays empty while that request is pending or fails.
+- **Dashboard.** "Pages" in the Content group lists both pages with the "Unpublished" badge, the NL/FR/EN
+  translation badges, the public path and the usual `PublishUnpublishButton`. The editor is a dialog with one
+  language at a time (title and Markdown text), a live preview rendered by the public renderer
+  (`POST /api/policies/render`, the one sanitiser, debounced) and no images. Pages cannot be created or deleted
+  there: both are seeded as unpublished drafts, because each has fixed, translated URLs. Publishing a page without
+  Dutch text is refused with a translated message (`content_page_body_required`).
 ### Producers and sponsors page (#1804)
 
 `/producenten`, `/en/producers` and `/fr/producteurs` list the producers and sponsors of the previous
@@ -534,6 +557,7 @@ the interface never invents a variant ("Deactivate", a switch, a checkbox):
 | --- | --- | --- | --- |
 | archived | `archived_at` | Kept for history, no longer offered for new use. Existing records that use it keep working and keep showing it. Reversible. | Archive / Restore. Archiving a venue asks (it hides it from new editions); the others do not. |
 | published | `published` (boolean) | Visitor-facing content that visitors can see. Reversible, and nothing is lost by unpublishing. | Publish / Unpublish (`PublishUnpublishButton`, a globe icon). A badge "Unpublished" shows the state in the row. |
+| published (text page) | `published` on `content_pages` (#1802) | History and Practical information are visible to visitors, in the menu and in the sitemap only while published, and only with Dutch text. Unpublishing keeps the text. | Publish / Unpublish on the page's row in "Pages"; the "Unpublished" badge shows the state. |
 | published (edition) | `published` on editions (#1803) | Opts a previous edition into the public archive; visible only when it has also ended and is not current. | Publish / Unpublish on the edition's row; the "Unpublished" badge shows on previous editions. |
 | current | `is_current` on editions only, unique per edition type | The edition the site, the selector and the dashboard default to. Making one current supersedes the previous one of its type. | The "Current edition" checkbox in the edition editor; the card shows a "Current" / "Not current" badge. Ticking it replaces the current edition of the same type. |
 | revoked | `revoked_at` | A credential that was switched off for good. One-way; there is no restore, create a new one. | Revoke (destructive, asks). |
@@ -557,6 +581,7 @@ Rules that apply to every entity:
 | Room | archived | Allowed only while no layout uses it. | Archive once a layout uses it. |
 | Table type | archived | Allowed only while no table uses it. | Archive once a table uses it. |
 | Organisation | archived | Allowed; it also removes the organisation from every edition lineup and deletes its logo. The dashboard offers it only while no edition lineup names the organisation. | Archive once the organisation appears in an edition lineup, so past editions keep their names and logos. |
+| Text page | published (`published`, #1802) | Not offered: the pages are fixed (History, Practical information) and cannot be created or deleted in the dashboard. | Unpublish to take a page down; the text is kept. |
 | FAQ item | published (`published`) | Always allowed; a question has no history to keep. | Unpublish to take it down for a while. |
 | Announcement | published (`published`, with a start/end window and `published_at`) | Always allowed. | Unpublish. The window schedules a published announcement; `published_at` records the last publication. Neither is a second flag. |
 | Signage channel, slide | published (`published`) | Allowed for admins. | Unpublish a channel or slide to take it off the screens without losing its content. |

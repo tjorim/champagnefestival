@@ -1,7 +1,19 @@
 import { expect, it } from "vitest";
-import { EDITIONS_PATHS, EDITION_PATHS, PARTICIPANTS_PATHS } from "@/app/router";
+import {
+  EDITIONS_PATHS,
+  EDITION_PATHS,
+  HISTORY_PATHS,
+  PARTICIPANTS_PATHS,
+  PRACTICAL_INFORMATION_PATHS,
+} from "@/app/router";
 import { localizedPublicPath, pathLocale } from "@/config/localePath";
-import { editionsPageItem, pageLinkPath, participantsPageItem } from "@/config/navigation";
+import {
+  editionsPageItem,
+  historyPageItem,
+  pageLinkPath,
+  participantsPageItem,
+  practicalInformationPageItem,
+} from "@/config/navigation";
 import { pastEditionPath, pastEditionsPath } from "@/lib/editions/pastEditionPath";
 
 it("keeps the router's archive paths equal to the page link's translated slugs", () => {
@@ -31,6 +43,26 @@ it("switches the language of a page path to the target locale's slug, keeping th
   expect(localizedPublicPath("/en/editions/2025-march", "nl")).toBe("/edities/2025-march");
   expect(localizedPublicPath("/fr/editions-precedentes", "en")).toBe("/en/editions");
   expect(localizedPublicPath("/en/editions/", "fr")).toBe("/fr/editions-precedentes");
+});
+
+it("keeps the router's text page paths equal to the page links' translated slugs", () => {
+  expect(HISTORY_PATHS).toEqual(
+    (["nl", "en", "fr"] as const).map((locale) => pageLinkPath(historyPageItem, locale)),
+  );
+  expect(PRACTICAL_INFORMATION_PATHS).toEqual(
+    (["nl", "en", "fr"] as const).map((locale) =>
+      pageLinkPath(practicalInformationPageItem, locale),
+    ),
+  );
+});
+
+it("switches a text page to the target locale's slug", () => {
+  expect(pathLocale("/en/history")).toBe("en");
+  expect(pathLocale("/fr/pratique")).toBe("fr");
+  expect(pathLocale("/en/geschiedenis")).toBeUndefined();
+  expect(localizedPublicPath("/geschiedenis", "fr")).toBe("/fr/histoire");
+  expect(localizedPublicPath("/en/practical-information", "nl")).toBe("/praktisch");
+  expect(localizedPublicPath("/fr/pratique", "en")).toBe("/en/practical-information");
 });
 
 it("keeps the router's producers paths equal to the page link's translated slugs", () => {

@@ -3,6 +3,7 @@ import { http } from "msw/http";
 import {
   seedAuditEntries,
   seedContactMessages,
+  seedContentPages,
   seedEmailCategories,
   seedFaqItems,
   seedPrivacyPolicy,
@@ -66,6 +67,12 @@ export const contentHandlers = [
         content: "",
         updated_at: "2026-01-01T00:00:00Z",
       }),
+  ),
+  http.get(
+    "/api/content-pages",
+    ({ request }) =>
+      requireAuth(request) ??
+      jsonResponse<import("@/api-types").ContentPageOut[]>(seedContentPages),
   ),
   http.get(
     "/api/faq",
