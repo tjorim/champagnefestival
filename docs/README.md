@@ -46,6 +46,9 @@ acceptance gates are satisfied.
 - Composer: [draft lifecycle](../backend/app/services/composer_service.py),
   [dispatch and delivery](../backend/app/services/composer_delivery.py).
 - Public rendering: [routes](../backend/app/routers/public_pages.py),
+  [page registry](../backend/app/services/public_page_registry.py) and
+  [its pages](../backend/app/services/public_page_defs.py),
+  [sitemap](../backend/app/services/public_sitemap.py),
   [shell rendering](../backend/app/services/public_render.py),
   [render cache](../backend/app/services/public_render_cache.py).
 

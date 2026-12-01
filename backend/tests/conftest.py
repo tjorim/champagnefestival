@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 import app.core.ratelimit as ratelimit_module
-import app.routers.public_pages as public_pages_module
+import app.services.public_page_document as public_page_document_module
 from app.core.auth import get_actor_id, get_current_claims, require_admin, require_volunteer
 from app.db import sqlite_compat
 from app.db.base import Base
@@ -56,15 +56,15 @@ def reset_public_render_cache():
     """Reset the #992 render cache and shell-file cache before every test.
 
     Both are process-global singletons (see app.services.public_render_cache
-    and app.routers.public_pages._shell_cache); without a reset, a test that
+    and app.services.public_page_document._shell_cache); without a reset, a test that
     changes settings.frontend_dist_path or seeds different FAQ/edition data
     could see another test's cached render instead of its own.
     """
     # `invalidate()` keeps the stale values as last-known-good, which a later test
     # with a missing shell would be served instead of its own 404.
     public_render_cache._entries.clear()
-    public_pages_module._shell_cache._content = None
-    public_pages_module._shell_cache._mtime = None
+    public_page_document_module._shell_cache._content = None
+    public_page_document_module._shell_cache._mtime = None
 
 
 def _assert_test_database_url(url: str) -> None:

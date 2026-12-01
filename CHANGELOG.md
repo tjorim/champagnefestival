@@ -9,7 +9,8 @@ release, and `node scripts/release.mjs check` (run by CI and by the release work
 two agree. See "Release process" in `AGENTS.md`.
 
 Entries under `### Internal` (backend, infrastructure, CI, dependencies) are left out of what the apps
-show their users. Start a bullet with a scope such as `**Android:**` to limit it to one client or area;
+s- Render the public pages from a registry (#1801, step 3 of #1670): `backend/app/services/public_page_defs.py` lists each page's translated slug per locale, metadata, readable fallback fragment and published instances, and the routes, wrong-locale slug redirects (301), canonical and hreflang links and `/sitemap.xml` are generated from it. `/` and `/privacy` render as before. The static `frontend/public/sitemap.xml` and its template are gone: the backend serves the sitemap, so `tjorim/apps` must route `/sitemap.xml` to the API before this is deployed (see `docs/decisions/992-live-public-render.md`). An unpublished page now 404s instead of serving its last render.
+how their users. Start a bullet with a scope such as `**Android:**` to limit it to one client or area;
 the allowed scopes are listed in `release.config.json`, and `check` validates `[Unreleased]`.
 
 ## [Unreleased]
