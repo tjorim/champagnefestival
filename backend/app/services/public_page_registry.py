@@ -22,6 +22,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
+from urllib.parse import quote
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -117,7 +118,8 @@ def page_path(page: PublicPage, locale: Locale, params: Params | None = None) ->
     path = route_pattern(locale, page.slugs[locale])
     if not params:
         return path
-    return _PLACEHOLDER.sub(lambda m: params[m.group(1)], path)
+    # A value is one path segment: an id with a space, `?` or `#` must not break the URL.
+    return _PLACEHOLDER.sub(lambda m: quote(params[m.group(1)], safe=""), path)
 
 
 def public_url(path: str = "") -> str:

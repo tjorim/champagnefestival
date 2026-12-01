@@ -5,7 +5,12 @@ import {
   isAuditRecordTarget,
 } from "@/features/admin/shared/auditRecordLink";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
-import { AdminAddButton, RowActionButton, RowActions } from "@/components/admin/RowActions";
+import {
+  AdminAddButton,
+  PublishUnpublishButton,
+  RowActionButton,
+  RowActions,
+} from "@/components/admin/RowActions";
 import ConfirmModal from "@/components/ConfirmModal";
 import { editionDisplayName } from "@/lib/editions/editionName";
 import {
@@ -30,7 +35,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { getLocale } from "@/paraglide/runtime";
 import { m } from "@/paraglide/messages";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
-import { deleteEditionById } from "@/lib/api/editionsApi";
+import { deleteEditionById, setEditionPublished } from "@/lib/api/editionsApi";
 import { deleteEditionEvent, fetchEditionEvents, saveEditionEvent } from "@/lib/api/eventsApi";
 import { categoryLabel, useEventCategories } from "@/hooks/useCategories";
 import { queryKeys } from "@/lib/query/queryKeys";
@@ -101,6 +106,10 @@ export default function EditionCard({
     mutationFn: () => deleteEditionById(edition.id),
     retry: false,
   });
+  const publishMutation = useMutation({
+    mutationFn: (published: boolean) => setEditionPublished(edition.id, published),
+    retry: false,
+  });
   const saveEventMutation = useMutation({
     mutationFn: ({
       formData,
@@ -166,6 +175,15 @@ export default function EditionCard({
     }
   }
 
+  async function handleSetPublished(published: boolean) {
+    setSaveError("");
+    try {
+      onUpdated(await publishMutation.mutateAsync(published));
+    } catch (error) {
+      setSaveError(apiErrorMessage(error, m.admin_content_error_save()));
+    }
+  }
+
   async function handleDelete() {
     await deleteEditionMutation.mutateAsync();
     onDeleted(edition.id);
@@ -209,6 +227,9 @@ export default function EditionCard({
               ? m.admin_content_edition_current()
               : m.admin_content_edition_not_current()}
           </Badge>
+          {!edition.is_current && !edition.published && (
+            <Badge variant="secondary">{m.admin_content_unpublished_badge()}</Badge>
+          )}
           <Badge variant="secondary">
             {m.admin_edition_events({ count: sortedEvents.length })}
           </Badge>
@@ -250,6 +271,15 @@ export default function EditionCard({
               icon={PencilIcon}
               label={m.admin_edit_item({ name: displayName })}
               onClick={() => setEditionModalOpen(true)}
+            />
+            {/* Offered on every edition, so one published in advance (it goes public once it has
+                ended and is no longer current) can always be seen and undone. */}
+            <PublishUnpublishButton
+              published={edition.published}
+              name={displayName}
+              disabled={publishMutation.isPending}
+              onPublish={() => handleSetPublished(true)}
+              onUnpublish={() => handleSetPublished(false)}
             />
           </RowActions>
         </CardHeader>

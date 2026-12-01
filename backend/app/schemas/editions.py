@@ -111,6 +111,13 @@ class EditionCreate(EditionMonthInput):
     lineup: Lineup = Field(default_factory=list, description="The lineup entries in display order.")
     co_organizer_organization_id: int | None = None
     is_current: bool = True
+    published: bool = Field(
+        default=False,
+        description=(
+            "Opt the edition into the public archive of previous editions. It becomes visible only "
+            "once it has ended and is no longer the current edition."
+        ),
+    )
 
 
 class EditionUpdate(EditionMonthInput):
@@ -123,10 +130,11 @@ class EditionUpdate(EditionMonthInput):
     )
     co_organizer_organization_id: int | None = None
     is_current: bool | None = None
+    published: bool | None = None
 
     @model_validator(mode="after")
     def reject_null_required_fields(self) -> Self:
-        for field in ("month", "edition_type", "is_current"):
+        for field in ("month", "edition_type", "is_current", "published"):
             if field in self.model_fields_set and getattr(self, field) is None:
                 raise ValueError(f"{field} may be omitted but cannot be null.")
         return self
@@ -134,8 +142,9 @@ class EditionUpdate(EditionMonthInput):
 
 class EditionItemOut(ResponseModel):
     """Slim organization shape embedded in the public edition response.
-    Archived organizations are left out; the contact person and the archive state are
-    intentionally excluded — they are internal admin data."""
+    Archived organizations are left out of the current edition's payloads; the archive of previous
+    editions keeps them, as they took part (`app.services.past_editions_service`). The contact
+    person and the archive state are intentionally excluded — they are internal admin data."""
 
     description_nl: str | None = None
     description_fr: str | None = None

@@ -487,6 +487,8 @@ def edition_to_out(
         hero_image=e.hero_image,
         share_image=e.share_image,
         is_current=e.is_current,
+        # Like `lineup`, only the admin shape carries it: `EditionPublicOut` drops it.
+        published=e.published,
         created_at=e.created_at,
         updated_at=e.updated_at,
     )

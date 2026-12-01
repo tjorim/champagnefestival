@@ -63,6 +63,11 @@ def test_placeholders_are_filled_per_locale():
     assert page_path(album, "en", {"album": "2026"}) == "/en/photos/2026"
 
 
+def test_a_placeholder_value_stays_one_path_segment():
+    album = _page("album", "fotos/{album}", "photos/{album}", "photos/{album}")
+    assert page_path(album, "nl", {"album": "a b?c#d/e"}) == "/fotos/a%20b%3Fc%23d%2Fe"
+
+
 def test_a_page_needs_a_slug_for_every_locale_with_the_same_placeholders():
     with pytest.raises(ValueError, match="slug for each"):
         PublicPage(key="x", slugs={"nl": "x", "en": "x"}, render=_render)  # type: ignore[arg-type]
@@ -157,8 +162,9 @@ async def test_sitemap_escapes_urls(db_session):
     async def list_odd(_db):
         return [PageInstance({"id": "a&b"})]
 
-    odd = _page("odd", "x/{id}", "x/{id}", "x/{id}", list_instances=list_odd)
-    assert f"{settings.public_url.rstrip('/')}/x/a&amp;b" in await render_sitemap(db_session, [odd])
+    odd = _page("odd", "x&y/{id}", "x&y/{id}", "x&y/{id}", list_instances=list_odd)
+    # The value is percent-encoded into the path; the `&` of the slug is escaped for XML.
+    assert f"{settings.public_url.rstrip('/')}/x&amp;y/a%26b" in await render_sitemap(db_session, [odd])
 
 
 async def test_the_registered_pages_produce_a_valid_sitemap(db_session):

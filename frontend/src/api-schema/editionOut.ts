@@ -34,6 +34,8 @@ export type EditionOut = {
   /** Uploaded 1200x630 sharing image path (`og:image`), or null for the default. */
   share_image: string | null;
   is_current: boolean;
+  /** Whether the edition is opted into the public archive; it shows once it has ended and is not current. */
+  published: boolean;
   created_at: string;
   updated_at: string;
 };

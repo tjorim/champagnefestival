@@ -37,6 +37,9 @@ class EditionOut(ResponseModel):
         default=None, description="Uploaded 1200x630 sharing image path (`og:image`), or null for the default."
     )
     is_current: bool
+    published: bool = Field(
+        description="Whether the edition is opted into the public archive; it shows once it has ended and is not current."
+    )
     created_at: datetime
     updated_at: datetime
 

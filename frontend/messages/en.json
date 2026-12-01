@@ -2169,5 +2169,16 @@
   "admin_person_matches_unavailable": "Existing people could not be checked. Search the directory before creating a new person.",
   "page_breadcrumb_label": "Breadcrumb",
   "nav_this_edition": "This edition",
-  "nav_main_label": "Main navigation"
+  "nav_main_label": "Main navigation",
+  "nav_previous_editions": "Previous editions",
+  "past_editions_title": "Previous editions",
+  "past_editions_lead": "A look back at earlier editions of the Champagnefestival: dates, venue, programme and the producers and sponsors who took part.",
+  "past_editions_empty": "There are no previous editions to show yet.",
+  "past_editions_error": "The previous editions could not be loaded.",
+  "past_edition_error": "This edition could not be loaded.",
+  "past_edition_not_found": "This edition is not available.",
+  "past_editions_all": "All previous editions",
+  "past_edition_flyer_alt": "Flyer of {name}",
+  "past_edition_co_organizer": "In collaboration with {name}",
+  "past_edition_venue": "Venue"
 }

@@ -32,7 +32,8 @@ from app.schemas import (
     EditionType,
     EditionUpdate,
 )
-from app.services import edition_artwork, editions_service, stands_service
+from app.schemas.past_editions import PastEditionOut, PastEditionSummaryOut
+from app.services import edition_artwork, editions_service, past_editions_service, stands_service
 from app.services.errors import ServiceError, to_http_exception
 
 router = APIRouter(prefix="/api/editions", tags=["editions"])
@@ -87,6 +88,40 @@ async def list_upcoming_editions(
     return await editions_service.edition_payloads(
         db, editions_service.sorted_editions(upcoming, active_only=True), active_only=True, public=True, locale=locale
     )
+
+
+@router.get("/past", response_model=list[PastEditionSummaryOut])
+async def list_past_editions(response: Response, db: AsyncSession = Depends(get_db)) -> list[PastEditionSummaryOut]:
+    """The archive of previous editions (#1803), newest first.
+
+    Unauthenticated and safe to cache. Lists only editions that an admin published, that are no
+    longer the current edition and that have ended; see `app.services.past_editions_service` for the
+    one rule. Unpublished, current and unfinished editions never appear, and the rows carry dates,
+    venue and artwork only.
+    """
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return await past_editions_service.summaries(db, await past_editions_service.load_public_editions(db))
+
+
+@router.get("/past/{edition_id}", response_model=PastEditionOut)
+async def get_past_edition(
+    edition_id: str,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    locale: Language | None = Query(default=None),
+) -> PastEditionOut:
+    """One previous edition (#1803): dates, venue, artwork, programme, producers and sponsors by tier.
+
+    Unauthenticated. An edition that is unknown, unpublished, current or not yet finished answers the
+    same 404, so the response never says that it exists. `locale` resolves the programme texts, falling
+    back to Dutch. No registration, product or personal data is part of this shape.
+    """
+    edition = await past_editions_service.find_public_edition(db, edition_id)
+    payload = await past_editions_service.detail(db, edition, locale=locale) if edition is not None else None
+    if payload is None:
+        raise HTTPException(status_code=404, detail="Edition not found.")
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return payload
 
 
 @router.get("/{edition_id}/stands", response_model=EditionStandsOut)

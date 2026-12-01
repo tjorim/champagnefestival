@@ -12,16 +12,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PublicShellFrame } from "@/app/layout/PublicShell";
 
-// Production has no page link yet, so the shell is exercised with two example pages.
+// Production links the archive of previous editions; the shell is also exercised with a second example page.
 vi.mock("@/config/navigation", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/config/navigation")>();
   const pages: import("@/config/navigation").NavigationItem[] = [
-    {
-      kind: "page",
-      id: "editions",
-      slugs: { nl: "edities", en: "editions", fr: "editions" },
-      getLabel: () => "Previous editions",
-    },
     {
       kind: "page",
       id: "history",
@@ -29,7 +23,8 @@ vi.mock("@/config/navigation", async (importOriginal) => {
       getLabel: () => "History",
     },
   ];
-  return { ...original, navigationItems: [...pages, ...original.navigationItems] };
+  const [editions, ...rest] = original.navigationItems;
+  return { ...original, navigationItems: [editions!, ...pages, ...rest] };
 });
 
 vi.mock("@/app/layout/usePublishedPages", () => ({

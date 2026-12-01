@@ -48,6 +48,8 @@ export function EditionsSection({
     () =>
       invalidateAdmin(queryClient, [
         activeEditionQueryKey,
+        // The public archive (and the menu link to it) follows publication and the current edition.
+        queryKeys.pastEditions,
         queryKeys.admin.activeEdition,
         queryKeys.admin.activeEditionEvents,
         queryKeys.admin.editionStats,

@@ -98,6 +98,31 @@ locale, each with reciprocal `xhtml:link` alternates, cached like a page. It rep
 `NotFoundError` now drops its cache entry instead of serving a stale copy, so unpublishing a page
 takes effect on the next request.
 
+## Previous editions pages (#1803)
+
+Step 4 of #1670 registers two pages in `backend/app/services/public_page_editions.py`:
+
+| Page | Dutch | English | French | Instances |
+| --- | --- | --- | --- | --- |
+| `editions` (list) | `/edities` | `/en/editions` | `/fr/editions-precedentes` | one while at least one edition is public, else none and a 404 |
+| `edition` (detail) | `/edities/{id}` | `/en/editions/{id}` | `/fr/editions-precedentes/{id}` | one per public edition, with the edition's last update as `lastmod` |
+
+An edition is public only when it is `published`, not `is_current` and has ended (its last
+programme date, the active events that are not volunteers-only, is before today).
+`app.services.past_editions_service` is the one place that rule lives; the renderer, the lister and
+`GET /api/editions/past[/{id}]` all call it, so an unpublished, current, unfinished or unknown edition
+is a 404 that looks the same for each cause and never appears in the sitemap. Writes to an edition
+already notify the render cache (`commit_or_conflict`), and the 60-second TTL bounds a missed
+notification. The fragment lists the edition's name, dates, venue, programme, producers and sponsors
+by level as plain escaped text (no JSON-LD: a finished edition offers nothing to book). Visible text
+comes from `frontend_i18n_snippets.py` (month names, edition type, section titles), kept equal to the
+frontend messages by `tests/services/test_jsonld_service.py`.
+
+Caddy must route `/edities`, `/edities/*`, `/en/editions`, `/en/editions/*`,
+`/fr/editions-precedentes` and `/fr/editions-precedentes/*` to the API, and also the slugs the other
+locales redirect (`/en/edities`, `/fr/editions` and so on, see the printed route list), with the usual
+static fallback on a 404.
+
 ## Deployment
 
 The API needs a read-only mount of the same frontend build Caddy serves.
@@ -114,7 +139,7 @@ Today the registry answers `GET` on exactly these paths:
 
 Every page added later adds its own paths, each locale under its own prefix, and also the slugs
 of the other locales (they answer with a redirect). A dynamic page adds a pattern such as
-`/edities/*`. The list can be printed from the registry:
+`/edities/*` (the previous editions pages, #1803). The list can be printed from the registry:
 
 ```bash
 cd backend && uv run python -c "from app.routers.public_pages import PUBLIC_PAGES; from app.services.public_page_registry import page_routes; [print(r.pattern) for r in page_routes(PUBLIC_PAGES)]"

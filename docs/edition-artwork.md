@@ -70,6 +70,11 @@ payloads. Each change writes an `edition_artwork_updated` audit entry
 
 ## Frontend and public render
 
+The pages of previous editions (#1803) show a finished edition's `hero_image`, else its `flyer_image`
+(through `managedArtwork`, so only managed uploads are shown), and use its `share_image` (else the
+hero) as the page's `og:image`. Nothing is shown when a slot is empty: those pages have no static
+fallback image.
+
 * `MaintenancePage` shows the active edition's `flyer_image`; when it fails to load
   it falls back to `/images/flyer.jpg`, then to the placeholder.
 * `useEditionHeroImage` publishes the validated hero path as the CSS variable

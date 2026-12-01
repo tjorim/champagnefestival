@@ -14,7 +14,19 @@ import json
 from datetime import date
 from pathlib import Path
 
-from app.services.frontend_i18n_snippets import FAQ_TITLE, FESTIVAL_NAME, SCHEDULE_TITLE, WELCOME_SUBTITLE
+from app.services.frontend_i18n_snippets import (
+    EDITION_TYPE_LABEL,
+    FAQ_TITLE,
+    FESTIVAL_NAME,
+    MONTH_NAME,
+    PAST_EDITIONS_LEAD,
+    PAST_EDITIONS_TITLE,
+    PRODUCERS_TITLE,
+    SCHEDULE_TITLE,
+    SPONSOR_TIER_LABEL,
+    SPONSORS_TITLE,
+    WELCOME_SUBTITLE,
+)
 from app.services.jsonld_service import build_event_json_ld
 
 _FIXTURE = Path(__file__).parents[3] / "docs" / "fixtures" / "jsonld-edition.json"
@@ -169,3 +181,37 @@ def test_frontend_i18n_snippets_match_the_real_translation_files():
         assert messages["welcome_subtitle"] == welcome_subtitle
         assert messages["faq_title"] == FAQ_TITLE[locale]
         assert messages["schedule_title"] == SCHEDULE_TITLE[locale]
+
+
+def test_previous_editions_snippets_match_the_real_translation_files():
+    """The archive pages' server-rendered text (#1803) is duplicated from the frontend messages."""
+    for locale in ("nl", "en", "fr"):
+        messages = json.loads((_MESSAGES_DIR / f"{locale}.json").read_text(encoding="utf-8"))
+        assert messages["past_editions_title"] == PAST_EDITIONS_TITLE[locale]
+        assert messages["nav_previous_editions"] == PAST_EDITIONS_TITLE[locale]
+        assert messages["past_editions_lead"] == PAST_EDITIONS_LEAD[locale]
+        assert messages["producers_title"] == PRODUCERS_TITLE[locale]
+        assert messages["sponsors_title"] == SPONSORS_TITLE[locale]
+        for tier, labels in SPONSOR_TIER_LABEL.items():
+            assert messages[f"sponsor_tier_{tier}"] == labels[locale]
+        assert messages["edition_type_bourse"] == EDITION_TYPE_LABEL["bourse"][locale]
+        assert messages["edition_type_capsule_exchange"] == EDITION_TYPE_LABEL["capsule_exchange"][locale]
+        assert messages["festival_name"] == EDITION_TYPE_LABEL["festival"][locale]
+
+
+def test_month_names_match_what_the_browser_prints():
+    """`pastEditionName` (frontend) formats the month with Intl; the server uses this table."""
+    assert MONTH_NAME["nl"]["march"] == "maart" and MONTH_NAME["fr"]["march"] == "mars"
+    assert MONTH_NAME["en"]["march"] == "March" and MONTH_NAME["fr"]["august"] == "août"
+    assert all(len(names) == 12 for names in MONTH_NAME.values())
+
+
+def test_server_dates_read_like_the_browser_prints_them():
+    from datetime import date
+
+    from app.services.frontend_i18n_snippets import format_date, format_date_range
+
+    assert format_date(date(2025, 3, 8), "nl") == "8 maart 2025"
+    assert format_date_range(date(2025, 3, 7), date(2025, 3, 9), "en") == "7 – 9 March 2025"
+    assert format_date_range(date(2025, 3, 7), date(2025, 3, 7), "fr") == "7 mars 2025"
+    assert format_date_range(date(2025, 2, 28), date(2025, 3, 2), "fr") == "28 février 2025 – 2 mars 2025"

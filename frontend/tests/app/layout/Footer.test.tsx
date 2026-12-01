@@ -26,6 +26,8 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
+vi.mock("@/app/layout/usePublishedPages", () => ({ usePublishedPages: () => new Set<string>() }));
+
 vi.mock("@/hooks/useOtherEvents", () => ({
   useOtherEventItems: () => ({
     items: [{ id: "event-1" }],

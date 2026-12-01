@@ -116,6 +116,7 @@ describe("saving a festival edition submits its lineup entries", () => {
           dates: [],
           events: [],
           is_current: true,
+          published: false,
         });
       }),
     );

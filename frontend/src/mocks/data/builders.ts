@@ -160,6 +160,7 @@ export function editionOut(overrides: Partial<EditionOut> = {}): EditionOut {
     hero_image: null,
     share_image: null,
     is_current: true,
+    published: false,
     created_at: "",
     updated_at: "",
     ...overrides,

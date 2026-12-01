@@ -10,8 +10,9 @@ import type { OrganizationType } from './organizationType';
 
 /**
  * Slim organization shape embedded in the public edition response.
- * Archived organizations are left out; the contact person and the archive state are
- * intentionally excluded — they are internal admin data.
+ * Archived organizations are left out of the current edition's payloads; the archive of previous
+ * editions keeps them, as they took part (`app.services.past_editions_service`). The contact
+ * person and the archive state are intentionally excluded — they are internal admin data.
  */
 export type EditionItemOut = {
   description_nl: string | null;

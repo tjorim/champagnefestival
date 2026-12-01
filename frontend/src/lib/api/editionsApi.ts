@@ -62,6 +62,24 @@ export async function saveEdition(
   return (await response.json()) as Edition;
 }
 
+/**
+ * Publish or unpublish an edition in the public archive of previous editions (#1803). An absolute
+ * value on a named row, so repeating it after an ambiguous failure reaches the same state;
+ * `docs/retry-safety.md` lists it. It only shows once the edition has ended and is not current.
+ */
+export async function setEditionPublished(editionId: string, published: boolean): Promise<Edition> {
+  const response = await adminRequest(
+    `/api/editions/${encodeURIComponent(editionId)}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ published }),
+    },
+    m.admin_api_update_edition(),
+  );
+  return (await response.json()) as Edition;
+}
+
 export async function deleteEditionById(editionId: string): Promise<string> {
   await adminRequest(
     `/api/editions/${editionId}`,
