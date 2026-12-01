@@ -15,6 +15,6 @@ export type EditionLineupEntryIn = {
   organization_id: number;
   /** The organization's part in this edition. `organizations.type` only suggests it; this value is what the site, signage and exports show. */
   role: EditionLineupEntryInRole;
-  /** Sponsor level; only for the `sponsor` role. A sponsor without one is untiered. */
+  /** Sponsor level; only for the `sponsor` role. A sponsor without one is untiered. On update, leaving the field out keeps the level already stored for that sponsor; null clears it. */
   sponsor_tier?: EditionLineupEntryInSponsorTier;
 };

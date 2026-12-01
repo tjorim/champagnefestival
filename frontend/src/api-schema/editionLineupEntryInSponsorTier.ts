@@ -7,7 +7,7 @@
  */
 
 /**
- * Sponsor level; only for the `sponsor` role. A sponsor without one is untiered.
+ * Sponsor level; only for the `sponsor` role. A sponsor without one is untiered. On update, leaving the field out keeps the level already stored for that sponsor; null clears it.
  */
 export type EditionLineupEntryInSponsorTier = typeof EditionLineupEntryInSponsorTier[keyof typeof EditionLineupEntryInSponsorTier] | null;
 

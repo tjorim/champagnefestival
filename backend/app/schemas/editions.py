@@ -69,7 +69,11 @@ class EditionLineupEntryIn(RequestModel):
         )
     )
     sponsor_tier: SponsorTier | None = Field(
-        default=None, description="Sponsor level; only for the `sponsor` role. A sponsor without one is untiered."
+        default=None,
+        description=(
+            "Sponsor level; only for the `sponsor` role. A sponsor without one is untiered. On update, "
+            "leaving the field out keeps the level already stored for that sponsor; null clears it."
+        ),
     )
 
     @model_validator(mode="after")

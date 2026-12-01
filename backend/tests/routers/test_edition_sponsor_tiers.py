@@ -325,3 +325,75 @@ async def test_deleting_a_sponsor_drops_its_entry(client):
     edition = (await client.get("/api/editions/tiers-delete", headers=ADMIN_HEADERS)).json()
     assert [entry["organization_id"] for entry in edition["lineup"]] == [ids["zeta"]]
     assert [(s["name"], s["sponsor_tier"]) for s in edition["sponsors"]] == [("Zeta", "partner")]
+
+
+@pytest.mark.anyio
+async def test_an_entry_without_sponsor_tier_keeps_the_stored_level_and_null_clears_it(client):
+    venue_id = await _venue(client)
+    ids = await _lineup(client)
+    await client.post(
+        "/api/editions",
+        json={
+            "id": "tiers-omit",
+            "year": 2099,
+            "month": "march",
+            "venue_id": venue_id,
+            "lineup": [_entry(ids["alpha"], "sponsor", "main"), _entry(ids["zeta"], "sponsor", "partner")],
+        },
+        headers=ADMIN_HEADERS,
+    )
+    reordered = await client.put(
+        "/api/editions/tiers-omit",
+        json={
+            "lineup": [
+                {"organization_id": ids["zeta"], "role": "sponsor"},
+                {"organization_id": ids["alpha"], "role": "sponsor", "sponsor_tier": None},
+            ]
+        },
+        headers=ADMIN_HEADERS,
+    )
+    assert reordered.status_code == 200, reordered.text
+    assert [(entry["organization_id"], entry["sponsor_tier"]) for entry in reordered.json()["lineup"]] == [
+        (ids["zeta"], "partner"),
+        (ids["alpha"], None),
+    ]
+
+
+@pytest.mark.anyio
+async def test_the_lineup_can_be_sent_back_after_an_organization_is_archived(client):
+    venue_id = await _venue(client)
+    ids = await _lineup(client)
+    await client.post(
+        "/api/editions",
+        json={
+            "id": "tiers-archived",
+            "year": 2099,
+            "month": "march",
+            "venue_id": venue_id,
+            "lineup": [_entry(ids["alpha"], "sponsor", "main"), _entry(ids["producer_a"], "producer")],
+        },
+        headers=ADMIN_HEADERS,
+    )
+    archived = await client.put(f"/api/organizations/{ids['alpha']}", json={"active": False}, headers=ADMIN_HEADERS)
+    assert archived.status_code == 200, archived.text
+    edition = (await client.get("/api/editions/tiers-archived", headers=ADMIN_HEADERS)).json()
+    assert [entry["organization_id"] for entry in edition["lineup"]] == [ids["alpha"], ids["producer_a"]]
+
+    resent = await client.put("/api/editions/tiers-archived", json={"lineup": edition["lineup"]}, headers=ADMIN_HEADERS)
+    assert resent.status_code == 422  # the response adds `position`, which is not a request field
+    resent = await client.put(
+        "/api/editions/tiers-archived",
+        json={"lineup": [{k: v for k, v in entry.items() if k != "position"} for entry in edition["lineup"]]},
+        headers=ADMIN_HEADERS,
+    )
+    assert resent.status_code == 200, resent.text
+
+    # A new archived organization still cannot join.
+    other = await client.put(f"/api/organizations/{ids['zeta']}", json={"active": False}, headers=ADMIN_HEADERS)
+    assert other.status_code == 200
+    rejected = await client.put(
+        "/api/editions/tiers-archived",
+        json={"lineup": [*edition["lineup"][:0], _entry(ids["zeta"], "sponsor")]},
+        headers=ADMIN_HEADERS,
+    )
+    assert rejected.status_code == 400

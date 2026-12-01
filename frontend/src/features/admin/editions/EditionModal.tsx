@@ -234,8 +234,8 @@ export default function EditionModal({
           lineup: value.lineup.map((entry: DraftEntry) => ({
             organization_id: entry.id,
             role: entry.role,
-            // A level belongs to the sponsor role only.
-            ...(entry.role === "sponsor" && entry.tier ? { sponsor_tier: entry.tier } : {}),
+            // A level belongs to the sponsor role only; null clears it (leaving it out would keep the stored one).
+            ...(entry.role === "sponsor" ? { sponsor_tier: entry.tier } : {}),
           })),
           // Any edition type may name one; it is not part of the lineup.
           coOrganizerOrganizationId: value.coOrganizerId ? Number(value.coOrganizerId) : null,

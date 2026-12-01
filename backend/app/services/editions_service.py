@@ -21,7 +21,7 @@ boundary (see ``app.mcp.utils.as_value_error``).
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, date, datetime
 from typing import get_args
 
@@ -191,17 +191,32 @@ async def _load_organizations_by_ids(db: AsyncSession, ids: set[int]) -> dict[in
     return {organization.id: EditionItemOut.model_validate(organization) for organization in result.scalars().all()}
 
 
-async def validate_lineup(db: AsyncSession, lineup: Sequence[EditionLineupEntryIn]) -> None:
-    """Every lineup organization must exist and be active.
+async def validate_lineup(
+    db: AsyncSession, lineup: Sequence[EditionLineupEntryIn], *, stored_ids: Collection[int] = ()
+) -> None:
+    """Every lineup organization must exist and be active, except ones already in the stored lineup.
 
     The role is the entry's own statement, so the organization's type does not limit it
-    (it only suggests the role when an entry is added, #1654).
+    (it only suggests the role when an entry is added, #1654). An organization archived after
+    it joined stays in the lineup (`stored_ids`) so a client can send the lineup back unchanged.
     """
     organization_ids = [entry.organization_id for entry in lineup]
     if not organization_ids:
         return
+    # Lock the referenced organization rows so a concurrent deactivation (see
+    # organization_changes.lock_organization, which locks the same rows) can't
+    # interleave with this check and leave an inactive organization newly linked to an edition.
+    # Ordered by id so two overlapping requests always acquire locks in the same sequence and
+    # can't deadlock against each other.
+    await db.execute(
+        select(Organization.id).where(Organization.id.in_(organization_ids)).order_by(Organization.id).with_for_update()
+    )
     organization_map = await _load_organizations_by_ids(db, set(organization_ids))
-    invalid = [organization_id for organization_id in organization_ids if organization_id not in organization_map]
+    invalid = [
+        organization_id
+        for organization_id in organization_ids
+        if organization_id not in organization_map and organization_id not in stored_ids
+    ]
     if invalid:
         raise HTTPException(status_code=400, detail=f"Invalid or inactive organization IDs: {invalid}")
 
@@ -234,8 +249,10 @@ def set_lineup(edition: Edition, lineup: Sequence[EditionLineupEntryIn]) -> None
     entries = []
     for position, item in enumerate(lineup):
         entry = existing.get(item.organization_id) or EditionOrganization(organization_id=item.organization_id)
+        # A sponsor that leaves `sponsor_tier` out keeps the stored level; null clears it.
+        keep_tier = "sponsor_tier" not in item.model_fields_set and entry.role == "sponsor"
+        entry.sponsor_tier = entry.sponsor_tier if keep_tier else item.sponsor_tier if item.role == "sponsor" else None
         entry.role = item.role
-        entry.sponsor_tier = item.sponsor_tier if item.role == "sponsor" else None
         entry.position = position
         entries.append(entry)
     edition.lineup = entries
@@ -469,7 +486,7 @@ async def apply_edition_update(
     lineup_implicitly_cleared = False
     if "lineup" in body.model_fields_set and body.lineup is not None:
         validate_lineup_allowed(target_edition_type, body.lineup)
-        await validate_lineup(db, body.lineup)
+        await validate_lineup(db, body.lineup, stored_ids=edition.lineup_organization_ids)
         set_lineup(edition, body.lineup)
     elif target_edition_type != "festival" and edition.lineup:
         # The edition type changed away from festival without an explicit lineup payload —

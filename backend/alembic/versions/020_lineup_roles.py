@@ -18,7 +18,9 @@ without a role.
 
 Downgrade drops the column and its CHECK. The role itself is not kept: older code derives it again from
 ``organizations.type``, so a role that was changed away from the organization's type reverts to that type.
-Lineup order and sponsor tiers are untouched.
+Lineup order and sponsor tiers are untouched. Before rolling back, retype or remove any organization that the
+lineup now holds with a role that differs from its type and whose type is ``vendor``: older code rejects a
+vendor-type organization in a lineup, so that edition could not be saved until it is removed.
 
 Revision ID: 020
 Revises: 019
