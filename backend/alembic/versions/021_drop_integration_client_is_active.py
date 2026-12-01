@@ -11,7 +11,9 @@ The upgrade is written so that odd legacy data cannot fail it or let a credentia
 * a row with ``is_active = true`` and a ``revoked_at`` cannot be produced by the application. The old code
   accepted it; the new code rejects it, which is the safe reading of "revoked". Nothing is changed for it.
 
-The column is dropped only after the backfill, in the same transaction.
+The column is dropped only after the backfill, in the same transaction. Code from before this revision selects
+``is_active``, so run the upgrade with the previous release stopped (stop, migrate, start the new release);
+an overlapping old instance fails every integration-client authentication until it is replaced.
 
 Downgrade re-adds ``is_active`` (``NOT NULL``, default true) and sets it to ``revoked_at IS NULL``, so every
 revoked client stays rejected by the older code. Revocation times are untouched and nothing else is lost.

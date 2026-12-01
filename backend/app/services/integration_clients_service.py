@@ -195,8 +195,8 @@ async def check_rate_limit(db: AsyncSession, client_id: str) -> bool:
 async def authenticate_integration_client(db: AsyncSession, raw_token: str) -> IntegrationClient | None:
     """Validate a raw bearer token against the integration_clients table.
 
-    Returns the active, rate-limit-passing client, or ``None`` on any failure
-    (unknown token, inactive/revoked client, rate limit exceeded) — deliberately
+    Returns the non-revoked, rate-limit-passing client, or ``None`` on any failure
+    (unknown token, revoked client, rate limit exceeded) — deliberately
     a single opaque failure mode so a caller can't distinguish "wrong token"
     from "right token, but revoked" or "right token, but rate limited".
     Updates ``last_used_at`` (throttled, like app.services.pebble_access, to

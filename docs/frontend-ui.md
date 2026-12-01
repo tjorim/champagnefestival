@@ -430,8 +430,13 @@ venue asks because it hides it from new editions.
 ### Active, archived, published, current and revoked (#1661, #1796)
 
 `active` used to mean something different on almost every entity. Each state now
-has one name, one dashboard label and one control. The columns and the dashboard
-follow in slices; this section is the rule they apply.
+has one name, one dashboard label and one control. This section is the target
+rule. Only the integration client's `revoked_at` exists today; `archived_at` for
+venues, rooms, table types, organisations, stamp card types and order questions
+(#1797) and Publish/Unpublish for FAQ, announcements and signage plus naming the
+current edition (#1798) follow, and until then those rows still use `active`
+and their old labels. The delete rules below describe what the services enforce
+today, except that "archive instead" is offered only once its slice lands.
 
 | Term | Column | Meaning | Control (row action) |
 | --- | --- | --- | --- |
