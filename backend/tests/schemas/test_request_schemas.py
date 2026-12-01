@@ -25,7 +25,7 @@ def test_all_request_model_subclasses_inherit_strict_validation() -> None:
     assert all(model.model_config.get("extra") == "forbid" for model in request_models)
 
 
-@pytest.mark.parametrize("field", ["edition_type", "active"])
+@pytest.mark.parametrize("field", ["edition_type", "is_current"])
 def test_edition_update_rejects_null_non_nullable_fields(field: str) -> None:
     with pytest.raises(ValidationError, match=f"{field} may be omitted but cannot be null"):
         EditionUpdate.model_validate({field: None})
@@ -36,7 +36,7 @@ def test_edition_update_rejects_null_non_nullable_fields(field: str) -> None:
     [
         ("CategoryCreate", "CategoryUpdate", "sort_order"),
         ("AnnouncementWrite", "AnnouncementUpdate", "level"),
-        ("AnnouncementWrite", "AnnouncementUpdate", "active"),
+        ("AnnouncementWrite", "AnnouncementUpdate", "published"),
         ("ComposedMessageWrite", "ComposedMessageUpdate", "level"),
         ("ComposedMessageWrite", "ComposedMessageUpdate", "channels"),
     ],

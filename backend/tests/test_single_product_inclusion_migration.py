@@ -14,10 +14,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, lazyload
 
 from alembic import command
-from app.models import Edition, Event, Product, Venue
+from app.models import Event, Product, Venue
 from app.schemas import OrderItemRequest
 from app.services import product_inventory as inventory
-from tests.helpers import requires_postgres
+from tests.helpers import insert_edition_before_023, requires_postgres
 
 pytestmark = requires_postgres("the Alembic migrations target PostgreSQL")
 
@@ -62,7 +62,7 @@ def test_legacy_single_inclusion_becomes_a_guest_based_inclusion(monkeypatch):
                 VALUES ('person', 'Person', '{}', '{}', false)
             """)
             )
-            connection.execute(insert(Edition).values(id="edition", year=2026, month="october", venue_id="venue"))
+            insert_edition_before_023(connection)
             for event_id in ("event", "other-event"):
                 connection.execute(
                     insert(Event).values(

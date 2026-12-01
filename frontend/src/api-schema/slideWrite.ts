@@ -19,7 +19,7 @@ export type SlideWrite = {
      * @maximum 3600
      */
   duration?: number;
-  active?: boolean;
+  published?: boolean;
   starts_at?: string | null;
   ends_at?: string | null;
   content?: Content;

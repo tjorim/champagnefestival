@@ -9,8 +9,8 @@ from sqlalchemy import create_engine, insert, inspect, text
 from sqlalchemy.engine import make_url
 
 from alembic import command
-from app.models import Edition, Venue
-from tests.helpers import requires_postgres
+from app.models import Venue
+from tests.helpers import insert_edition_before_023, requires_postgres
 
 pytestmark = requires_postgres("the Alembic migrations target PostgreSQL")
 
@@ -36,9 +36,7 @@ def test_unused_fields_are_dropped_and_the_downgrade_restores_them(monkeypatch):
         with database.begin() as connection:
             connection.execute(insert(Venue).values(id="venue", name="Venue"))
             for edition_id, year, active in (("edition", 2026, True), ("other-edition", 2025, False)):
-                connection.execute(
-                    insert(Edition).values(id=edition_id, year=year, month="october", venue_id="venue", active=active)
-                )
+                insert_edition_before_023(connection, id=edition_id, year=year, active=active)
             # An odd legacy value: out-of-range visits that the API would have rejected, and one unset.
             for person_id, visits in (("regular", 3), ("odd", 99999), ("unset", None)):
                 connection.execute(

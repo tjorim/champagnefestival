@@ -7,5 +7,5 @@
  */
 
 export type ListEditionsApiEditionsGetParams = {
-  include_inactive?: boolean;
+  include_not_current?: boolean;
 };

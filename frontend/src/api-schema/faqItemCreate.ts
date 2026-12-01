@@ -13,5 +13,5 @@ export type FaqItemCreate = {
   answer_nl?: string | null;
   answer_fr?: string | null;
   answer_en?: string | null;
-  active?: boolean;
+  published?: boolean;
 };

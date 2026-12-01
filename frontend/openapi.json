@@ -1065,7 +1065,7 @@
           "announcements"
         ],
         "summary": "Active",
-        "description": "Active, in-window announcements in display order, in `locale` (Dutch\nwhen that locale has no text).",
+        "description": "Published announcements inside their schedule window in display order, in `locale` (Dutch\nwhen that locale has no text).",
         "operationId": "active_api_announcements_active_get",
         "parameters": [
           {
@@ -8509,7 +8509,7 @@
           "editions"
         ],
         "summary": "Get Active Edition",
-        "description": "Return the current or next upcoming active edition, optionally filtered by type.\n\n`locale` resolves each event's `title`/`description` for that language, falling\nback to Dutch; every stored language is returned too.\n\nOnly the edition's *active* events are considered: an inactive (draft/cancelled)\nevent neither keeps an otherwise-finished edition classified as upcoming, nor\nappears in the response. Unauthenticated — products are the visitor-safe\nshape (see `EditionPublicOut`), not the admin one `EditionOut` carries.",
+        "description": "Return the current edition that is on now or next upcoming, optionally filtered by type.\n\nThe URL keeps the name `active` (a stable public path); the editions it returns are the\nones with `is_current` set.\n\n`locale` resolves each event's `title`/`description` for that language, falling\nback to Dutch; every stored language is returned too.\n\nOnly the edition's *active* events are considered: an inactive (draft/cancelled)\nevent neither keeps an otherwise-finished edition classified as upcoming, nor\nappears in the response. Unauthenticated — products are the visitor-safe\nshape (see `EditionPublicOut`), not the admin one `EditionOut` carries.",
         "operationId": "get_active_edition_api_editions_active_get",
         "parameters": [
           {
@@ -8585,7 +8585,7 @@
           "editions"
         ],
         "summary": "List Upcoming Editions",
-        "description": "List upcoming active editions across all supported edition types.\n\n`locale` behaves as on `get_active_edition`.\n\nOnly each edition's active events count toward its upcoming status, and only\nactive events are serialized in the response; see `get_active_edition`.",
+        "description": "List upcoming current editions across all supported edition types.\n\n`locale` behaves as on `get_active_edition`.\n\nOnly each edition's active events count toward its upcoming status, and only\nactive events are serialized in the response; see `get_active_edition`.",
         "operationId": "list_upcoming_editions_api_editions_upcoming_get",
         "parameters": [
           {
@@ -8665,7 +8665,7 @@
           "editions"
         ],
         "summary": "Get Edition Stands",
-        "description": "Public \"where is producer X?\" lookup for an active edition (#1223).\n\nUnauthenticated and safe to cache: per lineup organization, the label, room\nand day of each stand — nothing from tables, registrations or allocations\n(see `app.services.stands_service`). Stands are only published while the\nfestival is on (first event day through a short grace period after the\nlast); outside that window `organizations` is empty. Inactive editions 404\nso a draft's plan is never exposed.",
+        "description": "Public \"where is producer X?\" lookup for a current edition (#1223).\n\nUnauthenticated and safe to cache: per lineup organization, the label, room\nand day of each stand — nothing from tables, registrations or allocations\n(see `app.services.stands_service`). Stands are only published while the\nfestival is on (first event day through a short grace period after the\nlast); outside that window `organizations` is empty. Editions that are not current 404\nso a draft's plan is never exposed.",
         "operationId": "get_edition_stands_api_editions__edition_id__stands_get",
         "parameters": [
           {
@@ -8708,7 +8708,7 @@
           "editions"
         ],
         "summary": "Get Edition Plan",
-        "description": "Public floor plan of an active edition (#1253).\n\nUnauthenticated and safe to cache: per active event day and room, the room\ngeometry and its areas (stands, stage, entrance, ...) — nothing from tables,\nregistrations or allocations (see `app.services.stands_service`). Published in\nthe same window as the stands and empty outside it. Inactive editions 404.",
+        "description": "Public floor plan of a current edition (#1253).\n\nUnauthenticated and safe to cache: per active event day and room, the room\ngeometry and its areas (stands, stage, entrance, ...) — nothing from tables,\nregistrations or allocations (see `app.services.stands_service`). Published in\nthe same window as the stands and empty outside it. Editions that are not current 404.",
         "operationId": "get_edition_plan_api_editions__edition_id__plan_get",
         "parameters": [
           {
@@ -8760,13 +8760,13 @@
         ],
         "parameters": [
           {
-            "name": "include_inactive",
+            "name": "include_not_current",
             "in": "query",
             "required": false,
             "schema": {
               "type": "boolean",
               "default": false,
-              "title": "Include Inactive"
+              "title": "Include Not Current"
             }
           }
         ],
@@ -8848,7 +8848,7 @@
           "editions"
         ],
         "summary": "List Edition Attendance Stats",
-        "description": "Per-edition attendance/check-in totals, oldest first, for a cross-edition trend view.\n\nIncludes inactive (past) editions since the point is historical comparison.\nRegistered but cancelled bookings are excluded from every count.",
+        "description": "Per-edition attendance/check-in totals, oldest first, for a cross-edition trend view.\n\nIncludes editions that are not current (past) since the point is historical comparison.\nRegistered but cancelled bookings are excluded from every count.",
         "operationId": "list_edition_attendance_stats_api_editions_stats_get",
         "security": [
           {
@@ -14287,7 +14287,7 @@
           "faq"
         ],
         "summary": "List Active Faq Items",
-        "description": "Public: active FAQ items in display order, in `locale`.\n\nAn item that is not fully translated (question and answer) into `locale`\nis shown in Dutch instead of being omitted.",
+        "description": "Public: published FAQ items in display order, in `locale`.\n\nAn item that is not fully translated (question and answer) into `locale`\nis shown in Dutch instead of being omitted.",
         "operationId": "list_active_faq_items_api_faq_active_get",
         "parameters": [
           {
@@ -14340,7 +14340,7 @@
           "faq"
         ],
         "summary": "List Faq Items",
-        "description": "Admin: every FAQ item and every locale, active or not, in display order.",
+        "description": "Admin: every FAQ item and every locale, published or not, in display order.",
         "operationId": "list_faq_items_api_faq_get",
         "responses": {
           "200": {
@@ -15334,9 +15334,9 @@
             "title": "Level",
             "default": "info"
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active",
+            "title": "Published",
             "default": false
           },
           "starts_at": {
@@ -15464,9 +15464,9 @@
             ],
             "title": "Level"
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active"
+            "title": "Published"
           },
           "sort_order": {
             "type": "integer",
@@ -15581,7 +15581,7 @@
           "text_fr",
           "text_en",
           "level",
-          "active",
+          "published",
           "sort_order",
           "starts_at",
           "ends_at",
@@ -15720,7 +15720,7 @@
             ],
             "title": "Level"
           },
-          "active": {
+          "published": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -15729,7 +15729,7 @@
                 "type": "null"
               }
             ],
-            "title": "Active"
+            "title": "Published"
           },
           "starts_at": {
             "anyOf": [
@@ -16707,9 +16707,9 @@
             "minLength": 1,
             "title": "Edition Id"
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active",
+            "title": "Published",
             "default": false
           },
           "id": {
@@ -16732,7 +16732,7 @@
           "slug",
           "name",
           "edition_id",
-          "active",
+          "published",
           "id",
           "epoch",
           "revision"
@@ -16760,9 +16760,9 @@
             "minLength": 1,
             "title": "Edition Id"
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active",
+            "title": "Published",
             "default": false
           }
         },
@@ -18081,9 +18081,9 @@
             ],
             "title": "Co Organizer Organization Id"
           },
-          "active": {
+          "is_current": {
             "type": "boolean",
-            "title": "Active",
+            "title": "Is Current",
             "default": true
           }
         },
@@ -18405,9 +18405,9 @@
             "title": "Share Image",
             "description": "Uploaded 1200x630 sharing image path (`og:image`), or null for the default."
           },
-          "active": {
+          "is_current": {
             "type": "boolean",
-            "title": "Active"
+            "title": "Is Current"
           },
           "created_at": {
             "type": "string",
@@ -18437,7 +18437,7 @@
           "flyer_image",
           "hero_image",
           "share_image",
-          "active",
+          "is_current",
           "created_at",
           "updated_at"
         ],
@@ -18588,9 +18588,9 @@
             "title": "Share Image",
             "description": "Uploaded 1200x630 sharing image path (`og:image`), or null for the default."
           },
-          "active": {
+          "is_current": {
             "type": "boolean",
-            "title": "Active"
+            "title": "Is Current"
           },
           "created_at": {
             "type": "string",
@@ -18619,7 +18619,7 @@
           "flyer_image",
           "hero_image",
           "share_image",
-          "active",
+          "is_current",
           "created_at",
           "updated_at"
         ],
@@ -18719,9 +18719,9 @@
             ],
             "title": "Edition Type"
           },
-          "active": {
+          "is_current": {
             "type": "boolean",
-            "title": "Active"
+            "title": "Is Current"
           }
         },
         "type": "object",
@@ -18730,7 +18730,7 @@
           "year",
           "month",
           "edition_type",
-          "active"
+          "is_current"
         ],
         "title": "EditionSummaryOut"
       },
@@ -18827,7 +18827,7 @@
             ],
             "title": "Co Organizer Organization Id"
           },
-          "active": {
+          "is_current": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -18836,7 +18836,7 @@
                 "type": "null"
               }
             ],
-            "title": "Active"
+            "title": "Is Current"
           }
         },
         "additionalProperties": false,
@@ -20371,9 +20371,9 @@
             ],
             "title": "Answer En"
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active",
+            "title": "Published",
             "default": true
           }
         },
@@ -20457,9 +20457,9 @@
             "type": "integer",
             "title": "Sort Order"
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active"
+            "title": "Published"
           },
           "created_at": {
             "type": "string",
@@ -20482,7 +20482,7 @@
           "answer_fr",
           "answer_en",
           "sort_order",
-          "active",
+          "published",
           "created_at",
           "updated_at"
         ],
@@ -20606,7 +20606,7 @@
             ],
             "title": "Answer En"
           },
-          "active": {
+          "published": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -20615,7 +20615,7 @@
                 "type": "null"
               }
             ],
-            "title": "Active"
+            "title": "Published"
           }
         },
         "additionalProperties": false,
@@ -29107,9 +29107,9 @@
             "title": "Duration",
             "default": 10
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active",
+            "title": "Published",
             "default": false
           },
           "starts_at": {
@@ -29152,7 +29152,7 @@
           "sort_order",
           "kind",
           "duration",
-          "active",
+          "published",
           "starts_at",
           "ends_at",
           "content",
@@ -29192,9 +29192,9 @@
             "title": "Duration",
             "default": 10
           },
-          "active": {
+          "published": {
             "type": "boolean",
-            "title": "Active",
+            "title": "Published",
             "default": false
           },
           "starts_at": {

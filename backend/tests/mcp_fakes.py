@@ -35,7 +35,7 @@ def make_edition(
     edition_id: str = "2026-march",
     year: int = 2026,
     month: str = "march",
-    active: bool = True,
+    is_current: bool = True,
     events: list | None = None,
     venue_id: str = "venue-1",
 ) -> Any:
@@ -43,7 +43,7 @@ def make_edition(
     ed.id = edition_id
     ed.year = year
     ed.month = month
-    ed.active = active
+    ed.is_current = is_current
     ed.venue_id = venue_id
     ed.edition_type = "festival"
     ed.events = events or []

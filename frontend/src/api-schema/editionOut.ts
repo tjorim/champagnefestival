@@ -33,7 +33,7 @@ export type EditionOut = {
   hero_image: string | null;
   /** Uploaded 1200x630 sharing image path (`og:image`), or null for the default. */
   share_image: string | null;
-  active: boolean;
+  is_current: boolean;
   created_at: string;
   updated_at: string;
 };

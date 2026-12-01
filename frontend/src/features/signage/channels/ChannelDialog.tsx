@@ -121,10 +121,10 @@ export function ChannelDialog({ editor }: ChannelDialogProps) {
             </AdminSelect>
           </Field>
           <AdminCheck
-            label={m.signage_channels_active()}
-            checked={channel.active}
+            label={m.admin_content_published_badge()}
+            checked={channel.published}
             onCheckedChange={(checked) => {
-              setChannel({ ...channel, active: checked });
+              setChannel({ ...channel, published: checked });
               resetPreview();
             }}
           />

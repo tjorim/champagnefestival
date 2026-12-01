@@ -16,7 +16,7 @@ async def _create_edition(client, edition_id: str = "edition-scratchpad-test") -
 
     edition_response = await client.post(
         "/api/editions",
-        json={"id": edition_id, "year": 2026, "month": "march", "venue_id": venue_id, "active": False},
+        json={"id": edition_id, "year": 2026, "month": "march", "venue_id": venue_id, "is_current": False},
         headers=ADMIN_HEADERS,
     )
     assert edition_response.status_code == 201

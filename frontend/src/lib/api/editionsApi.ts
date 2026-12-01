@@ -4,7 +4,7 @@ import { adminRequest } from "./adminApi";
 
 export async function fetchEditions(): Promise<Edition[]> {
   const response = await adminRequest(
-    "/api/editions?include_inactive=true",
+    "/api/editions?include_not_current=true",
     {},
     m.admin_api_load_editions(),
   );
@@ -20,7 +20,8 @@ export async function saveEdition(
     month: EditionCreate["month"];
     edition_type: Edition["edition_type"];
     venueId: string;
-    active: boolean;
+    /** Make this the current edition of its type (supersedes the previous one). */
+    isCurrent: boolean;
     /** The lineup entries (organisation, role, sponsor level), in display order. */
     lineup: EditionLineupEntryIn[];
     /**
@@ -44,7 +45,7 @@ export async function saveEdition(
         month: payload.month,
         venue_id: payload.venueId,
         edition_type: payload.edition_type,
-        active: payload.active,
+        is_current: payload.isCurrent,
         // Always send `lineup` explicitly (even `[]` for off-festival editions) so the
         // backend receives an intentional instruction rather than treating the omitted
         // field as "leave the existing lineup alone".

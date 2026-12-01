@@ -26,7 +26,7 @@ sampling repeats every three minutes and on return to the tab or network.
 ## First channel and notice (#1433)
 
 In **Content → Screen channels**, add a channel with a name, public link name
-(lowercase letters, numbers and single hyphens) and edition. Leave **Active** off
+(lowercase letters, numbers and single hyphens) and edition. Leave **Published** off
 while preparing it. Save the channel, then choose **Add slide → Notice** and
 enter the notice text.
 
@@ -42,9 +42,9 @@ The standalone Templates tab still supports custom templates and reports missing
 required placeholders. Returning to Channels retains the selected channel in the
 URL, as defined by #1420.
 
-**Preview** includes unsaved edits and works while the channel is inactive. It
-respects each slide's active flag and schedule at the selected time. Save the
-slide to publish its content; activate the channel explicitly when ready for
+**Preview** includes unsaved edits and works while the channel is unpublished. It
+respects each slide's published flag and schedule at the selected time. Save the
+slide to publish its content; publish the channel explicitly when ready for
 venue use. Screens poll every 30 seconds and switch at a cycle boundary.
 
 ## Rehearsal (required before event use)
@@ -80,7 +80,7 @@ hex values from the API, covered by a scoped dynamic-style lint exception.
 ## Cold-start offline exports (#1265)
 
 In **Content → Screen channels**, choose **Download offline bundle** for a saved,
-active channel. Export while online; the snapshot includes only slides currently
+published channel. Export while online; the snapshot includes only slides currently
 published and scheduled at export time, with organisations and notice text
 frozen. Unsaved editor drafts are excluded. Keep the tab open until the download
 finishes. An empty channel or unavailable image fails the export rather than
@@ -104,7 +104,7 @@ start on two laptops and several full cycles before relying on the bundle.
 ## One-cycle MP4 exports (#1349)
 
 When video export is configured, **Content → Screen channels → Video exports**
-lets an admin select an active published channel and choose **Download video
+lets an admin select a published channel and choose **Download video
 (MP4)**. It captures the same 1920×1080 PNG renderer, uploads numbered slides,
 then queues one silent 30 fps H.264 video. Up to 60 slides and 600 seconds are
 allowed. Current organisation content and schedule membership

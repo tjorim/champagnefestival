@@ -35,7 +35,7 @@ class FaqTextFields(RequestModel):
 
 
 class FaqItemCreate(FaqTextFields):
-    active: bool = True
+    published: bool = True
 
     @model_validator(mode="after")
     def check_text(self) -> Self:
@@ -45,7 +45,7 @@ class FaqItemCreate(FaqTextFields):
 class FaqItemUpdate(FaqTextFields):
     """Partial update: an empty string clears a translation, the Dutch text cannot be cleared."""
 
-    active: bool | None = None
+    published: bool | None = None
 
 
 class FaqItemReorder(RequestModel):
@@ -70,7 +70,7 @@ class FaqItemOut(ResponseModel):
     answer_fr: str | None
     answer_en: str | None
     sort_order: int
-    active: bool
+    published: bool
     created_at: datetime
     updated_at: datetime
 

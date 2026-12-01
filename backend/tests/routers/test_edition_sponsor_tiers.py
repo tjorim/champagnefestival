@@ -222,7 +222,7 @@ async def test_reordering_and_retiering_through_update(client):
     )
 
     # Omitting the lineup keeps the entries.
-    untouched = await client.put("/api/editions/tiers-update", json={"active": False}, headers=ADMIN_HEADERS)
+    untouched = await client.put("/api/editions/tiers-update", json={"is_current": False}, headers=ADMIN_HEADERS)
     assert _positions(untouched.json()) == [(ids["alpha"], 0), (ids["zeta"], 1), (ids["mid"], 2)]
 
     # The entries carry the levels, so a reordering states them again.

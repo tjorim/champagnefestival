@@ -30,14 +30,14 @@ async def test_create_list_faq_item(db_session):
         "answer_fr",
         "answer_en",
         "sort_order",
-        "active",
+        "published",
         "created_at",
         "updated_at",
     }
     assert isinstance(created["created_at"], datetime)
     assert isinstance(created["updated_at"], datetime)
     assert created["sort_order"] == 0
-    assert created["active"] is True
+    assert created["published"] is True
     assert created["answer_fr"] is None
     assert created["question_nl"] == "Vraag?"
     assert created["question_en"] == "Question?"

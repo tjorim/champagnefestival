@@ -54,7 +54,7 @@ class EditionRepositoryTest {
           "year":2026,
           "month":"march",
           "edition_type":"festival",
-          "active":true,
+          "is_current":true,
           "events":[]
         }
         """.trimIndent()

@@ -37,7 +37,7 @@ async def _post(client, path: str, payload: dict) -> dict:
     return response.json()
 
 
-async def _setup(client, *, active: bool = True) -> dict:
+async def _setup(client, *, is_current: bool = True) -> dict:
     """Venue, two rooms, two festival days and a layout per day/room; no stands yet."""
     venue = await _post(client, "/api/venues", VENUE_PAYLOAD)
     rooms = {
@@ -63,7 +63,7 @@ async def _setup(client, *, active: bool = True) -> dict:
                 {"organization_id": producers[name]["id"], "role": "producer"}
                 for name in ("Bollinger", "Taittinger", "Krug")
             ],
-            "active": active,
+            "is_current": is_current,
         },
     )
     events = {}
@@ -186,7 +186,7 @@ async def test_inactive_event_and_inactive_organization_are_excluded(client):
 
 @pytest.mark.anyio
 async def test_inactive_or_unknown_edition_is_not_found(client):
-    await _setup(client, active=False)
+    await _setup(client, is_current=False)
 
     assert (await _public_get(client, f"/api/editions/{EDITION_ID}/stands")).status_code == 404
     assert (await _public_get(client, "/api/editions/nope/stands")).status_code == 404

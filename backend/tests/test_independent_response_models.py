@@ -42,7 +42,7 @@ ANNOUNCEMENT = {
     "text_fr": None,
     "text_en": "Welcome",
     "level": "warning",
-    "active": True,
+    "published": True,
     "sort_order": 3,
     "starts_at": NOW,
     "ends_at": None,

@@ -197,7 +197,7 @@ async def test_dispatch_creates_announcement_and_publishes_it(client, db_session
     assert message.state == "sent"
     assert message.announcement_id is not None
     announcement = await db_session.get(Announcement, message.announcement_id)
-    assert announcement.active is True
+    assert announcement.published is True
     assert announcement.text_nl == "Het festival begint morgen."
 
 

@@ -24,7 +24,7 @@ async function createEdition(
   const response = await fetch("/api/editions", {
     method: "POST",
     headers: ADMIN_HEADERS,
-    body: JSON.stringify({ edition_type: edition_type, active, dates: [] }),
+    body: JSON.stringify({ edition_type: edition_type, is_current: active, dates: [] }),
   });
 
   expect(response.status).toBe(201);

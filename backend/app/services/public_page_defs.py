@@ -39,15 +39,15 @@ from app.services.serializers import faq_item_to_public_out
 DEFAULT_HERO_IMAGE = "/images/champagne-hero.webp"
 
 
-async def _load_active_faq_items(db: AsyncSession, *, locale: Locale) -> list[dict]:
-    result = await db.execute(select(FaqItem).where(FaqItem.active.is_(True)).order_by(FaqItem.sort_order))
+async def _load_published_faq_items(db: AsyncSession, *, locale: Locale) -> list[dict]:
+    result = await db.execute(select(FaqItem).where(FaqItem.published.is_(True)).order_by(FaqItem.sort_order))
     return [faq_item_to_public_out(f, locale).model_dump() for f in result.scalars().all()]
 
 
 async def _render_home(ctx: PageContext) -> RenderedPage:
     locale = ctx.locale
-    edition = await editions_service.find_active_edition(ctx.db)
-    faq_items = await _load_active_faq_items(ctx.db, locale=locale)
+    edition = await editions_service.find_current_edition(ctx.db)
+    faq_items = await _load_published_faq_items(ctx.db, locale=locale)
 
     events: list[dict] = []
     json_ld = None

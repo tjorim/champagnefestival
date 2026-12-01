@@ -23,11 +23,11 @@ class Edition(Base):
     __tablename__ = "editions"
     __table_args__ = (
         Index(
-            "uq_editions_active_type",
+            "uq_editions_current_type",
             "edition_type",
             unique=True,
-            postgresql_where=text("active = true"),
-            sqlite_where=text("active = true"),
+            postgresql_where=text("is_current = true"),
+            sqlite_where=text("is_current = true"),
         ),
         vocabulary_check("ck_editions_month", "lower(trim(month))", EditionMonth),
         vocabulary_check("ck_editions_edition_type", "edition_type", EditionType),
@@ -67,11 +67,14 @@ class Edition(Base):
     bourse) that carry no lineup at all. The vzw remains the organizer either way.
     """
 
-    active: Mapped[bool] = mapped_column(Boolean, default=True)
-    """At most one edition per `edition_type` may be active at a time — enforced by the
-    `uq_editions_active_type` partial unique index (migration 009) and, on the normal
-    single-request path, by `app.services.editions_service.deactivate_conflicting_editions`
-    transactionally deactivating the previous active edition of the same type. See #832."""
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True)
+    """Whether this is the *current* edition of its `edition_type` (#1798; named `active` before
+    migration 023). At most one edition per `edition_type` may be current at a time — enforced by the
+    `uq_editions_current_type` partial unique index (created as `uq_editions_active_type` in migration
+    009, renamed by 023) and, on the normal single-request path, by
+    `app.services.editions_service.supersede_current_editions` transactionally ending the previous
+    current edition of the same type. See #832. Not archived: an edition that is no longer current is
+    already history."""
 
     flyer_image: Mapped[str | None] = mapped_column(String(255), nullable=True)
     hero_image: Mapped[str | None] = mapped_column(String(255), nullable=True)

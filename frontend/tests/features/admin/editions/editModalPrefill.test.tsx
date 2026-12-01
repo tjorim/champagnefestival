@@ -48,7 +48,7 @@ const edition = editionOut({
   year: 2027,
   month: "march",
   edition_type: "festival",
-  active: true,
+  is_current: true,
   dates: ["2027-03-06", "2027-03-07", "2027-03-08"],
   venue: venueOut({ id: "venue-01", name: "Brussels Expo", city: "Brussels" }),
   events: [],

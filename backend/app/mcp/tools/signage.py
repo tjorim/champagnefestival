@@ -29,13 +29,13 @@ class SignageTools(McpBackendBase):
         self._require_admin()
         return await mcp_admin_signage.get_signage_channel(self.session_factory, channel_id)
 
-    async def create_signage_channel(self, slug: str, name: str, edition_id: str, active: bool = False) -> dict:
+    async def create_signage_channel(self, slug: str, name: str, edition_id: str, published: bool = False) -> dict:
         """Create a signage channel for an edition. ``slug`` is the lowercase-and-hyphens name its
-        displays request; it must be unique. Displays only receive an ``active`` channel. Requires
+        displays request; it must be unique. Displays only receive a ``published`` channel. Requires
         the ``admin`` role."""
         self._require_admin()
         return await mcp_admin_signage.create_signage_channel(
-            self.session_factory, self._actor(), slug=slug, name=name, edition_id=edition_id, active=active
+            self.session_factory, self._actor(), slug=slug, name=name, edition_id=edition_id, published=published
         )
 
     async def update_signage_channel(
@@ -44,7 +44,7 @@ class SignageTools(McpBackendBase):
         slug: str | None = None,
         name: str | None = None,
         edition_id: str | None = None,
-        active: bool | None = None,
+        published: bool | None = None,
     ) -> dict:
         """Partially update a signage channel; omitted fields are left unchanged. Requires the
         ``admin`` role."""
@@ -56,7 +56,7 @@ class SignageTools(McpBackendBase):
             slug=slug,
             name=name,
             edition_id=edition_id,
-            active=active,
+            published=published,
         )
 
     async def delete_signage_channel(self, channel_id: str) -> dict:
@@ -129,7 +129,7 @@ class SignageTools(McpBackendBase):
         template_id: str,
         kind: SignageSlideKind,
         duration: int = 10,
-        active: bool = False,
+        published: bool = False,
         starts_at: datetime | None = None,
         ends_at: datetime | None = None,
         content: dict[str, Any] | None = None,
@@ -147,7 +147,7 @@ class SignageTools(McpBackendBase):
             template_id=template_id,
             kind=kind,
             duration=duration,
-            active=active,
+            published=published,
             starts_at=starts_at,
             ends_at=ends_at,
             content=content,
@@ -160,7 +160,7 @@ class SignageTools(McpBackendBase):
         template_id: str | None = None,
         kind: SignageSlideKind | None = None,
         duration: int | None = None,
-        active: bool | None = None,
+        published: bool | None = None,
         starts_at: datetime | None = None,
         clear_starts_at: bool = False,
         ends_at: datetime | None = None,
@@ -180,7 +180,7 @@ class SignageTools(McpBackendBase):
             template_id=template_id,
             kind=kind,
             duration=duration,
-            active=active,
+            published=published,
             starts_at=starts_at,
             clear_starts_at=clear_starts_at,
             ends_at=ends_at,
@@ -202,7 +202,7 @@ class SignageTools(McpBackendBase):
         )
 
     async def get_signage_playlist(self, channel_slug: str, locale: FaqLocale = "nl") -> dict:
-        """Get the playlist a display of an active channel receives right now, in ``locale``.
+        """Get the playlist a display of a published channel receives right now, in ``locale``.
         Requires the ``admin`` role."""
         self._require_admin()
         return await mcp_admin_signage.get_signage_playlist(self.session_factory, channel_slug, locale=locale)

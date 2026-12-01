@@ -13,7 +13,7 @@ export type AnnouncementOut = {
   text_fr: string | null;
   text_en: string | null;
   level: AnnouncementOutLevel;
-  active: boolean;
+  published: boolean;
   sort_order: number;
   starts_at: string | null;
   ends_at: string | null;

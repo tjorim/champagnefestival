@@ -42,7 +42,7 @@ export const editionHandlers = [
       producers: [],
       sponsors: [],
       vendors: [],
-      active: body.active === true,
+      is_current: body.is_current === true,
       created_at: now(),
       updated_at: now(),
     };

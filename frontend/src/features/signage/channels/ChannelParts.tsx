@@ -52,7 +52,9 @@ export function Row({
       <span>
         {m.signage_channels_duration_status({
           seconds: slide.duration,
-          status: slide.active ? m.signage_channels_active() : m.signage_channels_inactive(),
+          status: slide.published
+            ? m.admin_content_published_badge()
+            : m.admin_content_unpublished_badge(),
         })}
       </span>
       <Button

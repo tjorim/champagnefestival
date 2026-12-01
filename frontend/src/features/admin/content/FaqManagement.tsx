@@ -1,15 +1,13 @@
 import { auditRecordId, focusAuditRecord } from "@/features/admin/shared/auditRecordLink";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
-import { AdminAddButton, RowActionButton, RowActions } from "@/components/admin/RowActions";
-import { Button } from "@/components/ui/button";
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
-  EyeIcon,
-  EyeOffIcon,
-  PencilIcon,
-  TrashIcon,
-} from "lucide-react";
+  AdminAddButton,
+  PublishUnpublishButton,
+  RowActionButton,
+  RowActions,
+} from "@/components/admin/RowActions";
+import { Button } from "@/components/ui/button";
+import { ChevronDownIcon, ChevronUpIcon, PencilIcon, TrashIcon } from "lucide-react";
 import { Icon } from "@/components/Icon";
 import {
   EMPTY_LOCALIZED_TEXT,
@@ -183,11 +181,11 @@ export default function FaqManagement() {
     }
   }, [form, editingId, saveMutation]);
 
-  const handleToggleActive = useCallback(
-    async (item: FaqItemOut) => {
+  const handleSetPublished = useCallback(
+    async (item: FaqItemOut, published: boolean) => {
       setRowError(null);
       try {
-        await saveMutation.mutateAsync({ id: item.id, data: { active: !item.active } });
+        await saveMutation.mutateAsync({ id: item.id, data: { published } });
       } catch (err) {
         setRowError(apiErrorMessage(err, m.admin_content_error_save()));
       }
@@ -302,9 +300,9 @@ export default function FaqManagement() {
               <>
                 <div className="font-semibold">
                   {original.question}
-                  {!item.active && (
+                  {!item.published && (
                     <Badge variant="secondary" className="ms-2 text-tiny">
-                      {m.admin_faq_hidden_badge()}
+                      {m.admin_content_unpublished_badge()}
                     </Badge>
                   )}
                   {languageBadge("NL", Boolean(item.question_nl && item.answer_nl))}
@@ -341,20 +339,19 @@ export default function FaqManagement() {
                   disabled={isMutating}
                   onClick={() => openEdit(item)}
                 />
-                <RowActionButton
-                  icon={item.active ? EyeOffIcon : EyeIcon}
-                  label={
-                    item.active ? m.admin_faq_hide_item({ name }) : m.admin_faq_show_item({ name })
-                  }
+                <PublishUnpublishButton
+                  published={item.published}
+                  name={name}
                   disabled={isMutating}
-                  onClick={() => handleToggleActive(item)}
+                  onPublish={() => handleSetPublished(item, true)}
+                  onUnpublish={() => handleSetPublished(item, false)}
                 />
               </RowActions>
             );
           },
         }),
       ]),
-    [sortedItems.length, isMutating, handleMove, openEdit, handleToggleActive, handleDelete],
+    [sortedItems.length, isMutating, handleMove, openEdit, handleSetPublished, handleDelete],
   );
 
   const table = useAppTable({ data: sortedItems, columns, getRowId: (row) => row.id }, () => ({}));
@@ -394,7 +391,7 @@ export default function FaqManagement() {
                       id={auditRecordId("faq_item", row.original.id)}
                       tabIndex={-1}
                       ref={focusAuditRecord}
-                      className={!row.original.active ? "opacity-50" : undefined}
+                      className={!row.original.published ? "opacity-50" : undefined}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell

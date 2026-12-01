@@ -11,8 +11,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
 from alembic import command
-from app.models import Edition, Venue
-from tests.helpers import requires_postgres
+from app.models import Venue
+from tests.helpers import insert_edition_before_023, requires_postgres
 
 pytestmark = requires_postgres("the Alembic migrations target PostgreSQL")
 
@@ -45,7 +45,7 @@ def test_answers_move_into_one_table_and_back(monkeypatch):
         command.upgrade(config, "018")
         with database.begin() as connection:
             connection.execute(insert(Venue).values(id="venue", name="Venue"))
-            connection.execute(insert(Edition).values(id="edition", year=2026, month="october", venue_id="venue"))
+            insert_edition_before_023(connection)
             for person in ("anna", "ben", "cleo"):
                 connection.execute(
                     text("INSERT INTO people (id, name, anonymised) VALUES (:id, :id, false)"), {"id": person}

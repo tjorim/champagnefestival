@@ -19,7 +19,7 @@ MCP_CAPABILITY_CONTRACT_VERSION = 1
 # Explicit authentication allowlists. Unknown tools default to admin.
 PUBLIC_TOOL_NAMES: frozenset[str] = frozenset(
     {
-        "get_active_edition",
+        "get_current_edition",
         "list_editions",
         "get_event_schedule",
         "list_event_categories",

@@ -115,7 +115,7 @@ export const signageHandlers = [
       .sort((a, b) => a.sort_order - b.sort_order)
       .entries()) {
       if (
-        !slide.active ||
+        !slide.published ||
         (slide.starts_at && Date.parse(slide.starts_at) > Date.parse(body.at)) ||
         (slide.ends_at && Date.parse(slide.ends_at) <= Date.parse(body.at))
       )

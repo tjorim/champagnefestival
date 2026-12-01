@@ -11,8 +11,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
 from alembic import command
-from app.models import Edition, Organization, Venue
-from tests.helpers import requires_postgres
+from app.models import Organization, Venue
+from tests.helpers import insert_edition_before_023, requires_postgres
 
 pytestmark = requires_postgres("the Alembic migrations target PostgreSQL")
 
@@ -42,7 +42,7 @@ def test_lineup_rows_get_the_role_of_their_organization_type_and_back(monkeypatc
         command.upgrade(config, "019")
         with database.begin() as connection:
             connection.execute(insert(Venue).values(id="venue", name="Venue"))
-            connection.execute(insert(Edition).values(id="edition", year=2026, month="october", venue_id="venue"))
+            insert_edition_before_023(connection)
             for organization_id, name, kind in ORGANIZATIONS:
                 connection.execute(insert(Organization).values(id=organization_id, name=name, type=kind))
             for organization_id, position, tier in LINEUP:

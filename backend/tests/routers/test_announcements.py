@@ -19,17 +19,17 @@ async def test_public_visibility_is_server_scheduled_and_locale_explicit(client)
     payloads = [
         {
             "text_nl": "Nu zichtbaar",
-            "active": True,
+            "published": True,
             "starts_at": (now - timedelta(minutes=1)).isoformat(),
             "ends_at": (now + timedelta(minutes=1)).isoformat(),
         },
         {
             "text_nl": "Later",
-            "active": True,
+            "published": True,
             "starts_at": (now + timedelta(hours=1)).isoformat(),
         },
-        {"text_nl": "English only", "active": True},
-        {"text_nl": "Disabled", "active": False},
+        {"text_nl": "English only", "published": True},
+        {"text_nl": "Disabled", "published": False},
     ]
     for payload in payloads:
         assert (await client.post("/api/announcements", json=payload, headers=ADMIN_HEADERS)).status_code == 201
@@ -50,7 +50,7 @@ async def test_translations_and_link_labels_follow_the_visitor_language(client):
         json={
             "text_nl": "Deuren open om zes uur",
             "text_en": "Doors open at six",
-            "active": True,
+            "published": True,
             "link_url": "https://example.com/info",
             "link_label_nl": "Meer info",
             "link_label_en": "More info",
@@ -103,11 +103,11 @@ async def test_crud_reorder_and_audit(client, db_session):
     )
     assert response.status_code == 200
     assert [item["id"] for item in response.json()] == [second["id"], first["id"]]
-    response = await client.put(f"/api/announcements/{first['id']}", json={"active": True}, headers=ADMIN_HEADERS)
+    response = await client.put(f"/api/announcements/{first['id']}", json={"published": True}, headers=ADMIN_HEADERS)
     assert response.status_code == 200
     assert response.json()["published_at"] is not None
     assert (
-        await client.put(f"/api/announcements/{first['id']}", json={"active": False}, headers=ADMIN_HEADERS)
+        await client.put(f"/api/announcements/{first['id']}", json={"published": False}, headers=ADMIN_HEADERS)
     ).status_code == 200
     assert (await client.delete(f"/api/announcements/{second['id']}", headers=ADMIN_HEADERS)).status_code == 204
     actions = set((await db_session.execute(select(AuditEntry.action))).scalars())

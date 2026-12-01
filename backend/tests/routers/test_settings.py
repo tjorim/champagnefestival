@@ -136,7 +136,7 @@ async def test_get_or_create_settings_does_not_mislabel_unrelated_integrity_erro
             month="march",
             venue_id="venue-does-not-exist",
             edition_type="bourse",
-            active=False,
+            is_current=False,
         )
     )
     with pytest.raises(IntegrityError):

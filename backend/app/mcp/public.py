@@ -7,18 +7,18 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.mcp.utils import edition_dict, edition_discovery_dict, event_dict, get_active_edition_obj
+from app.mcp.utils import edition_dict, edition_discovery_dict, event_dict, get_current_edition_obj
 from app.models import Edition, Layout, Venue
 from app.services.stands_service import load_edition_stands
 
 
-async def get_active_edition(session_factory: Any) -> dict:
-    """Return the current or next upcoming active festival edition."""
+async def get_current_edition(session_factory: Any) -> dict:
+    """Return the current festival edition that is on now or next upcoming."""
     async with session_factory() as db:
-        edition = await get_active_edition_obj(db)
+        edition = await get_current_edition_obj(db)
         if edition is None:
-            return {"active_edition": None, "message": "No active or upcoming editions found."}
-        return {"active_edition": edition_dict(edition)}
+            return {"current_edition": None, "message": "No current or upcoming editions found."}
+        return {"current_edition": edition_dict(edition)}
 
 
 async def list_editions(session_factory: Any) -> dict:
@@ -60,9 +60,9 @@ async def get_event_schedule(session_factory: Any, edition_id: str | None = None
             if edition is None:
                 return {"events": [], "message": f"Edition '{edition_id}' not found."}
         else:
-            edition = await get_active_edition_obj(db)
+            edition = await get_current_edition_obj(db)
             if edition is None:
-                return {"events": [], "message": "No active edition found."}
+                return {"events": [], "message": "No current edition found."}
 
         events = sorted(edition.events, key=lambda ev: (ev.date, ev.start_time))
         return {
@@ -90,9 +90,9 @@ async def get_venue_plan_summary(session_factory: Any, edition_id: str | None = 
             if edition is None:
                 return {"rooms": [], "message": f"Edition '{edition_id}' not found."}
         else:
-            edition = await get_active_edition_obj(db)
+            edition = await get_current_edition_obj(db)
             if edition is None:
-                return {"rooms": [], "message": "No active edition found."}
+                return {"rooms": [], "message": "No current edition found."}
 
         venue_result = await db.execute(select(Venue).where(Venue.id == edition.venue_id))
         venue: Venue | None = venue_result.scalar_one_or_none()
@@ -135,12 +135,12 @@ async def find_stand(session_factory: Any, query: str | None = None, edition_id:
     async with session_factory() as db:
         if edition_id:
             edition: Edition | None = await db.get(Edition, edition_id)
-            if edition is None or not edition.active:
+            if edition is None or not edition.is_current:
                 return {"organizations": [], "message": f"Edition '{edition_id}' not found."}
         else:
-            edition = await get_active_edition_obj(db)
+            edition = await get_current_edition_obj(db)
             if edition is None:
-                return {"organizations": [], "message": "No active edition found."}
+                return {"organizations": [], "message": "No current edition found."}
 
         stands = await load_edition_stands(db, edition)
 

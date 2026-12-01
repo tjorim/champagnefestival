@@ -20,7 +20,7 @@ async def test_announcement_is_created_in_dutch_and_starts_inactive(db_session):
     created = await mcp_announcements.create_announcement(factory, "admin-1", text_nl="Welkom")
 
     assert created["text_nl"] == "Welkom"
-    assert created["active"] is False
+    assert created["published"] is False
     assert created["published_at"] is None
     listed = await mcp_announcements.list_announcements(factory)
     assert [item["id"] for item in listed["announcements"]] == [created["id"]]
@@ -40,10 +40,10 @@ async def test_update_announcement_partially_updates_and_publishes(db_session):
     )
 
     updated = await mcp_announcements.update_announcement(
-        factory, "admin-1", created["id"], active=True, text_en="", clear_link_url=True, link_label_nl=""
+        factory, "admin-1", created["id"], published=True, text_en="", clear_link_url=True, link_label_nl=""
     )
 
-    assert updated["active"] is True
+    assert updated["published"] is True
     assert updated["published_by"] == "admin-1"
     assert updated["text_nl"] == "Welkom"
     assert updated["text_en"] is None
@@ -63,7 +63,7 @@ async def test_update_announcement_rejects_clearing_the_dutch_text(db_session):
 async def test_update_announcement_not_found(db_session):
     factory = mcp_session_factory(db_session)
     with pytest.raises(ValueError, match="not found"):
-        await mcp_announcements.update_announcement(factory, "admin-1", "missing", active=True)
+        await mcp_announcements.update_announcement(factory, "admin-1", "missing", published=True)
 
 
 async def test_announcement_window_must_carry_a_timezone_and_end_after_it_starts(db_session):

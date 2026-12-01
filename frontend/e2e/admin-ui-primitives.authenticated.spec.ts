@@ -78,7 +78,7 @@ for (const width of [1366, 390] as const) {
     await expect(confirmed).toHaveAttribute("aria-pressed", "true");
     await confirmed.click();
     await expect(confirmed).toHaveAttribute("aria-pressed", "true");
-    const activeEdition = page.getByRole("button", { name: /^Active edition/ });
+    const activeEdition = page.getByRole("button", { name: /^Current edition/ });
     await activeEdition.click();
     await expect(confirmed).toHaveAttribute("aria-pressed", "true");
     await expectNoAxeViolations(page, "/admin", {

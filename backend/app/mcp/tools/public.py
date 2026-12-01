@@ -26,24 +26,24 @@ class PublicTools(McpBackendBase):
             "role": self._resolve_role(),
         }
 
-    async def get_active_edition(self) -> dict:
-        """Return the current or next upcoming active festival edition.
+    async def get_current_edition(self) -> dict:
+        """Return the current festival edition that is on now or next upcoming.
 
         Only considers ``festival``-type editions — a nearer Bourse or capsule-exchange
         edition never takes its place. Use ``list_editions`` to discover other edition
         types and pass their ``edition_id`` to type-agnostic tools like ``get_event_schedule``.
 
-        Returns a summary of the active edition including edition ID, year, month,
+        Returns a summary of the current edition including edition ID, year, month,
         type, event count, and scheduled dates. No PII is included.
 
-        Returns an empty dict when no active or upcoming edition is found.
+        Returns an empty dict when no current or upcoming edition is found.
         """
-        return await mcp_public.get_active_edition(self.session_factory)
+        return await mcp_public.get_current_edition(self.session_factory)
 
     async def list_editions(self) -> dict:
         """List past and upcoming festival editions for public discovery.
 
-        Returns edition IDs, years, types, date ranges, and active status.
+        Returns edition IDs, years, types, date ranges, and whether each is current.
         No PII is included.
         """
         return await mcp_public.list_editions(self.session_factory)
@@ -54,7 +54,7 @@ class PublicTools(McpBackendBase):
         Parameters
         ----------
         edition_id:
-            The edition ID to fetch. When omitted, the active festival edition is used —
+            The edition ID to fetch. When omitted, the current festival edition is used —
             pass an explicit ``edition_id`` (see ``list_editions``) to target a Bourse or
             capsule-exchange edition instead.
         locale:
@@ -75,7 +75,7 @@ class PublicTools(McpBackendBase):
         Parameters
         ----------
         edition_id:
-            The edition ID. When omitted, the active festival edition is used — pass an
+            The edition ID. When omitted, the current festival edition is used — pass an
             explicit ``edition_id`` (see ``list_editions``) to target a Bourse or
             capsule-exchange edition instead.
         """
@@ -90,7 +90,7 @@ class PublicTools(McpBackendBase):
             Case-insensitive part of the organization name. Omit to list every
             organization that has a stand.
         edition_id:
-            The edition ID. When omitted, the active festival edition is used.
+            The edition ID. When omitted, the current festival edition is used.
 
         Returns, per organization (producer, sponsor, vendor, ...), its stands as
         ``{event_id, date, room_name, label}`` (an organization can stand somewhere

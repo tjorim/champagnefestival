@@ -23,5 +23,5 @@ export type ChannelWrite = {
      * @maxLength 100
      */
   edition_id: string;
-  active?: boolean;
+  published?: boolean;
 };

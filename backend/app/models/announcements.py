@@ -34,7 +34,10 @@ class Announcement(Base):
     text_en: Mapped[str | None] = mapped_column(String(500), nullable=True)
     text_fr: Mapped[str | None] = mapped_column(String(500), nullable=True)
     level: Mapped[str] = mapped_column(String(10), default="info")
-    active: Mapped[bool] = mapped_column(Boolean, default=False)
+    published: Mapped[bool] = mapped_column(Boolean, default=False)
+    """Whether the announcement is on offer to visitors (Publish / Unpublish, #1798). The
+    `starts_at`/`ends_at` window only schedules a published announcement: it shows while it is
+    published and inside the window. Unpublishing overrides any window."""
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -43,6 +46,9 @@ class Announcement(Base):
     link_label_en: Mapped[str | None] = mapped_column(String(120), nullable=True)
     link_label_fr: Mapped[str | None] = mapped_column(String(120), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """When the announcement was last published, set on every change from unpublished to published
+    and kept after an unpublish (`NULL`: never published). A record, not a second flag:
+    `published` alone decides what visitors see."""
     published_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)

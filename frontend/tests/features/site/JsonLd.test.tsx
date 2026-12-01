@@ -25,7 +25,7 @@ const apiEdition: import("@/api-types").EditionPublicOut = {
   flyer_image: null,
   hero_image: null,
   share_image: null,
-  active: false,
+  is_current: false,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
   id: "2026-march",

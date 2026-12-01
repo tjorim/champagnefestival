@@ -449,12 +449,10 @@ venue asks because it hides it from new editions.
 
 `active` used to mean something different on almost every entity. Each state now
 has one name, one dashboard label and one control. This section is the rule.
-`revoked_at` (#1796) and `archived_at` for venues, rooms, table types,
-organisations, stamp card types and order questions (#1797) exist today;
-Publish/Unpublish for FAQ, announcements and signage plus naming the current
-edition (#1798) follow, and until then those rows still use `active` and their
-old labels. The delete rules below describe what the services and the dashboard
-enforce today, except that "unpublish instead" is offered only once #1798 lands.
+`revoked_at` (#1796), `archived_at` for venues, rooms, table types,
+organisations, stamp card types and order questions (#1797), and `published` and
+`is_current` (#1798, below) exist today. The one entity that still carries the old
+word is the event (see "Published and current (#1798)").
 
 **Archive controls (#1797).** Every archivable list uses the same two pieces, so
 the interface never invents a variant ("Deactivate", a switch, a checkbox):
@@ -482,8 +480,8 @@ the interface never invents a variant ("Deactivate", a switch, a checkbox):
 | Term | Column | Meaning | Control (row action) |
 | --- | --- | --- | --- |
 | archived | `archived_at` | Kept for history, no longer offered for new use. Existing records that use it keep working and keep showing it. Reversible. | Archive / Restore. Archiving a venue asks (it hides it from new editions); the others do not. |
-| published | published/visible flag (`published_at` where a publishing time matters) | Visitor-facing content that visitors can see. Reversible, and nothing is lost by unpublishing. | Publish / Unpublish (eye icon). A badge "Unpublished" shows the state in the row. |
-| current | `active` on editions only, unique per edition type | The edition the site, the selector and the dashboard default to. Making one current supersedes the previous one of its type. | "Make current". There is no "not current" control: another edition takes over. |
+| published | `published` (boolean) | Visitor-facing content that visitors can see. Reversible, and nothing is lost by unpublishing. | Publish / Unpublish (`PublishUnpublishButton`, a globe icon). A badge "Unpublished" shows the state in the row. |
+| current | `is_current` on editions only, unique per edition type | The edition the site, the selector and the dashboard default to. Making one current supersedes the previous one of its type. | The "Current edition" checkbox in the edition editor; the card shows a "Current" / "Not current" badge. Ticking it replaces the current edition of the same type. |
 | revoked | `revoked_at` | A credential that was switched off for good. One-way; there is no restore, create a new one. | Revoke (destructive, asks). |
 
 Rules that apply to every entity:
@@ -499,20 +497,58 @@ Rules that apply to every entity:
 
 | Entity | Term | Hard delete | Archive or unpublish instead |
 | --- | --- | --- | --- |
-| Edition | current (`active`) | Allowed; refused while attendance polls still link to it or one of its events. | Not archived: an edition that is no longer current is already history. Make another edition current. |
-| Event | published (`active`: shown and bookable) | Allowed; refused while it has floor plans or a linked attendance poll. | Unpublish to stop showing and booking it while keeping registrations. |
+| Edition | current (`is_current`) | Allowed; refused while attendance polls still link to it or one of its events. | Not archived: an edition that is no longer current is already history. Make another edition current. |
+| Event | published (column and API field still `active`, see below) | Allowed; refused while it has floor plans or a linked attendance poll. | Unpublish to stop showing and booking it while keeping registrations. |
 | Venue | archived | Allowed only while no edition, room or table type uses it. | Archive once an edition, room or table type uses it. Archiving asks. |
 | Room | archived | Allowed only while no layout uses it. | Archive once a layout uses it. |
 | Table type | archived | Allowed only while no table uses it. | Archive once a table uses it. |
 | Organisation | archived | Allowed; it also removes the organisation from every edition lineup and deletes its logo. The dashboard offers it only while no edition lineup names the organisation. | Archive once the organisation appears in an edition lineup, so past editions keep their names and logos. |
-| FAQ item | published | Always allowed; a question has no history to keep. | Unpublish to take it down for a while. |
-| Announcement | published (today `active` plus a start/end window and `published_at`) | Always allowed. | Unpublish. The window and `published_at` stay the schedule of a published announcement; they are not a second flag. |
-| Signage channel, slide | published (`active`) | Allowed for admins. | Unpublish a channel or slide to take it off the screens without losing its content. |
+| FAQ item | published (`published`) | Always allowed; a question has no history to keep. | Unpublish to take it down for a while. |
+| Announcement | published (`published`, with a start/end window and `published_at`) | Always allowed. | Unpublish. The window schedules a published announcement; `published_at` records the last publication. Neither is a second flag. |
+| Signage channel, slide | published (`published`) | Allowed for admins. | Unpublish a channel or slide to take it off the screens without losing its content. |
 | Stamp card type | archived | Not offered: issued stamp cards refer to the type and the database refuses (`RESTRICT`). | Archive: no new cards, existing cards keep their type. |
 | Order question | archived | Allowed only while no order answered it; when you save the form without a question that has answers, the question is archived instead of deleted. | Archive: not asked on new orders, answers stay readable. |
 | Integration client | revoked (`revoked_at`) | Not offered: the audit trail refers to the client. | Revoke. It is permanent: rejected exactly as an unknown key, and not rotatable. Create a new client to replace it. |
 | Product | `purchasable` (own vocabulary) | Allowed; refused while another product includes it in a package. | Turn off "purchasable". |
 | Person | `anonymised` and retired roles (own vocabulary) | Allowed as erasure: it deletes the person and their registrations; refused while stamp cards refer to the person. | Anonymise to keep stamp cards and counts; retire a member or volunteer role to end it while keeping the history. |
+
+### Published and current (#1798)
+
+- **Column and API names.** FAQ items, announcements, signage channels and signage
+  slides carry one boolean, `published` (migration `023` renamed `active`; MCP
+  parameters follow: `published` on `create_/update_faq_item`, `create_/update_announcement`,
+  `create_/update_signage_channel` and `create_/update_signage_slide`). Editions carry
+  `is_current` (also renamed from `active`; MCP `create_edition`/`update_edition`,
+  `get_current_edition`, and the edition payloads). The `active` name is refused with
+  a 422, so a stale client fails loudly.
+- **Announcement windows.** `starts_at`/`ends_at` only schedule a published
+  announcement: visitors see it while `published` is true and the time is inside the
+  window; unpublishing overrides any window. `published_at`/`published_by` record the
+  last publication (set when it goes from unpublished to published, kept after an
+  unpublish, `NULL` when never published). They are a record, not a second flag.
+- **Dashboard.** Lists of FAQ items and announcements use `PublishUnpublishButton`
+  ("Publish: <name>" / "Unpublish: <name>") and the badge "Unpublished" (the eye icon
+  and "Hide", "Disable" are gone). Announcements show the status "Published",
+  "Scheduled", "Expired" or "Unpublished". Signage channels and slides are edited in a
+  dialog, so they use a "Published" checkbox and the same two state words in the list.
+  The edition editor has one "Current edition" checkbox.
+- **Stable URLs.** The public paths `/api/editions/active`, `/api/faq/active` and
+  `/api/announcements/active` keep their names: installed apps, the offline service
+  worker and caches request them. They return the current edition and the published
+  items. `GET /api/editions?include_inactive=true` became `include_not_current=true`.
+- **Edition decision for the previous-editions page (#1803).** An edition that is no
+  longer current is history, not archived and not unpublished: it stays listed for
+  the admin and is available to visitors by id. "Current" is only the selector's
+  default, one per edition type. #1803 therefore lists past editions as those with
+  `is_current` false (and events on past dates) and needs no new flag.
+- **Events keep `active`.** Event is "published" in the table above, but its column
+  and API field stay `active` for now: the public events payload is also read by the
+  installed Android app, the dashboard has no control for it today, and renaming it
+  also touches bookings and the event-day tools. It is tracked in [#1816](https://github.com/tjorim/champagnefestival/issues/1816), and
+  until then no label uses "Active" for an event.
+- **Audit trail.** Existing audit entries keep their names (`edition_deactivated`,
+  `announcement_published`, `announcement_unpublished`); new ones are written the same
+  way, only the announcement `details` key `active` is now `published`.
 
 Decisions for the two entities that never had an `active` flag:
 

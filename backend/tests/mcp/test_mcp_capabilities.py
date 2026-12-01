@@ -108,7 +108,7 @@ async def test_capabilities_manifest_spot_checks_known_tiers():
     role_by_name = {entry["name"]: entry["access"]["role"] for entry in cast(list[dict[str, Any]], manifest["tools"])}
 
     assert role_by_name["whoami"] == ROLE_PUBLIC
-    assert role_by_name["get_active_edition"] == ROLE_PUBLIC
+    assert role_by_name["get_current_edition"] == ROLE_PUBLIC
     assert role_by_name["find_guest"] == ROLE_VOLUNTEER
     assert role_by_name["get_check_in_summary"] == ROLE_VOLUNTEER
     assert role_by_name["create_venue"] == ROLE_ADMIN
@@ -122,7 +122,7 @@ async def test_capabilities_manifest_classifies_side_effects_conservatively():
     effect_by_name = {entry["name"]: entry["effect"] for entry in cast(list[dict[str, Any]], manifest["tools"])}
 
     assert effect_by_name["whoami"] == TOOL_EFFECT_READ
-    assert effect_by_name["get_active_edition"] == TOOL_EFFECT_READ
+    assert effect_by_name["get_current_edition"] == TOOL_EFFECT_READ
     assert effect_by_name["list_audit_entries"] == TOOL_EFFECT_READ
     assert effect_by_name["create_venue"] == TOOL_EFFECT_WRITE
     assert effect_by_name["rotate_integration_client"] == TOOL_EFFECT_WRITE
@@ -250,7 +250,7 @@ async def test_component_auth_hides_non_public_tools_without_role_claims():
 
     # With BM25SearchTransform, only always_visible tools that pass auth plus synthetic tools are listed.
     # Only the public entry tools plus the synthetic discovery tools remain initially visible.
-    assert visible == {"whoami", "get_active_edition", "search_tools", "call_tool"}
+    assert visible == {"whoami", "get_current_edition", "search_tools", "call_tool"}
 
 
 def test_unknown_tools_default_to_admin_component_authorization():

@@ -31,7 +31,7 @@ async def test_active_edition_returns_404_when_only_past_editions_exist(client):
             "year": 2020,
             "month": "march",
             "venue_id": venue_id,
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -97,7 +97,7 @@ async def test_active_edition_returns_embedded_venue_and_organizations(client):
                 {"organization_id": producer_id, "role": "producer"},
                 {"organization_id": sponsor_id, "role": "sponsor"},
             ],
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -160,7 +160,7 @@ async def test_active_edition_dates_are_unique_when_multiple_events_share_a_day(
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -236,7 +236,7 @@ async def test_active_edition_type_filter_excludes_nearer_community_editions(cli
                 "month": "march",
                 "venue_id": venue_id,
                 "edition_type": edition_type,
-                "active": True,
+                "is_current": True,
             },
             headers=ADMIN_HEADERS,
         )
@@ -293,7 +293,7 @@ async def test_standalone_event_can_move_within_same_single_day(client):
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -344,7 +344,7 @@ async def test_community_edition_upcoming_lists_every_active_event_in_time_order
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -406,7 +406,7 @@ async def test_inactive_event_does_not_keep_finished_edition_upcoming(client):
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -449,7 +449,7 @@ async def test_inactive_events_excluded_from_active_edition_response(client):
             "year": 2099,
             "month": "march",
             "venue_id": venue_id,
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -558,7 +558,7 @@ async def _create_upcoming_edition(
     edition_id: str,
     venue_id: str,
     edition_type: str = "bourse",
-    active: bool = True,
+    is_current: bool = True,
     year: int = 2099,
 ):
     payload: dict[str, object] = {
@@ -567,7 +567,7 @@ async def _create_upcoming_edition(
         "month": "march",
         "venue_id": venue_id,
         "edition_type": edition_type,
-        "active": active,
+        "is_current": is_current,
     }
     r = await client.post("/api/editions", json=payload, headers=ADMIN_HEADERS)
     assert r.status_code == 201, r.text
@@ -647,9 +647,9 @@ async def test_upcoming_excludes_inactive_editions(client):
     venue_response = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
     venue_id = venue_response.json()["id"]
 
-    await _create_upcoming_edition(client, edition_id="edition-upcoming-active", venue_id=venue_id, active=True)
+    await _create_upcoming_edition(client, edition_id="edition-upcoming-active", venue_id=venue_id, is_current=True)
     await _create_upcoming_event(client, edition_id="edition-upcoming-active", date="2099-05-01")
-    await _create_upcoming_edition(client, edition_id="edition-upcoming-inactive", venue_id=venue_id, active=False)
+    await _create_upcoming_edition(client, edition_id="edition-upcoming-inactive", venue_id=venue_id, is_current=False)
     await _create_upcoming_event(client, edition_id="edition-upcoming-inactive", date="2099-05-01")
 
     r = await client.get("/api/editions/upcoming", params={"edition_type": "bourse"})
@@ -758,7 +758,7 @@ async def test_standalone_event_rejects_a_second_date(client):
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -974,7 +974,7 @@ async def test_implicit_organization_clearing_is_recorded_in_audit_details(clien
     # field, must NOT claim organizations were cleared again (there's nothing left).
     r = await client.put(
         "/api/editions/edition-audit-implicit-clear",
-        json={"active": False},
+        json={"is_current": False},
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 200, r.text
@@ -1248,7 +1248,7 @@ async def test_creating_an_active_edition_deactivates_the_previous_active_editio
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -1262,19 +1262,19 @@ async def test_creating_an_active_edition_deactivates_the_previous_active_editio
             "month": "april",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 201
-    assert r.json()["active"] is True
+    assert r.json()["is_current"] is True
 
     old_response = await client.get("/api/editions/edition-supersede-old", headers=ADMIN_HEADERS)
     assert old_response.status_code == 200
-    assert old_response.json()["active"] is False
+    assert old_response.json()["is_current"] is False
 
     new_response = await client.get("/api/editions/edition-supersede-new", headers=ADMIN_HEADERS)
-    assert new_response.json()["active"] is True
+    assert new_response.json()["is_current"] is True
 
 
 @pytest.mark.anyio
@@ -1292,7 +1292,7 @@ async def test_creating_an_inactive_edition_does_not_disturb_the_active_one(clie
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -1306,14 +1306,14 @@ async def test_creating_an_inactive_edition_does_not_disturb_the_active_one(clie
             "month": "april",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": False,
+            "is_current": False,
         },
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 201
 
     r = await client.get("/api/editions/edition-untouched-active", headers=ADMIN_HEADERS)
-    assert r.json()["active"] is True
+    assert r.json()["is_current"] is True
 
 
 @pytest.mark.anyio
@@ -1331,7 +1331,7 @@ async def test_updating_an_edition_to_active_deactivates_the_conflicting_active_
                 "month": "march",
                 "venue_id": venue_id,
                 "edition_type": "capsule_exchange",
-                "active": active,
+                "is_current": active,
             },
             headers=ADMIN_HEADERS,
         )
@@ -1339,14 +1339,14 @@ async def test_updating_an_edition_to_active_deactivates_the_conflicting_active_
 
     r = await client.put(
         "/api/editions/edition-update-supersede-new",
-        json={"active": True},
+        json={"is_current": True},
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 200
-    assert r.json()["active"] is True
+    assert r.json()["is_current"] is True
 
     old_response = await client.get("/api/editions/edition-update-supersede-old", headers=ADMIN_HEADERS)
-    assert old_response.json()["active"] is False
+    assert old_response.json()["is_current"] is False
 
 
 @pytest.mark.anyio
@@ -1365,7 +1365,7 @@ async def test_changing_edition_type_to_an_already_active_type_deactivates_the_c
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -1379,7 +1379,7 @@ async def test_changing_edition_type_to_an_already_active_type_deactivates_the_c
             "month": "april",
             "venue_id": venue_id,
             "edition_type": "capsule_exchange",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -1392,10 +1392,10 @@ async def test_changing_edition_type_to_an_already_active_type_deactivates_the_c
     )
     assert r.status_code == 200
     assert r.json()["edition_type"] == "bourse"
-    assert r.json()["active"] is True
+    assert r.json()["is_current"] is True
 
     old_response = await client.get("/api/editions/edition-retype-conflict-bourse", headers=ADMIN_HEADERS)
-    assert old_response.json()["active"] is False
+    assert old_response.json()["is_current"] is False
 
 
 @pytest.mark.anyio
@@ -1413,7 +1413,7 @@ async def test_supersede_is_recorded_in_audit_trail(client, db_session):
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -1427,7 +1427,7 @@ async def test_supersede_is_recorded_in_audit_trail(client, db_session):
             "month": "april",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -1467,7 +1467,7 @@ async def test_supersede_is_recorded_in_audit_trail(client, db_session):
 
 @pytest.mark.anyio
 async def test_activation_conflict_that_slips_past_the_dedup_check_returns_409(client, monkeypatch):
-    """If a concurrent request races past `deactivate_conflicting_editions` (it finds
+    """If a concurrent request races past `supersede_current_editions` (it finds
     nothing to lock when neither of two brand-new editions is active yet — see that
     function's docstring), the database's partial unique index is the real backstop.
     Simulated here by neutralising the dedup check so the conflict only surfaces at
@@ -1483,7 +1483,7 @@ async def test_activation_conflict_that_slips_past_the_dedup_check_returns_409(c
             "month": "march",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -1494,7 +1494,7 @@ async def test_activation_conflict_that_slips_past_the_dedup_check_returns_409(c
     async def _noop_deactivate(*args, **kwargs):
         return []
 
-    monkeypatch.setattr(editions_service, "deactivate_conflicting_editions", _noop_deactivate)
+    monkeypatch.setattr(editions_service, "supersede_current_editions", _noop_deactivate)
 
     r = await client.post(
         "/api/editions",
@@ -1504,7 +1504,7 @@ async def test_activation_conflict_that_slips_past_the_dedup_check_returns_409(c
             "month": "april",
             "venue_id": venue_id,
             "edition_type": "bourse",
-            "active": True,
+            "is_current": True,
         },
         headers=ADMIN_HEADERS,
     )
@@ -1513,12 +1513,12 @@ async def test_activation_conflict_that_slips_past_the_dedup_check_returns_409(c
 
     # The pre-existing edition must remain active — the conflicting write never committed.
     existing_response = await client.get("/api/editions/edition-conflict-existing", headers=ADMIN_HEADERS)
-    assert existing_response.json()["active"] is True
+    assert existing_response.json()["is_current"] is True
 
 
 @pytest.mark.anyio
 async def test_commit_or_conflict_does_not_mislabel_unrelated_integrity_errors(db_session):
-    """`commit_or_conflict` must only translate the `uq_editions_active_type`
+    """`commit_or_conflict` must only translate the `uq_editions_current_type`
     violation into the activation-conflict 409 — an unrelated IntegrityError (e.g. a
     foreign key violation from a concurrently deleted venue) must propagate as-is for
     `app.main.integrity_error_handler` to report accurately, not get mislabeled as an
@@ -1530,7 +1530,7 @@ async def test_commit_or_conflict_does_not_mislabel_unrelated_integrity_errors(d
             month="march",
             venue_id="venue-does-not-exist",
             edition_type="bourse",
-            active=False,
+            is_current=False,
         )
     )
     with pytest.raises(IntegrityError):
@@ -1554,7 +1554,7 @@ async def test_two_brand_new_active_editions_of_the_same_type_cannot_both_commit
                 month="march",
                 venue_id=venue_id,
                 edition_type="capsule_exchange",
-                active=True,
+                is_current=True,
             )
         )
         second.add(
@@ -1564,7 +1564,7 @@ async def test_two_brand_new_active_editions_of_the_same_type_cannot_both_commit
                 month="april",
                 venue_id=venue_id,
                 edition_type="capsule_exchange",
-                active=True,
+                is_current=True,
             )
         )
         await first.commit()
@@ -1575,7 +1575,7 @@ async def test_two_brand_new_active_editions_of_the_same_type_cannot_both_commit
     still_active = (
         (
             await db_session.execute(
-                select(Edition).where(Edition.edition_type == "capsule_exchange", Edition.active.is_(True))
+                select(Edition).where(Edition.edition_type == "capsule_exchange", Edition.is_current.is_(True))
             )
         )
         .scalars()

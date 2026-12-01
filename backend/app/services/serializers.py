@@ -486,7 +486,7 @@ def edition_to_out(
         flyer_image=e.flyer_image,
         hero_image=e.hero_image,
         share_image=e.share_image,
-        active=e.active,
+        is_current=e.is_current,
         created_at=e.created_at,
         updated_at=e.updated_at,
     )

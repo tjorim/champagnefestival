@@ -205,7 +205,7 @@ async def test_update_edition_records_implicit_lineup_clearing_in_audit(db_sessi
 
     # A second update to an already-non-festival edition, changing an unrelated
     # field, must NOT claim organizations were cleared again (there's nothing left).
-    await mcp_editions.update_edition(factory, "admin-1", created["id"], active=False)
+    await mcp_editions.update_edition(factory, "admin-1", created["id"], is_current=False)
     entries = (await mcp_audit.list_audit_entries(factory, resource_type="edition", resource_id=created["id"]))[
         "entries"
     ]
@@ -227,15 +227,15 @@ async def test_create_edition_deactivates_conflicting_active_edition_of_same_typ
     old = await mcp_editions.create_edition(
         factory, "admin-1", id="edition-mcp-old", year=2099, month="march", venue_id=venue_id, edition_type="bourse"
     )
-    assert old["active"] is True
+    assert old["is_current"] is True
 
     new = await mcp_editions.create_edition(
         factory, "admin-1", id="edition-mcp-new", year=2099, month="april", venue_id=venue_id, edition_type="bourse"
     )
-    assert new["active"] is True
+    assert new["is_current"] is True
 
     refetched_old = await mcp_editions.get_edition(factory, old["id"])
-    assert refetched_old["active"] is False
+    assert refetched_old["is_current"] is False
 
 
 async def test_update_edition_to_active_deactivates_conflicting_active_edition(db_session):
@@ -259,15 +259,15 @@ async def test_update_edition_to_active_deactivates_conflicting_active_edition(d
         month="april",
         venue_id=venue_id,
         edition_type="capsule_exchange",
-        active=False,
+        is_current=False,
     )
-    assert new["active"] is False
+    assert new["is_current"] is False
 
-    updated = await mcp_editions.update_edition(factory, "admin-1", new["id"], active=True)
-    assert updated["active"] is True
+    updated = await mcp_editions.update_edition(factory, "admin-1", new["id"], is_current=True)
+    assert updated["is_current"] is True
 
     refetched_old = await mcp_editions.get_edition(factory, old["id"])
-    assert refetched_old["active"] is False
+    assert refetched_old["is_current"] is False
 
 
 async def test_sponsor_tiers_through_the_mcp_tools(db_session):
@@ -313,7 +313,7 @@ async def test_sponsor_tiers_through_the_mcp_tools(db_session):
     assert [(s["name"], s["sponsor_tier"]) for s in reordered["sponsors"]] == [("Zeta", "main"), ("Alpha", "partner")]
 
     # Omitting the lineup keeps it.
-    kept = await mcp_editions.update_edition(factory, "admin-1", created["id"], active=False)
+    kept = await mcp_editions.update_edition(factory, "admin-1", created["id"], is_current=False)
     assert kept["lineup"] == reordered["lineup"]
 
     with pytest.raises(ValueError, match="only be set on the sponsor role"):

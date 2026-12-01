@@ -67,7 +67,7 @@ describe("fetchAdminPersonRegistrations", () => {
               title: "Festival Friday",
               edition: {
                 edition_type: "festival",
-                active: false,
+                is_current: false,
                 id: "edition-2026",
                 year: 2026,
                 month: "march",

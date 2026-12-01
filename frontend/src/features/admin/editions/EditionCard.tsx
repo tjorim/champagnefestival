@@ -204,8 +204,10 @@ export default function EditionCard({
               </span>
             )}
           </span>
-          <Badge variant={edition.active ? "success" : "secondary"}>
-            {edition.active ? m.admin_content_edition_active() : m.admin_content_edition_inactive()}
+          <Badge variant={edition.is_current ? "success" : "secondary"}>
+            {edition.is_current
+              ? m.admin_content_edition_current()
+              : m.admin_content_edition_not_current()}
           </Badge>
           <Badge variant="secondary">
             {m.admin_edition_events({ count: sortedEvents.length })}

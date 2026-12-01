@@ -159,7 +159,7 @@ export function editionOut(overrides: Partial<EditionOut> = {}): EditionOut {
     flyer_image: null,
     hero_image: null,
     share_image: null,
-    active: true,
+    is_current: true,
     created_at: "",
     updated_at: "",
     ...overrides,

@@ -164,7 +164,7 @@ export default function SignageVideoExports({ channels }: { channels: Channel[] 
             >
               <AdminOption value="">{m.signage_video_choose()}</AdminOption>
               {channels
-                .filter((channel) => channel.active)
+                .filter((channel) => channel.published)
                 .map((channel) => (
                   <AdminOption key={channel.id} value={channel.id}>
                     {channel.name}

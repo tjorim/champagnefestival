@@ -185,9 +185,9 @@ export function SlideDialog({ editor }: SlideDialogProps) {
             />
           </Field>
           <AdminCheck
-            label={m.signage_channels_slide_active()}
-            checked={draft.active}
-            onCheckedChange={(checked) => changeSlide({ ...draft, active: checked })}
+            label={m.signage_channels_slide_published()}
+            checked={draft.published}
+            onCheckedChange={(checked) => changeSlide({ ...draft, published: checked })}
           />
           {(["starts_at", "ends_at"] as const).map((key) => (
             <Field

@@ -53,9 +53,9 @@ SEARCH_TOOL_NAME = "search_tools"
 CALL_TOOL_NAME = "call_tool"
 
 # Tools listed alongside search_tools/call_tool. whoami answers "which role am I?"
-# and get_active_edition is the anchor most sessions start from (the edition and
+# and get_current_edition is the anchor most sessions start from (the edition and
 # event ids every other tool takes); both are public and have tiny schemas.
-ALWAYS_VISIBLE_TOOLS = ["whoami", "get_active_edition"]
+ALWAYS_VISIBLE_TOOLS = ["whoami", "get_current_edition"]
 
 
 def _search_serializer(
@@ -139,7 +139,7 @@ def create_mcp_server(
             "registrations, and the audit trail. Most tools are hidden: describe what you "
             "need to search_tools, then run the tool it returns with call_tool (name plus "
             "arguments). Only tools your role may use are returned. whoami and "
-            "get_active_edition are always available directly."
+            "get_current_edition are always available directly."
         ),
         auth=auth,
         version=APP_VERSION,
@@ -170,7 +170,7 @@ def create_mcp_server(
 
     # Register all tools with explicit safety metadata for MCP clients.
     register_tool(backend.whoami)
-    register_tool(backend.get_active_edition)
+    register_tool(backend.get_current_edition)
     register_tool(backend.list_editions)
     register_tool(backend.get_event_schedule)
     register_tool(backend.list_event_categories)
