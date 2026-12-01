@@ -8685,6 +8685,61 @@
         }
       }
     },
+    "/api/editions/participants": {
+      "get": {
+        "tags": [
+          "editions"
+        ],
+        "summary": "List Participants",
+        "description": "The producers and sponsors of the public previous editions (#1804), alphabetical.\n\nUnauthenticated and safe to cache. Derived from those editions' lineups\n(`app.services.participants_service`): an organisation appears only when it took part in an edition\nthat is public, with the role and sponsor level of its lineup entry. Name, logo, website and the\ndescription for `locale` (Dutch when it is not translated); no contact details.",
+        "operationId": "list_participants_api_editions_participants_get",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nl",
+                    "fr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipantsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/editions/past/{edition_id}": {
       "get": {
         "tags": [
@@ -24066,6 +24121,166 @@
           "completed_at"
         ],
         "title": "OutboxJobOut"
+      },
+      "ParticipantAppearanceOut": {
+        "properties": {
+          "edition_id": {
+            "type": "string",
+            "title": "Edition Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "producer",
+              "sponsor"
+            ],
+            "title": "Role"
+          },
+          "sponsor_tier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "main",
+                  "partner",
+                  "supporter"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sponsor Tier",
+            "description": "Sponsor level in that edition; null for producers and untiered sponsors."
+          }
+        },
+        "type": "object",
+        "required": [
+          "edition_id",
+          "role",
+          "sponsor_tier"
+        ],
+        "title": "ParticipantAppearanceOut",
+        "description": "One lineup entry: the part an organisation played in one edition."
+      },
+      "ParticipantEditionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "string",
+            "enum": [
+              "january",
+              "february",
+              "march",
+              "april",
+              "may",
+              "june",
+              "july",
+              "august",
+              "september",
+              "october",
+              "november",
+              "december"
+            ],
+            "title": "Month"
+          },
+          "edition_type": {
+            "type": "string",
+            "enum": [
+              "festival",
+              "bourse",
+              "capsule_exchange"
+            ],
+            "title": "Edition Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "year",
+          "month",
+          "edition_type"
+        ],
+        "title": "ParticipantEditionOut",
+        "description": "A public previous edition in which at least one producer or sponsor took part."
+      },
+      "ParticipantOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image",
+            "description": "The accepted public logo path or URL; empty when there is none."
+          },
+          "website": {
+            "type": "string",
+            "title": "Website",
+            "description": "An http(s) address; empty when there is none or it is not a web address."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Resolved for the requested locale, Dutch when it is not translated."
+          },
+          "appearances": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantAppearanceOut"
+            },
+            "type": "array",
+            "title": "Appearances",
+            "description": "Newest edition first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "image",
+          "website",
+          "description",
+          "appearances"
+        ],
+        "title": "ParticipantOut"
+      },
+      "ParticipantsOut": {
+        "properties": {
+          "editions": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantEditionOut"
+            },
+            "type": "array",
+            "title": "Editions",
+            "description": "Newest first."
+          },
+          "participants": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantOut"
+            },
+            "type": "array",
+            "title": "Participants",
+            "description": "Alphabetical by name."
+          }
+        },
+        "type": "object",
+        "required": [
+          "editions",
+          "participants"
+        ],
+        "title": "ParticipantsOut"
       },
       "PastEditionOut": {
         "properties": {

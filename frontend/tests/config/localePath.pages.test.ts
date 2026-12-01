@@ -3,6 +3,7 @@ import {
   EDITIONS_PATHS,
   EDITION_PATHS,
   HISTORY_PATHS,
+  PARTICIPANTS_PATHS,
   PRACTICAL_INFORMATION_PATHS,
 } from "@/app/router";
 import { localizedPublicPath, pathLocale } from "@/config/localePath";
@@ -10,6 +11,7 @@ import {
   editionsPageItem,
   historyPageItem,
   pageLinkPath,
+  participantsPageItem,
   practicalInformationPageItem,
 } from "@/config/navigation";
 import { pastEditionPath, pastEditionsPath } from "@/lib/editions/pastEditionPath";
@@ -61,4 +63,21 @@ it("switches a text page to the target locale's slug", () => {
   expect(localizedPublicPath("/geschiedenis", "fr")).toBe("/fr/histoire");
   expect(localizedPublicPath("/en/practical-information", "nl")).toBe("/praktisch");
   expect(localizedPublicPath("/fr/pratique", "en")).toBe("/en/practical-information");
+});
+
+it("keeps the router's producers paths equal to the page link's translated slugs", () => {
+  expect(PARTICIPANTS_PATHS).toEqual([
+    pageLinkPath(participantsPageItem, "nl"),
+    pageLinkPath(participantsPageItem, "en"),
+    pageLinkPath(participantsPageItem, "fr"),
+  ]);
+  expect(PARTICIPANTS_PATHS).toEqual(["/producenten", "/en/producers", "/fr/producteurs"]);
+});
+
+it("switches the language of the producers page", () => {
+  expect(pathLocale("/fr/producteurs")).toBe("fr");
+  expect(pathLocale("/en/producenten")).toBeUndefined();
+  expect(localizedPublicPath("/producenten", "en")).toBe("/en/producers");
+  expect(localizedPublicPath("/en/producers", "fr")).toBe("/fr/producteurs");
+  expect(localizedPublicPath("/fr/producteurs", "nl")).toBe("/producenten");
 });

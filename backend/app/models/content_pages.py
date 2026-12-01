@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, String, Text, false
+from sqlalchemy import Boolean, CheckConstraint, DateTime, String, Text, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -41,8 +41,10 @@ class ContentPage(Base):
     body_en: Mapped[str | None] = mapped_column(Text, nullable=True)
     published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     """Whether visitors can open the page (Publish / Unpublish). Unpublishing keeps the text."""
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, server_default=func.now()
+    )
 
     def localized(self, locale: str | None) -> tuple[str, str, str]:
         """``(title, body, language)`` for *locale*: a language needs both a title and a body, else Dutch."""

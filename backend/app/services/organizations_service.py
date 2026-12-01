@@ -18,6 +18,7 @@ from app.schemas import OrganizationCreate, OrganizationDescription, Organizatio
 from app.services import archiving, organization_logos
 from app.services.audit_service import write_audit_entry
 from app.services.errors import NotFoundError, ValidationFailedError
+from app.services.public_render_cache import notify_render_cache_invalidate
 from app.services.serializers import organization_to_out
 
 DESCRIPTION_FIELDS = ("description_nl", "description_fr", "description_en")
@@ -140,6 +141,8 @@ async def apply_organization_update(
         details={"fields_changed": sorted(fields_changed)},
     )
     await organization_logos.retire_public(db, old_image)
+    # The producers overview (#1804) shows the organisation's name, logo, website and description.
+    await notify_render_cache_invalidate(db)
     await db.commit()
     await db.refresh(e)
     contact = await load_contact(db, e.contact_person_id)
@@ -190,5 +193,6 @@ async def delete_organization(db: AsyncSession, e: Organization, *, actor: str, 
         details={},
     )
     await organization_logos.retire_public(db, old_image)
+    await notify_render_cache_invalidate(db)
     await db.commit()
     return {"deleted": True, "id": organization_id}

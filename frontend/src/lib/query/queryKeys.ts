@@ -11,6 +11,8 @@ export const queryKeys = {
   pastEdition: (editionId: string, locale: string) => ["past-editions", editionId, locale] as const,
   contentPages: ["content-pages"] as const,
   contentPage: (key: string, locale: string) => ["content-pages", key, locale] as const,
+  participantsAll: ["participants"] as const,
+  participants: (locale: string) => ["participants", locale] as const,
   announcements: (locale: string) => ["announcements", locale] as const,
   policy: (policyKey: string, locale: string) => ["policy", policyKey, locale] as const,
   maintenanceMode: ["maintenance-mode"] as const,

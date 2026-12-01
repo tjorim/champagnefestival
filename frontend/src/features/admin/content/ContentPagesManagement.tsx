@@ -285,7 +285,6 @@ export default function ContentPagesManagement() {
                       id={auditRecordId("content_page", row.original.key)}
                       tabIndex={-1}
                       ref={focusAuditRecord}
-                      className={!row.original.published ? "opacity-50" : undefined}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell

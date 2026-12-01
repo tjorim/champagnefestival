@@ -4,6 +4,8 @@ import type {
   EditionPublicOut,
   EventOut,
   EventPublicOut,
+  ParticipantOut,
+  ParticipantsOut,
   PastEditionOut,
   PastEditionSummaryOut,
   ProductPublicOut,
@@ -261,6 +263,58 @@ export const publicHandlers = [
         .sort((left, right) => right.end_date.localeCompare(left.end_date)),
     ),
   ),
+
+  /** GET /api/editions/participants — producers and sponsors of the public previous editions (#1804). */
+  http.get("/api/editions/participants", ({ request }) => {
+    const locale = new URL(request.url).searchParams.get("locale") ?? "nl";
+    const listed = editions
+      .filter(isPublicPastEdition)
+      .sort((left, right) => right.dates.at(-1)!.localeCompare(left.dates.at(-1)!));
+    const byId = new Map<number, ParticipantOut>();
+    for (const edition of listed) {
+      for (const [role, items] of [
+        ["producer", edition.producers],
+        ["sponsor", edition.sponsors],
+      ] as const) {
+        for (const item of items) {
+          const participant = byId.get(item.id) ?? {
+            id: item.id,
+            name: item.name,
+            image: item.image,
+            website: item.website,
+            // A blank translation falls back to Dutch, as the API's `resolve_text` does.
+            description:
+              [
+                locale === "fr"
+                  ? item.description_fr
+                  : locale === "en"
+                    ? item.description_en
+                    : null,
+                item.description_nl,
+              ].find((text) => text?.trim()) ?? "",
+            appearances: [],
+          };
+          participant.appearances.push({
+            edition_id: edition.id,
+            role,
+            sponsor_tier: role === "sponsor" ? (item.sponsor_tier ?? null) : null,
+          });
+          byId.set(item.id, participant);
+        }
+      }
+    }
+    const participants = [...byId.values()].sort((left, right) =>
+      left.name.toLowerCase().localeCompare(right.name.toLowerCase()),
+    );
+    return jsonResponse<ParticipantsOut>({
+      editions: listed
+        .filter((edition) =>
+          participants.some((p) => p.appearances.some((a) => a.edition_id === edition.id)),
+        )
+        .map(({ id, year, month, edition_type }) => ({ id, year, month, edition_type })),
+      participants,
+    });
+  }),
 
   /** GET /api/editions/past/:id — one archived edition; anything not public is a 404. */
   http.get("/api/editions/past/:id", ({ params, request }) => {

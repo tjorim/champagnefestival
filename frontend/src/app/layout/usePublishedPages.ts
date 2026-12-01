@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { usePublishedContentPages } from "@/features/content-pages/useContentPages";
+import { useParticipants } from "@/features/participants/useParticipants";
 import { usePastEditions } from "@/features/past-editions/usePastEditions";
 
 /**
@@ -10,20 +11,26 @@ import { usePastEditions } from "@/features/past-editions/usePastEditions";
  * - `editions` is published once at least one finished edition is public (#1803), which is
  *   what `GET /api/editions/past` lists. While that request is pending, or fails, the link
  *   stays out rather than leading to a page that may not exist.
+ * - `participants` is published once at least one producer or sponsor of a public edition is
+ *   listed by `GET /api/editions/participants` (#1804), with the same rule for a pending or
+ *   failed request.
  * - `history` and `practical-information` are managed text pages (#1802), each published by an
  *   admin; `GET /api/content-pages/published` lists them, and the id is the page's key. The
  *   same rule applies while the request is pending or failing.
  */
 export function usePublishedPages(): ReadonlySet<string> {
   const { data: pastEditions } = usePastEditions();
+  const { data: participants } = useParticipants();
   const { data: contentPages } = usePublishedContentPages();
   const hasPastEditions = (pastEditions?.length ?? 0) > 0;
+  const hasParticipants = (participants?.participants.length ?? 0) > 0;
   return useMemo(
     () =>
       new Set([
         ...(hasPastEditions ? ["editions"] : []),
+        ...(hasParticipants ? ["participants"] : []),
         ...(contentPages ?? []).map((p) => p.key),
       ]),
-    [hasPastEditions, contentPages],
+    [hasPastEditions, hasParticipants, contentPages],
   );
 }

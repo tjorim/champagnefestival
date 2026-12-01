@@ -187,6 +187,28 @@ def render_past_editions_list_content(*, title: str, lead: str, editions: Sequen
     )
 
 
+def render_participants_content(*, title: str, lead: str, participants: Sequence[Mapping]) -> str:
+    """Fragment for the producers overview's `<!--ssr:content-->` slot. Every item holds `name`,
+    `description`, `website` (an http(s) address or empty) and `appearances`, each with the edition's
+    `name` and `href` and the `role` as text. No registration or booking text."""
+
+    def one(item: Mapping) -> str:
+        name = _text(item["name"])
+        if item["website"]:
+            name = f'<a href="{_attr(item["website"])}" rel="noopener noreferrer">{name}</a>'
+        appearances = "".join(
+            f'<li><a href="{_attr(a["href"])}">{_text(a["name"])}</a> — {_text(a["role"])}</li>'
+            for a in item["appearances"]
+        )
+        description = f"<p>{_text(item['description'])}</p>" if item["description"] else ""
+        return f"<li><h2>{name}</h2>{description}<ul>{appearances}</ul></li>"
+
+    return (
+        f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}">'
+        f"<h1>{_text(title)}</h1><p>{_text(lead)}</p><ul>{''.join(one(item) for item in participants)}</ul></div>"
+    )
+
+
 def _name_list(title: str, names: Sequence[str]) -> str:
     if not names:
         return ""
@@ -242,6 +264,7 @@ __all__ = [
     "render_faq_section",
     "render_home_content",
     "render_past_edition_content",
+    "render_participants_content",
     "render_past_editions_list_content",
     "render_privacy_content",
     "render_schedule_section",

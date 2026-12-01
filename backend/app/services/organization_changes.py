@@ -11,6 +11,7 @@ from app.services.audit_service import write_audit_entry
 from app.services.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.services.organizations_service import DESCRIPTION_FIELDS
 from app.services.outbox_service import enqueue_job
+from app.services.public_render_cache import notify_render_cache_invalidate
 
 FIELDS = ("image", "website", *DESCRIPTION_FIELDS)
 NOTIFICATION = "organization_change_notification"
@@ -210,5 +211,8 @@ async def decide(
     change.status = decision
     change.reason = reason if decision == "rejected" else None
     await audit(db, change, decision, actor)
+    if decision == "accepted":
+        # The accepted fields reach the public producers overview (#1804).
+        await notify_render_cache_invalidate(db)
     await db.commit()
     return payload(change, organization)

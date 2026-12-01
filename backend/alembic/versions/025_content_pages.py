@@ -10,7 +10,8 @@ Upgrade, in one transaction:
 
 * the table is created unless it already exists. The application creates missing tables at startup, so a
   database that started the new release before it migrated already has the (empty) table; that is tolerated
-  instead of failing, and the seed below still runs;
+  instead of failing, and the seed below still runs (the table the application creates has no database-side
+  timestamp default, so the seed sets ``created_at`` and ``updated_at`` itself);
 * ``history`` and ``practical-information`` are inserted as **unpublished drafts** with only a title in each
   language and an empty Dutch body, so the owner can fill them in. ``ON CONFLICT DO NOTHING`` makes the seed
   idempotent: a row an admin already created or edited (a re-run, a started-early release) is never overwritten.
@@ -44,7 +45,9 @@ _SEED = (
 
 def upgrade() -> None:
     bind = op.get_bind()
-    if not sa.inspect(bind).has_table("content_pages"):
+    # Look in the schema this migration runs in (the first of the search path), not anywhere on it: a table of
+    # the same name in another visible schema is not this one.
+    if not sa.inspect(bind).has_table("content_pages", schema=bind.dialect.default_schema_name):
         op.create_table(
             "content_pages",
             sa.Column("key", sa.String(64), primary_key=True),
@@ -63,8 +66,8 @@ def upgrade() -> None:
             ),
         )
     insert = sa.text(
-        "INSERT INTO content_pages (key, title_nl, title_fr, title_en, body_nl, published) "
-        "VALUES (:key, :title_nl, :title_fr, :title_en, '', false) ON CONFLICT (key) DO NOTHING"
+        "INSERT INTO content_pages (key, title_nl, title_fr, title_en, body_nl, published, created_at, updated_at) "
+        "VALUES (:key, :title_nl, :title_fr, :title_en, '', false, now(), now()) ON CONFLICT (key) DO NOTHING"
     )
     for key, title_nl, title_fr, title_en in _SEED:
         bind.execute(insert, {"key": key, "title_nl": title_nl, "title_fr": title_fr, "title_en": title_en})

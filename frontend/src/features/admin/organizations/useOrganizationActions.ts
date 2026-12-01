@@ -42,8 +42,11 @@ export function useOrganizationActions(collection: AdminOrganizationsCollection)
   const reflectSaved = useCallback(
     async (saved: Organization, isCurrent: () => boolean) => {
       await applyAdminOrganizationSaved(collection, saved, isCurrent);
-      if (isCurrent())
+      if (isCurrent()) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.admin.organizationChanges });
+        // The public producers overview shows the organisation's name, logo and description.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.participantsAll });
+      }
     },
     [collection, queryClient],
   );

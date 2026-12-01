@@ -22,6 +22,7 @@ from app.services.errors import NotFoundError
 from app.services.policy_markdown import render_markdown
 from app.services.public_page_content import CONTENT_PAGES
 from app.services.public_page_editions import EDITION, EDITIONS
+from app.services.public_page_participants import PARTICIPANTS
 from app.services.public_page_registry import (
     PageContext,
     PageInstance,
@@ -116,4 +117,4 @@ PRIVACY = PublicPage(
     priority=0.3,
 )
 
-PUBLIC_PAGES: tuple[PublicPage, ...] = (HOME, PRIVACY, EDITIONS, EDITION, *CONTENT_PAGES)
+PUBLIC_PAGES: tuple[PublicPage, ...] = (HOME, PRIVACY, EDITIONS, EDITION, PARTICIPANTS, *CONTENT_PAGES)

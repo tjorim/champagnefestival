@@ -31,11 +31,19 @@ def test_the_migration_seeds_unpublished_drafts_tolerantly_and_the_table_goes_on
     database = create_engine(migration_url)
     try:
         command.upgrade(config, "024")
-        assert not inspect(database).has_table("content_pages")
+        with admin.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS public.content_pages"))
+            connection.execute(
+                text(
+                    "CREATE TABLE public.content_pages (key varchar(64) PRIMARY KEY, title_nl varchar(200) NOT NULL, "
+                    "created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL)"
+                )
+            )
+        assert not inspect(database).has_table("content_pages", schema=schema)
 
         command.upgrade(config, "025")
 
-        columns = {column["name"]: column for column in inspect(database).get_columns("content_pages")}
+        columns = {column["name"]: column for column in inspect(database).get_columns("content_pages", schema=schema)}
         assert columns["title_nl"]["nullable"] is False and columns["body_nl"]["nullable"] is False
         assert columns["published"]["nullable"] is False
         with database.begin() as connection:
@@ -68,7 +76,7 @@ def test_the_migration_seeds_unpublished_drafts_tolerantly_and_the_table_goes_on
             )
             connection.execute(text("DELETE FROM content_pages WHERE key = 'practical-information'"))
         command.downgrade(config, "024")
-        assert not inspect(database).has_table("content_pages")
+        assert not inspect(database).has_table("content_pages", schema=schema)
         command.upgrade(config, "025")
         with database.begin() as connection:
             assert connection.execute(text("SELECT count(*) FROM content_pages")).scalar_one() == 2
@@ -78,12 +86,12 @@ def test_the_migration_seeds_unpublished_drafts_tolerantly_and_the_table_goes_on
         with database.begin() as connection:
             connection.execute(
                 text(
-                    "CREATE TABLE content_pages (key varchar(64) PRIMARY KEY, title_nl varchar(200) NOT NULL, title_fr varchar(200), title_en varchar(200), body_nl text NOT NULL DEFAULT '', published boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())"
+                    "CREATE TABLE content_pages (key varchar(64) PRIMARY KEY, title_nl varchar(200) NOT NULL, title_fr varchar(200), title_en varchar(200), body_nl text NOT NULL DEFAULT '', published boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL)"
                 )
             )
             connection.execute(
                 text(
-                    "INSERT INTO content_pages (key, title_nl, body_nl, published) VALUES ('history', 'Eigen titel', 'Tekst', true)"
+                    "INSERT INTO content_pages (key, title_nl, body_nl, published, created_at, updated_at) VALUES ('history', 'Eigen titel', 'Tekst', true, now(), now())"
                 )
             )
         command.upgrade(config, "025")
@@ -96,5 +104,6 @@ def test_the_migration_seeds_unpublished_drafts_tolerantly_and_the_table_goes_on
     finally:
         database.dispose()
         with admin.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS public.content_pages"))
             connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
         admin.dispose()

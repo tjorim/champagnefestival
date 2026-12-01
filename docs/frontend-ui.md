@@ -140,8 +140,10 @@ header and footer; inner pages keep the shell.
   page registry). A page link appears only when its id is in `usePublishedPages()`, so the
   menu never links to a page that does not exist. `usePublishedPages` asks each page's own
   source: `editions` (Previous editions, #1803) is published while `GET /api/editions/past`
-  lists at least one edition, and `history` and `practical-information` (managed text pages, #1802)
-  while `GET /api/content-pages/published` lists them; each stays out while its request is pending or fails. The current
+  lists at least one edition, `participants` (Producers, #1804) while
+  `GET /api/editions/participants` lists at least one organisation, and `history` and
+  `practical-information` (managed text pages, #1802) while `GET /api/content-pages/published`
+  lists them; each stays out while its request is pending or fails. The current
   page's link carries `aria-current="page"` and is underlined (`site-nav-link`,
   `site-mobile-link` and the footer links), which reads in every theme without a
   per-theme rule. The "My orders" entry (#953) stays out until its email gate passes, and no
@@ -219,6 +221,30 @@ press kit's introduction) adds a definition, a migration seed and a route, not a
   (`POST /api/policies/render`, the one sanitiser, debounced) and no images. Pages cannot be created or deleted
   there: both are seeded as unpublished drafts, because each has fixed, translated URLs. Publishing a page without
   Dutch text is refused with a translated message (`content_page_body_required`).
+### Producers and sponsors page (#1804)
+
+`/producenten`, `/en/producers` and `/fr/producteurs` list the producers and sponsors of the previous
+editions. An inner page in `PublicPage` (`src/features/participants/`), loaded lazily by the router
+(`PARTICIPANTS_PATHS` in `src/app/router.tsx`, kept equal to `participantsPageItem` in
+`src/config/navigation.ts` and to the backend page registry by a test); `src/config/localePath.ts`
+derives its language switch from the navigation slugs.
+
+- Each organisation is one card: logo (only when it has one), name as a heading, its description
+  for the interface language (Dutch when it is not translated), one line per appearance and a
+  website link when the address is `http(s)`. A line links to the previous edition's page
+  (`pastEditionPath`) and reads "Champagnefestival maart 2025 — Hoofdsponsor": the role and sponsor
+  level come from that edition's lineup entry, not from the organisation's type. Vendors, the
+  co-organiser and organisations that never took part are not listed.
+- Two labelled selects filter by role (all, producers, sponsors) and edition (every public edition
+  that has a listed participant, newest first); an appearance must match both, an organisation
+  without a matching appearance is hidden and a polite status line states how many are shown. They
+  are the public form `PublicSelect`/`PublicLabel`, so they work by keyboard and follow the runtime
+  theme. "Clear filters" appears while one is set. Layout is one column on a phone and two from
+  `site-md`.
+- No registration action, form or "book now" wording appears; errors show the translated message,
+  never the response text. The server renders the same page (title, description, hreflang, readable
+  list with the edition links) through the public page registry
+  (`docs/decisions/992-live-public-render.md`) and the sitemap lists it while it has content.
 
 ## Public interactions and accessibility
 
