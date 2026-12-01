@@ -20,11 +20,15 @@ pytestmark = requires_postgres("the Alembic migrations target PostgreSQL")
 def test_the_migration_seeds_unpublished_drafts_tolerantly_and_the_table_goes_on_downgrade(monkeypatch):
     url = make_url(os.environ["TEST_DATABASE_URL"]).set(drivername="postgresql+psycopg")
     schema = f"test_content_pages_{uuid4().hex}"
+    # A table of the same name in another schema on the search path, as `create_all` leaves one in `public`. It
+    # lives in a schema of its own: this test must never touch the shared `public` tables other tests clean up.
+    decoy = f"{schema}_decoy"
     admin = create_engine(url)
     with admin.begin() as connection:
         connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+        connection.execute(text(f'CREATE SCHEMA "{decoy}"'))
         connection.execute(text(f'CREATE TABLE "{schema}".alembic_version (version_num varchar(32) PRIMARY KEY)'))
-    migration_url = url.update_query_dict({"options": f"-csearch_path={schema},public"})
+    migration_url = url.update_query_dict({"options": f"-csearch_path={schema},{decoy},public"})
     monkeypatch.setenv("DATABASE_URL", migration_url.render_as_string(hide_password=False))
     config = Config()
     config.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "alembic"))
@@ -32,10 +36,9 @@ def test_the_migration_seeds_unpublished_drafts_tolerantly_and_the_table_goes_on
     try:
         command.upgrade(config, "024")
         with admin.begin() as connection:
-            connection.execute(text("DROP TABLE IF EXISTS public.content_pages"))
             connection.execute(
                 text(
-                    "CREATE TABLE public.content_pages (key varchar(64) PRIMARY KEY, title_nl varchar(200) NOT NULL, "
+                    f'CREATE TABLE "{decoy}".content_pages (key varchar(64) PRIMARY KEY, title_nl varchar(200) NOT NULL, '
                     "created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL)"
                 )
             )
@@ -104,6 +107,6 @@ def test_the_migration_seeds_unpublished_drafts_tolerantly_and_the_table_goes_on
     finally:
         database.dispose()
         with admin.begin() as connection:
-            connection.execute(text("DROP TABLE IF EXISTS public.content_pages"))
             connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+            connection.execute(text(f'DROP SCHEMA "{decoy}" CASCADE'))
         admin.dispose()
