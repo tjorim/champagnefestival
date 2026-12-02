@@ -24,7 +24,8 @@ export function groupByYear(
   return groups;
 }
 
-function NewsRow({ item }: { item: NewsItemPublicOut }) {
+/** `first` is the entry at the top of the list: its image is what the visitor sees first, so it loads eagerly (LCP). */
+function NewsRow({ item, first }: { item: NewsItemPublicOut; first: boolean }) {
   const locale = getLocale();
   const image = managedNewsImage(item.image);
   const href = webAddress(item.url);
@@ -38,6 +39,7 @@ function NewsRow({ item }: { item: NewsItemPublicOut }) {
           src={image}
           alt=""
           fill
+          priority={first}
           className="aspect-video w-full shrink-0 overflow-hidden rounded-md site-md:w-48"
         />
       )}
@@ -85,14 +87,14 @@ export default function NewsPage() {
         )}
         {query.isError && <Alert variant="danger">{m.news_error()}</Alert>}
         {query.isSuccess && groups.length === 0 && <p className="text-subtle">{m.news_empty()}</p>}
-        {groups.map((group) => (
+        {groups.map((group, groupIndex) => (
           <section key={group.year} aria-labelledby={`news-year-${group.year}`} className="mb-8">
             <h2 id={`news-year-${group.year}`} className="mb-4 text-2xl text-highlight">
               {group.year}
             </h2>
             <ul className="m-0 flex list-none flex-col gap-4 p-0">
-              {group.items.map((item) => (
-                <NewsRow key={item.id} item={item} />
+              {group.items.map((item, index) => (
+                <NewsRow key={item.id} item={item} first={groupIndex === 0 && index === 0} />
               ))}
             </ul>
           </section>

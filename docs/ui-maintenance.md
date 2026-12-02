@@ -301,6 +301,39 @@ visitors of the gallery and admins of the screen load them.
 Raise main raw 522,240 → 526,336 bytes (headroom 2.2 kB), main gzip 184,000 → 185,500 (0.86 kB) and total gzip 931,000 →
 942,000 (1.2 kB); every other limit is unchanged. No dependency changed and no runtime code was removed to meet the check.
 
+### Public pages offline and code-split review — 2026-12-02 (#1808)
+
+Step 8 of #1670. Every new public page (`PastEditionRoutes`, `ParticipantsRoute`, `ContentPageRoutes`, `NewsRoute`,
+`PressKitRoute`, `PhotosRoutes` with the viewer, `PublicOfflineUnavailable`) and every admin content screen
+(`NewsManagement`, `PressKitManagement`, `PhotoAlbumsManagement`, `ContentPagesManagement`) is a lazy chunk; `forbidInitial` in
+`bundle-budget.json` now fails the build if any of them enters the landing page's initial graph.
+
+What grew the entry chunk: the page links and the hook that decides whether a link shows (`usePublishedPages`), the route
+table, and `apiErrors`, whose code table imports a message (Dutch, French and English text) for every stable backend code,
+including the roughly twenty-three codes only the news, press kit, photo album and text page screens can show. Those codes
+now register from `features/admin/content/contentApiErrors.ts` (`registerApiErrorMessages`), which those four lazy screens
+import, so they are no longer part of every public visit. The gallery's own messages (about ninety) were already in the lazy
+`PhotosRoutes` and `PhotoAlbumsManagement` chunks; the navigation labels stay in the entry because the header needs them.
+
+Same-dependency measurements (decimal kB): before this change (`origin/main` at #1807) main 524.15 raw / 184.66 gzip, total
+2,866.21 raw / 940.88 gzip; with the error codes moved main 517.70 / 183.09; with the offline policy (`publicPages.ts`, the
+shell's offline branch, three messages in a lazy chunk) and `fetchpriority` main 519.04 raw / 183.43 gzip, total 2,869.25 raw
+/ 942.31 gzip, AdminDashboard unchanged at 409.6 raw. The main entry is therefore 5.1 kB raw / 1.2 kB gzip smaller than
+before; the total grew by 3.0 kB raw / 1.4 kB gzip because the moved codes became their own chunk (`contentApiErrors`, 6.5 kB
+raw / 1.9 kB gzip), plus the offline message chunk (1.4 kB raw).
+
+Limits: main raw 526,336 → 522,240 and gzip 185,500 → 184,000 (back to their values before #1807, headroom 3.2 kB and
+0.54 kB); total raw 2,867,200 → 2,872,000 and gzip 942,000 → 943,500 (headroom 2.9 kB and 1.2 kB), justified by the
+offline message and the separate error-code chunk, which are lazy; every other limit is unchanged. No dependency changed.
+
+Performance of the new pages was reviewed at phone width (375 px). Checked in code and covered by
+`e2e/public-pages-performance.spec.ts` and the unit tests: images reserve their box (aspect-ratio class or `width` and
+`height`), the first images of a page are `loading="eager"` with `fetchpriority="high"` and the rest `lazy`, and the photo
+viewer is a fixed modal dialog with a photo that declares its size, so it moves nothing behind it. Not measured: LCP and CLS
+numbers. The sandbox this was written in cannot launch Chromium (missing system libraries) and a lab threshold would flake
+in CI, so run Lighthouse (mobile) on `/fotos/<album>`, `/in-de-pers` and `/edities` after deployment, with the Caddy routing
+of tjorim/apps#373 and #374 in place, and record the numbers here.
+
 ## Redact runtime (2026-11-09)
 
 The browser build uses pinned `@tanstack/redact` 0.3.1 with the full preset and explicit feature exclusions,

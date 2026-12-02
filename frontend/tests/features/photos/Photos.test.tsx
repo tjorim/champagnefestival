@@ -89,7 +89,10 @@ describe("the gallery page", () => {
     expect(link).toHaveTextContent("Champagnefestival March 2025 · 3 photos");
     expect(within(cards[1]!).getByRole("link")).toHaveTextContent("1 photo");
     const cover = cards[0]!.querySelector("img")!;
-    expect(cover).toHaveAttribute("loading", "lazy");
+    // The first cover is what the visitor sees first (the LCP candidate); the cards below it are lazy.
+    expect(cover).toHaveAttribute("loading", "eager");
+    expect(cover).toHaveAttribute("fetchpriority", "high");
+    expect(cards[1]!.querySelector("img")).toHaveAttribute("loading", "lazy");
     expect(cover.getAttribute("srcset")).toContain("/api/album-photos/photo_1/480.webp 480w");
     expect(cover).toHaveAttribute("alt", ""); // decorative: the title names the link
   });
@@ -134,8 +137,11 @@ describe("an album page", () => {
     expect(screen.getByAltText("A glass of champagne")).toBeInTheDocument();
     expect(screen.getByAltText("Photo 2 of Opening night")).toBeInTheDocument();
     expect(screen.getByText("Cheers", { selector: "figcaption" })).toBeInTheDocument();
+    // The first row is above the fold on a phone (two columns), so it loads eagerly; the rest is lazy.
+    expect(
+      [...document.querySelectorAll("img")].map((image) => image.getAttribute("loading")),
+    ).toEqual(["eager", "eager", "lazy"]);
     for (const image of document.querySelectorAll("img")) {
-      expect(image).toHaveAttribute("loading", "lazy");
       expect(image.getAttribute("srcset")).toMatch(/480w, .* 1920w$/);
       expect(image.getAttribute("sizes")).toBeTruthy();
     }

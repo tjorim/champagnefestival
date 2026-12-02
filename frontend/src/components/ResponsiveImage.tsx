@@ -48,6 +48,7 @@ const ResponsiveImage: React.FC<ResponsiveImageProps> = ({
         srcSet={srcSet}
         alt={alt}
         loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         sizes={sizes}
         width={width}
         height={height}

@@ -279,3 +279,11 @@ file that no longer exists. Verify on staging with `curl -i https://<host>/sitem
 Deploy the additive routing in [tjorim/apps#296](https://github.com/tjorim/apps/issues/296)
 before releasing #1418’s path-based hreflang and sitemap. The sitemap lists
 all published documents with reciprocal language alternates.
+
+## Offline (#1808)
+
+Which rendered pages the public service worker keeps is decided per page in
+[`docs/frontend-ui.md`, "Offline policy of the public pages"](../frontend-ui.md#offline-policy-of-the-public-pages-1808):
+the landing page, History and Practical information are saved; news, press kit, photos, previous editions, producers and
+the privacy policy are not, and an offline visitor opening one gets a translated message. The server-rendered HTML of
+every page is unchanged; the worker serves the saved app shell only when there is no connection.

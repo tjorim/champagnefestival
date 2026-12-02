@@ -100,6 +100,8 @@ describe("the In the news page", () => {
     expect(images).toHaveLength(1);
     expect(images[0]).toHaveAttribute("src", IMAGE);
     expect(images[0]).toHaveAttribute("alt", "");
+    // The first entry's image is the page's LCP candidate: eager, with a reserved box.
+    expect(images[0]).toHaveAttribute("loading", "eager");
   });
 
   it("never links an address that is not http(s), whatever the API sent", async () => {

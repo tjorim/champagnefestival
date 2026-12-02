@@ -16,8 +16,12 @@ import Header from "./Header";
 import HeaderClassic from "./HeaderClassic";
 import { PublicShellProvider } from "./PublicShellContext";
 import { lazy } from "react";
+import { publicPathOfflineKind } from "@/config/publicPages";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
 const BubbleBackground = lazy(() => import("@/features/site/BubbleBackground"));
+// Only loaded when an offline visitor opens a page that is not saved (#1808).
+const PublicOfflineUnavailable = lazy(() => import("@/features/site/PublicOfflineUnavailable"));
 
 /**
  * The frame every public page shares: skip link, header, offline notice, announcement banner,
@@ -72,9 +76,19 @@ export function PublicShellFrame({ isHome, children }: { isHome: boolean; childr
 /** Layout route component of the public pages: the shell around whichever page matched. */
 export function PublicShell() {
   const isHome = useMatches().some((match) => match.staticData.publicHome === true);
+  const online = useOnlineStatus();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // The service worker opens this shell for a page it never saves; say so instead of a broken view.
+  const unavailableOffline = !online && publicPathOfflineKind(pathname) === "online-only";
   return (
     <PublicShellFrame isHome={isHome}>
-      <Outlet />
+      {unavailableOffline ? (
+        <SuspenseWithBoundary fallback={null} errorFallback={null}>
+          <PublicOfflineUnavailable />
+        </SuspenseWithBoundary>
+      ) : (
+        <Outlet />
+      )}
     </PublicShellFrame>
   );
 }

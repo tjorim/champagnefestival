@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HistoryRoute,
   PracticalInformationRoute,
@@ -25,7 +25,10 @@ function mount(ui: React.ReactNode) {
 }
 
 beforeEach(() => setLocale("en", { reload: false }));
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("text pages", () => {
   it("renders the title and the sanitised text of a published page in the requested locale", async () => {
@@ -90,5 +93,32 @@ describe("text pages", () => {
     mount(<HistoryRoute />);
     expect(await screen.findByText("The page could not be loaded.")).toBeInTheDocument();
     expect(screen.queryByText("boom")).not.toBeInTheDocument();
+  });
+
+  it("says the page needs a connection when offline and it was never saved on this device", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    server.use(http.get("/api/content-pages/published/:key", () => HttpResponse.error()));
+    mount(<HistoryRoute />);
+
+    expect(
+      await screen.findByText(/this page hasn't been saved on this device/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("The page could not be loaded.")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to the home page" })).toBeInTheDocument();
+  });
+
+  it("shows the saved page offline when the service worker answers the request", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    server.use(
+      http.get("/api/content-pages/published/:key", () =>
+        jsonResponse<ContentPagePublicOut>(history),
+      ),
+    );
+    mount(<HistoryRoute />);
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "How it began" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/saved on this device/)).not.toBeInTheDocument();
   });
 });

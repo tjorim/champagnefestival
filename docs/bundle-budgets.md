@@ -62,3 +62,20 @@ responsiveness, accessibility or browser compatibility.
 
 Legacy package commands remain aliases to this implementation where they
 already existed. There is only one measurement/check implementation per app.
+
+## Public page chunks (#1808)
+
+The pages added by #1670 (previous editions, producers, text pages, news, press kit, photos and their viewer, the offline
+message) and the admin content screens load on demand. `forbidInitial.main` in `frontend/bundle-budget.json` names their
+chunks, so a change that pulls one into the landing page's initial graph fails `pnpm bundle:check` instead of only raising
+the numbers. A code that only a lazy screen can show registers its translation from that screen
+(`registerApiErrorMessages`) instead of sitting in the shared `apiErrors` table in the entry chunk.
+
+| Measure (decimal kB) | Before (#1807) | After (#1808) | Limit |
+| --- | --- | --- | --- |
+| main raw / gzip | 524.15 / 184.66 | 519.04 / 183.43 | 522.24 / 184.00 |
+| total raw / gzip | 2,866.21 / 940.88 | 2,869.25 / 942.31 | 2,872.00 / 943.50 |
+
+The main limits are back to their values before #1807; the total limits rise by 4.8 kB raw and 1.5 kB gzip for the lazy offline
+message and the separate error-code chunk (reasoning in `docs/ui-maintenance.md`).
+

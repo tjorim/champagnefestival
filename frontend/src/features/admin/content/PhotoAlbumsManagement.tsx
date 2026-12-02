@@ -58,6 +58,7 @@ import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
 import { fetchPhotoAlbumsAdmin } from "@/lib/api/adminFetch";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
+import "./contentApiErrors";
 import { fetchEditions } from "@/lib/api/editionsApi";
 import { editionDisplayNameWithType } from "@/lib/editions/editionName";
 import { formatFileSize } from "@/lib/press-kit/pressKitFile";

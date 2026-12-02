@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Outlet, RouterProvider } from "@tanstack/react-router";
 import { render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setLocale } from "@/paraglide/runtime";
 import { createAppRouter } from "@/app/router";
 import { PublicPage } from "@/app/layout/PublicPage";
 import { PublicShell, PublicShellFrame } from "@/app/layout/PublicShell";
@@ -140,5 +141,58 @@ describe("PublicShell", () => {
 
     expect(await screen.findByRole("heading", { name: "Home page" })).toBeInTheDocument();
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+  });
+
+  describe("offline", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    function goOffline() {
+      vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    }
+
+    it.each([
+      ["/en/photos", "en", "This page isn't available offline"],
+      ["/en/photos/album-1", "en", "This page isn't available offline"],
+      ["/en/in-the-news", "en", "This page isn't available offline"],
+      ["/en/press", "en", "This page isn't available offline"],
+      ["/en/editions", "en", "This page isn't available offline"],
+      ["/fr/presse", "fr", "Cette page n’est pas disponible hors ligne"],
+      ["/in-de-pers", "nl", "Deze pagina is offline niet beschikbaar"],
+    ])(
+      "tells the visitor that %s needs a connection instead of a broken view",
+      async (path, locale, title) => {
+        window.localStorage.setItem("PARAGLIDE_LOCALE", locale);
+        setLocale(locale as "en" | "fr" | "nl", { reload: false });
+        goOffline();
+        renderAt(path);
+
+        expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+        // The shell stays around it, with the way back to the page that is saved.
+        expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+        const home = screen.getAllByRole("link", {
+          name: /home page|page d’accueil|startpagina/i,
+        })[0]!;
+        expect(home).toHaveAttribute("href", locale === "nl" ? "/" : `/${locale}`);
+      },
+    );
+
+    it("keeps the landing page and the text pages as they are", async () => {
+      goOffline();
+      renderAt("/en");
+      expect(await screen.findByRole("heading", { name: "Home page" })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "This page isn't available offline" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows the page itself while online", async () => {
+      renderAt("/en/privacy");
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Inner page" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "This page isn't available offline" }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

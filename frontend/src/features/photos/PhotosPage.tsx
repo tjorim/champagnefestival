@@ -9,7 +9,8 @@ import { getLocale } from "@/paraglide/runtime";
 import { photoCountText } from "./photoText";
 import { usePublishedPhotoAlbums } from "./usePhotoAlbums";
 
-function AlbumCard({ album }: { album: PhotoAlbumPublicOut }) {
+/** `first` is the card at the top of the list: it is what the visitor sees first, so it loads eagerly (LCP). */
+function AlbumCard({ album, first }: { album: PhotoAlbumPublicOut; first: boolean }) {
   const locale = getLocale();
   const cover = largestRendition(album.cover.renditions);
   return (
@@ -26,6 +27,7 @@ function AlbumCard({ album }: { album: PhotoAlbumPublicOut }) {
             sizes="(min-width: 62rem) 30vw, (min-width: 48rem) 45vw, 100vw"
             alt=""
             fill
+            priority={first}
             className="aspect-4/3 w-full overflow-hidden rounded-md"
           />
         )}
@@ -69,8 +71,8 @@ export default function PhotosPage() {
         )}
         {items.length > 0 && (
           <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 site-md:grid-cols-2 site-lg:grid-cols-3">
-            {items.map((album) => (
-              <AlbumCard key={album.id} album={album} />
+            {items.map((album, index) => (
+              <AlbumCard key={album.id} album={album} first={index === 0} />
             ))}
           </ul>
         )}

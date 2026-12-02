@@ -345,6 +345,51 @@ keeps the album's id. The album's id is its address (`docs/photo-albums.md`).
   Thumbnails are fetched through the admin route with the session (an `<img>` cannot send it) when they come near the
   viewport. Unpublished rows are marked by the badge, not dimmed (`opacity-` on text fails the colour contrast check).
 
+### Offline policy of the public pages (#1808)
+
+The public service worker (`src/sw/public.ts`, extended from #1440 rather than replaced) decides per page what an
+offline visitor gets. The decision lives in one dependency-free module, `src/config/publicPages.ts`, which the worker, the
+public shell and the navigation (`src/config/navigation.ts` takes its slugs from it) all read; tests keep it equal to the
+router's paths (`tests/config/publicPages.test.ts`).
+
+| Page | Offline | Why |
+| --- | --- | --- |
+| Landing page (`/`, `/en`, `/fr`) | **Saved.** The shell, the active edition, FAQ, announcements and public settings are warmed on install (#1440). | The page visitors need on site: programme, location, contact. |
+| History, Practical information | **Saved.** Navigations open the saved shell; `/api/content-pages/published` and each page's text (`/api/content-pages/published/<key>?locale=`) are warmed in nl, fr and en and kept stale-while-revalidate like the landing page's data. | Cheap (a few kilobytes of sanitised HTML) and likely useful on site (getting there, accessibility, what to expect). An unpublished page answers 404, which deletes the saved copy; one visit may still show the old text, as for every other saved response. |
+| In the news | **Not saved.** | A list of external links to the publishers' sites: nothing in it is usable without a connection, and its images are uploads outside the shell. |
+| Press kit | **Not saved.** | The files are guarded downloads (`/api/press-kit/<id>/download`) that must stop working as soon as an item is unpublished; a copy in a cache would break that guarantee. The page is for journalists at a desk. |
+| Photos (`/fotos`, `/fotos/<album>`) | **Not saved.** | The renditions are private-directory files served by `/api/album-photos/...` while the album is public, with a one-hour cache lifetime and an unpublish guarantee (`docs/photo-albums.md`); a worker copy would outlive it, and photos are heavy. |
+| Previous editions, Producers | **Not saved.** | Archive content that is not needed on the day, large and image-heavy, and published edition by edition. |
+| Privacy policy | **Not saved.** | A legal text that must be the current published version. |
+
+- **Never cached.** `isNeverCachedPath` (`/api/press-kit/<id>/download`, `/api/album-photos/...`) is checked before anything
+  else in `publicResponse`, so no later change to the allowlist can store or serve them. The shell list and the warm-up
+  never name them; `tests/sw/public.test.ts` asserts all three. The worker only ever answers an explicit allowlist (the
+  endpoints above, the built shell and the navigations of the saved pages), so everything else, including the other page
+  APIs, goes to the network untouched.
+- **Offline shell for a page that is not saved.** While online, the network answers its navigation as before. Without a
+  connection the worker opens the saved app shell for it (`shellWhenOffline`), and `PublicShell` shows
+  `PublicOfflineUnavailable` instead of the page (translated nl/fr/en: "This page isn't available offline", why, and a link
+  to the home page, which is saved). The page's lazy chunk is not even requested. A saved text page whose text was never
+  saved on this device (it was opened offline before the first online visit) shows the same message
+  (`ContentPageRoutes.tsx`) instead of an error or a spinner that never ends.
+- **Adding a page.** Give it an entry in `PUBLIC_PAGES` with its offline policy. A `cached` page also needs its API
+  endpoints in the worker's allowlist and warm-up; the default for a new page is `online-only`, with the reasoning here.
+
+### Loading and layout stability of the inner pages (#1808)
+
+- Every image of the news, previous editions and photo pages sits in a `ResponsiveImage` box with an
+  aspect-ratio class (`aspect-video`, `aspect-4/3`) or `width` and `height`, so its space is reserved before it loads and
+  nothing shifts when it arrives. The viewer's photo declares its rendition's `width` and `height` and sits in a
+  modal dialog (fixed over the page), so opening it does not move the page behind it.
+- Images are `loading="lazy"` except the ones a phone sees first, which are the pages' LCP candidates and use `priority`
+  (`loading="eager"`, `fetchpriority="high"`): the first cover on `/fotos`, the first two photos of an album (two columns),
+  the first row of the news and previous editions lists and the hero or flyer of a previous edition. Everything below is
+  lazy.
+- `e2e/public-pages-performance.spec.ts` asserts this at 375 px (reserved box, eager only at the top, viewer does not move
+  the page) and `tests/features/*` assert the `loading` attributes. There is no LCP or CLS threshold in CI: lab numbers
+  depend on the machine and flake. See `docs/ui-maintenance.md` for what was checked by hand.
+
 ## Public interactions and accessibility
 
 - `FestivalFacts` sits below every hero variant with the dates, the venue and the

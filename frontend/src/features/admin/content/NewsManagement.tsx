@@ -50,6 +50,7 @@ import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import { adminRequest, fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
 import { fetchNewsItemsAdmin } from "@/lib/api/adminFetch";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
+import "./contentApiErrors";
 import { formatDate } from "@/lib/format/dateUtils";
 import { managedNewsImage } from "@/lib/news/newsImage";
 import { invalidateAdmin } from "@/lib/query/queryInvalidation";

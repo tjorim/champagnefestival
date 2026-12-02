@@ -105,6 +105,7 @@ function Artwork({ edition, name }: { edition: PastEditionOut; name: string }) {
         alt={m.past_edition_flyer_alt({ name })}
         width={400}
         height={560}
+        priority
         className="mb-8 w-full max-w-xs overflow-hidden rounded-lg"
       />
     );

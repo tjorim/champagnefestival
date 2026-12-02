@@ -11,7 +11,8 @@ import type { PastEditionSummaryOut } from "@/api-types";
 import { PageColumn } from "@/components/PageColumn";
 import { usePastEditions } from "./usePastEditions";
 
-function EditionRow({ edition }: { edition: PastEditionSummaryOut }) {
+/** `first` is the row at the top of the list: its image is what the visitor sees first, so it loads eagerly (LCP). */
+function EditionRow({ edition, first }: { edition: PastEditionSummaryOut; first: boolean }) {
   const locale = getLocale();
   const name = pastEditionName(edition, locale);
   const image = managedArtwork(edition.hero_image) ?? managedArtwork(edition.flyer_image);
@@ -26,6 +27,7 @@ function EditionRow({ edition }: { edition: PastEditionSummaryOut }) {
             src={image}
             alt=""
             fill
+            priority={first}
             className="aspect-video w-full shrink-0 overflow-hidden rounded-md site-md:w-64"
           />
         )}
@@ -61,8 +63,8 @@ export default function PastEditionsPage() {
       )}
       {editions.length > 0 && (
         <ul className="m-0 list-none p-0">
-          {editions.map((edition) => (
-            <EditionRow key={edition.id} edition={edition} />
+          {editions.map((edition, index) => (
+            <EditionRow key={edition.id} edition={edition} first={index === 0} />
           ))}
         </ul>
       )}

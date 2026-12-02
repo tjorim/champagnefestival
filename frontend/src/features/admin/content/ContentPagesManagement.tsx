@@ -39,6 +39,7 @@ import { navigationItems, pageLinkPath } from "@/config/navigation";
 import { fetchContentPagesAdmin } from "@/lib/api/adminFetch";
 import { fetchJsonOrThrow } from "@/lib/api/adminApi";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
+import "./contentApiErrors";
 import { invalidateAdmin } from "@/lib/query/queryInvalidation";
 import { queryKeys } from "@/lib/query/queryKeys";
 import { m } from "@/paraglide/messages";
