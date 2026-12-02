@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { usePublishedContentPages } from "@/features/content-pages/useContentPages";
+import { usePublishedNews } from "@/features/news/useNews";
 import { useParticipants } from "@/features/participants/useParticipants";
 import { usePastEditions } from "@/features/past-editions/usePastEditions";
 
@@ -14,6 +15,8 @@ import { usePastEditions } from "@/features/past-editions/usePastEditions";
  * - `participants` is published once at least one producer or sponsor of a public edition is
  *   listed by `GET /api/editions/participants` (#1804), with the same rule for a pending or
  *   failed request.
+ * - `news` (In the news, #1805) is published once at least one press mention is published;
+ *   `GET /api/news/published` lists them, with the same rule for a pending or failed request.
  * - `history` and `practical-information` are managed text pages (#1802), each published by an
  *   admin; `GET /api/content-pages/published` lists them, and the id is the page's key. The
  *   same rule applies while the request is pending or failing.
@@ -22,15 +25,18 @@ export function usePublishedPages(): ReadonlySet<string> {
   const { data: pastEditions } = usePastEditions();
   const { data: participants } = useParticipants();
   const { data: contentPages } = usePublishedContentPages();
+  const { data: news } = usePublishedNews();
   const hasPastEditions = (pastEditions?.length ?? 0) > 0;
   const hasParticipants = (participants?.participants.length ?? 0) > 0;
+  const hasNews = (news?.length ?? 0) > 0;
   return useMemo(
     () =>
       new Set([
         ...(hasPastEditions ? ["editions"] : []),
         ...(hasParticipants ? ["participants"] : []),
+        ...(hasNews ? ["news"] : []),
         ...(contentPages ?? []).map((p) => p.key),
       ]),
-    [hasPastEditions, hasParticipants, contentPages],
+    [hasPastEditions, hasParticipants, hasNews, contentPages],
   );
 }

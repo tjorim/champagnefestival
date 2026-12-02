@@ -74,6 +74,14 @@ export const participantsPageItem: PageNavigationItem = {
   getLabel: () => m.nav_producers(),
 };
 
+/** The press mentions (#1805): `/in-de-pers`, external links to articles on the publishers' own sites. */
+export const newsPageItem: PageNavigationItem = {
+  kind: "page",
+  id: "news",
+  slugs: { nl: "in-de-pers", en: "in-the-news", fr: "dans-la-presse" },
+  getLabel: () => m.nav_news(),
+};
+
 /**
  * The one list header, mobile menu and footer read. Landing-page sections are anchors; a page
  * link shows only once its id is in `publishedPages`, so the list never links to a page that
@@ -86,6 +94,7 @@ export const navigationItems: NavigationItem[] = [
   historyPageItem,
   practicalInformationPageItem,
   participantsPageItem,
+  newsPageItem,
   { kind: "anchor", id: "schedule", anchor: "schedule", getLabel: () => m.nav_schedule() },
   {
     kind: "anchor",

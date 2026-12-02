@@ -17,6 +17,7 @@ from app.models.faq import FaqItem
 from app.models.idempotency import IdempotencyKey
 from app.models.integration_clients import IntegrationClient
 from app.models.layouts import Area, Layout, LayoutRevision
+from app.models.news import NewsItem
 from app.models.orders import EventOrderOption, EventOrderQuestion, RegistrationOrderAnswer
 from app.models.organizations import Organization, OrganizationChange
 from app.models.outbox import DeliveryAttempt, OutboxJob
@@ -75,6 +76,7 @@ __all__ = [
     "LayoutRevision",
     "MAX_POLL_PEOPLE",
     "MAX_POLL_QUANTITY",
+    "NewsItem",
     "Organization",
     "OrganizationChange",
     "OutboxJob",

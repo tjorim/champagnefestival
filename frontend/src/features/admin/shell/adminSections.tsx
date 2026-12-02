@@ -12,6 +12,7 @@ import {
   MailCheckIcon,
   MailIcon,
   MegaphoneIcon,
+  NewspaperIcon,
   NotebookTextIcon,
   PackageIcon,
   PhoneIcon,
@@ -33,6 +34,7 @@ const CategoryManagement = lazy(() => import("../content/CategoryManagement"));
 const EmailCategoryManagement = lazy(() => import("../content/EmailCategoryManagement"));
 const ContentPagesManagement = lazy(() => import("../content/ContentPagesManagement"));
 const FaqManagement = lazy(() => import("../content/FaqManagement"));
+const NewsManagement = lazy(() => import("../content/NewsManagement"));
 const AnnouncementsSection = lazy(() => import("../content/AnnouncementsSection"));
 const SignageSection = lazy(() => import("@/features/signage/SignageSection"));
 const PolicyManagement = lazy(() => import("../content/PolicyManagement"));
@@ -146,6 +148,12 @@ const sections = {
     component: ContentPagesManagement,
     icon: FileTextIcon,
     label: m.admin_content_pages_section,
+    group: "content",
+  },
+  news: {
+    component: NewsManagement,
+    icon: NewspaperIcon,
+    label: m.admin_content_news_section,
     group: "content",
   },
   "email-categories": {

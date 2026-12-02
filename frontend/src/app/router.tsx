@@ -34,6 +34,7 @@ const PastEditionRoute = lazyRouteComponent(
   "PastEditionRoute",
 );
 
+const NewsRoute = lazyRouteComponent(() => import("@/features/news/NewsRoute"), "NewsRoute");
 const ParticipantsRoute = lazyRouteComponent(
   () => import("@/features/participants/ParticipantsRoute"),
   "ParticipantsRoute",
@@ -68,6 +69,9 @@ export const PRACTICAL_INFORMATION_PATHS = [
   "/en/practical-information",
   "/fr/pratique",
 ] as const;
+
+/** The press mentions' paths (#1805): the slugs of the `news` page link, one per locale. */
+export const NEWS_PATHS = ["/in-de-pers", "/en/in-the-news", "/fr/dans-la-presse"] as const;
 
 /** The producers overview's paths (#1804): the slugs of the `participants` page link, one per locale. */
 export const PARTICIPANTS_PATHS = ["/producenten", "/en/producers", "/fr/producteurs"] as const;
@@ -319,6 +323,13 @@ export function createAppRouter({
           getParentRoute: () => publicLayoutRoute,
           path,
           component: ParticipantsRoute,
+        }),
+      ),
+      ...NEWS_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: NewsRoute,
         }),
       ),
     ]),

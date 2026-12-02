@@ -209,6 +209,29 @@ def render_participants_content(*, title: str, lead: str, participants: Sequence
     )
 
 
+def render_news_content(*, title: str, lead: str, years: Sequence[Mapping]) -> str:
+    """Fragment for the press mentions page's `<!--ssr:content-->` slot: the items newest first, grouped under
+    a heading per year. Every year holds `year` and `items`; every item `title`, `url` (an http(s) address),
+    `outlet`, `date` (already formatted text) and `excerpt` (possibly empty). The links open the publisher's
+    own page; there are no detail pages and no registration text."""
+
+    def one(item: Mapping) -> str:
+        excerpt = f"<p>{_text(item['excerpt'])}</p>" if item["excerpt"] else ""
+        return (
+            f'<li><a href="{_attr(item["url"])}" rel="noopener noreferrer">{_text(item["title"])}</a>'
+            f"<br>{_text(item['outlet'])} — {_text(item['date'])}{excerpt}</li>"
+        )
+
+    sections = "".join(
+        f"<section><h2>{_text(str(group['year']))}</h2><ul>{''.join(one(item) for item in group['items'])}</ul></section>"
+        for group in years
+    )
+    return (
+        f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}">'
+        f"<h1>{_text(title)}</h1><p>{_text(lead)}</p>{sections}</div>"
+    )
+
+
 def _name_list(title: str, names: Sequence[str]) -> str:
     if not names:
         return ""
@@ -263,6 +286,7 @@ __all__ = [
     "json_ld_script",
     "render_faq_section",
     "render_home_content",
+    "render_news_content",
     "render_past_edition_content",
     "render_participants_content",
     "render_past_editions_list_content",

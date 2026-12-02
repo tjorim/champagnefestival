@@ -749,6 +749,17 @@
     --layout-highlight: var(--primary-color) !important;
   }
 
+  /* The press mentions (#1805): the default warning yellow and subtle grey disappear on the cream page. */
+  .standalone-main #news-list .text-highlight {
+    color: var(--ink) !important;
+    --layout-highlight: var(--ink) !important;
+  }
+
+  .standalone-main #news-list .text-subtle {
+    color: var(--ink) !important;
+    --layout-subtle: var(--ink) !important;
+  }
+
   /* The admin scope is always dark, so it keeps a dark palette instead of Riviera's cream one. */
   [data-theme-scope="admin"] {
     --primary-color: #8aa4f8;

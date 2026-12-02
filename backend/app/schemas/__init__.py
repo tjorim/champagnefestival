@@ -131,6 +131,7 @@ from app.schemas.layouts import (
     LayoutWithTablesOut,
 )
 from app.schemas.mcp import McpCapabilitiesOut, McpToolCapabilityOut
+from app.schemas.news import NewsItemCreate, NewsItemOut, NewsItemPublicOut, NewsItemUpdate
 from app.schemas.orders import (
     OrderAnswerIn,
     OrderAnswerOut,
@@ -419,6 +420,10 @@ __all__ = [
     "MemberMailUnsubscribeCategoryOut",
     "MetricsOut",
     "MyRegistrationOut",
+    "NewsItemCreate",
+    "NewsItemOut",
+    "NewsItemPublicOut",
+    "NewsItemUpdate",
     "OkOut",
     "OrderAnswerIn",
     "OrderAnswerOut",

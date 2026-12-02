@@ -6,6 +6,7 @@ import {
   seedContentPages,
   seedEmailCategories,
   seedFaqItems,
+  seedNewsItems,
   seedPrivacyPolicy,
   seedWaitlistEntries,
 } from "../../data/adminContent";
@@ -73,6 +74,11 @@ export const contentHandlers = [
     ({ request }) =>
       requireAuth(request) ??
       jsonResponse<import("@/api-types").ContentPageOut[]>(seedContentPages),
+  ),
+  http.get(
+    "/api/news",
+    ({ request }) =>
+      requireAuth(request) ?? jsonResponse<import("@/api-types").NewsItemOut[]>(seedNewsItems),
   ),
   http.get(
     "/api/faq",

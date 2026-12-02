@@ -19,6 +19,8 @@ from app.services.frontend_i18n_snippets import (
     FAQ_TITLE,
     FESTIVAL_NAME,
     MONTH_NAME,
+    NEWS_LEAD,
+    NEWS_TITLE,
     PARTICIPANT_ROLE_LABEL,
     PARTICIPANTS_LEAD,
     PARTICIPANTS_TITLE,
@@ -200,6 +202,15 @@ def test_previous_editions_snippets_match_the_real_translation_files():
         assert messages["edition_type_bourse"] == EDITION_TYPE_LABEL["bourse"][locale]
         assert messages["edition_type_capsule_exchange"] == EDITION_TYPE_LABEL["capsule_exchange"][locale]
         assert messages["festival_name"] == EDITION_TYPE_LABEL["festival"][locale]
+
+
+def test_news_snippets_match_the_real_translation_files():
+    """The press mentions page's server-rendered text (#1805) is duplicated from the frontend messages."""
+    for locale in ("nl", "en", "fr"):
+        messages = json.loads((_MESSAGES_DIR / f"{locale}.json").read_text(encoding="utf-8"))
+        assert messages["news_title"] == NEWS_TITLE[locale]
+        assert messages["nav_news"] == NEWS_TITLE[locale]
+        assert messages["news_lead"] == NEWS_LEAD[locale]
 
 
 def test_participants_snippets_match_the_real_translation_files():

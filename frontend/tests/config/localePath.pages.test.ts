@@ -3,6 +3,7 @@ import {
   EDITIONS_PATHS,
   EDITION_PATHS,
   HISTORY_PATHS,
+  NEWS_PATHS,
   PARTICIPANTS_PATHS,
   PRACTICAL_INFORMATION_PATHS,
 } from "@/app/router";
@@ -10,6 +11,7 @@ import { localizedPublicPath, pathLocale } from "@/config/localePath";
 import {
   editionsPageItem,
   historyPageItem,
+  newsPageItem,
   pageLinkPath,
   participantsPageItem,
   practicalInformationPageItem,
@@ -80,4 +82,21 @@ it("switches the language of the producers page", () => {
   expect(localizedPublicPath("/producenten", "en")).toBe("/en/producers");
   expect(localizedPublicPath("/en/producers", "fr")).toBe("/fr/producteurs");
   expect(localizedPublicPath("/fr/producteurs", "nl")).toBe("/producenten");
+});
+
+it("keeps the router's press mention paths equal to the page link's translated slugs", () => {
+  expect(NEWS_PATHS).toEqual([
+    pageLinkPath(newsPageItem, "nl"),
+    pageLinkPath(newsPageItem, "en"),
+    pageLinkPath(newsPageItem, "fr"),
+  ]);
+  expect(NEWS_PATHS).toEqual(["/in-de-pers", "/en/in-the-news", "/fr/dans-la-presse"]);
+});
+
+it("switches the language of the press mentions page", () => {
+  expect(pathLocale("/fr/dans-la-presse")).toBe("fr");
+  expect(pathLocale("/en/in-de-pers")).toBeUndefined();
+  expect(localizedPublicPath("/in-de-pers", "en")).toBe("/en/in-the-news");
+  expect(localizedPublicPath("/en/in-the-news", "fr")).toBe("/fr/dans-la-presse");
+  expect(localizedPublicPath("/fr/dans-la-presse", "nl")).toBe("/in-de-pers");
 });

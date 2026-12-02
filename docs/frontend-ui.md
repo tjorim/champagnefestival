@@ -141,7 +141,8 @@ header and footer; inner pages keep the shell.
   menu never links to a page that does not exist. `usePublishedPages` asks each page's own
   source: `editions` (Previous editions, #1803) is published while `GET /api/editions/past`
   lists at least one edition, `participants` (Producers, #1804) while
-  `GET /api/editions/participants` lists at least one organisation, and `history` and
+  `GET /api/editions/participants` lists at least one organisation, `news` (In the news, #1805)
+  while `GET /api/news/published` lists at least one press mention, and `history` and
   `practical-information` (managed text pages, #1802) while `GET /api/content-pages/published`
   lists them; each stays out while its request is pending or fails. The current
   page's link carries `aria-current="page"` and is underlined (`site-nav-link`,
@@ -245,6 +246,34 @@ derives its language switch from the navigation slugs.
   never the response text. The server renders the same page (title, description, hreflang, readable
   list with the edition links) through the public page registry
   (`docs/decisions/992-live-public-render.md`) and the sitemap lists it while it has content.
+
+### In the news (#1805)
+
+`/in-de-pers`, `/en/in-the-news` and `/fr/dans-la-presse` list the press mentions an admin has published.
+An inner page in `PublicPage` (`src/features/news/`), loaded lazily by the router (`NEWS_PATHS` in
+`src/app/router.tsx`, kept equal to `newsPageItem` in `src/config/navigation.ts` and to the backend page
+registry by a test); `src/config/localePath.ts` derives its language switch from the navigation slugs.
+
+- Newest article first, under one `h2` per year of the article (`groupByYear`). Each mention is one row:
+  an optional image (decorative, `alt=""`, shown only when it is a managed upload, `managedNewsImage`), the
+  title as a link, the outlet and the date (`<time>`), and the excerpt when there is one. The title and
+  excerpt are the interface language's, Dutch where a text is not translated.
+- The link is an external one: `target="_blank"` with `rel="noopener noreferrer"` and a visually hidden
+  "(opens in a new tab)". It is shown only for an `http(s)` address (the API already refuses every other
+  scheme, `webAddress` checks again). There are no detail pages and no registration action; errors show the
+  translated message, never the response text.
+- Themes: the page uses the semantic colours and the shared page header. Riviera's cream page needs the same
+  override the privacy policy has for `text-highlight` and `text-subtle` (`#news-list` in
+  `public/themes/theme-riviera.css`); the axe scan in `e2e/accessibility.spec.ts` covers every theme.
+- **Dashboard.** "In the news" in the Content group (`NewsManagement`) lists the mentions newest article first
+  with the "Unpublished" badge, the NL/FR/EN translation badges, a thumbnail and the usual
+  `PublishUnpublishButton`. The editor is a dialog: Dutch title (French and English optional), outlet, date,
+  link (checked for `http(s)` before it is sent, and again by the server), optional excerpts and an optional
+  image. A new mention is an unpublished draft. The image is uploaded after the mention is saved; when the
+  upload is refused the mention stays saved, the dialog keeps editing it (so saving again never adds a second
+  one) and the translated reason is shown. Removing the image takes effect when the form is saved. Editing the
+  date reorders the list: there is no manual order. Unpublished rows are marked by the badge, not dimmed
+  (`opacity-` on text fails the colour contrast check).
 
 ## Public interactions and accessibility
 
@@ -558,6 +587,7 @@ the interface never invents a variant ("Deactivate", a switch, a checkbox):
 | archived | `archived_at` | Kept for history, no longer offered for new use. Existing records that use it keep working and keep showing it. Reversible. | Archive / Restore. Archiving a venue asks (it hides it from new editions); the others do not. |
 | published | `published` (boolean) | Visitor-facing content that visitors can see. Reversible, and nothing is lost by unpublishing. | Publish / Unpublish (`PublishUnpublishButton`, a globe icon). A badge "Unpublished" shows the state in the row. |
 | published (text page) | `published` on `content_pages` (#1802) | History and Practical information are visible to visitors, in the menu and in the sitemap only while published, and only with Dutch text. Unpublishing keeps the text. | Publish / Unpublish on the page's row in "Pages"; the "Unpublished" badge shows the state. |
+| published (press mention) | `published` on `news_items` (#1805) | A press mention is on the "In the news" page, in the public API and in the menu's page link only while published. Unpublishing keeps it and its image. | Publish / Unpublish on the mention's row; the "Unpublished" badge shows the state. |
 | published (edition) | `published` on editions (#1803) | Opts a previous edition into the public archive; visible only when it has also ended and is not current. | Publish / Unpublish on the edition's row; the "Unpublished" badge shows on previous editions. |
 | current | `is_current` on editions only, unique per edition type | The edition the site, the selector and the dashboard default to. Making one current supersedes the previous one of its type. | The "Current edition" checkbox in the edition editor; the card shows a "Current" / "Not current" badge. Ticking it replaces the current edition of the same type. |
 | revoked | `revoked_at` | A credential that was switched off for good. One-way; there is no restore, create a new one. | Revoke (destructive, asks). |
@@ -582,6 +612,7 @@ Rules that apply to every entity:
 | Table type | archived | Allowed only while no table uses it. | Archive once a table uses it. |
 | Organisation | archived | Allowed; it also removes the organisation from every edition lineup and deletes its logo. The dashboard offers it only while no edition lineup names the organisation. | Archive once the organisation appears in an edition lineup, so past editions keep their names and logos. |
 | Text page | published (`published`, #1802) | Not offered: the pages are fixed (History, Practical information) and cannot be created or deleted in the dashboard. | Unpublish to take a page down; the text is kept. |
+| Press mention | published (`published`, #1805) | Always allowed; it removes the mention and its image file. | Unpublish to take it off the page for a while. |
 | FAQ item | published (`published`) | Always allowed; a question has no history to keep. | Unpublish to take it down for a while. |
 | Announcement | published (`published`, with a start/end window and `published_at`) | Always allowed. | Unpublish. The window schedules a published announcement; `published_at` records the last publication. Neither is a second flag. |
 | Signage channel, slide | published (`published`) | Allowed for admins. | Unpublish a channel or slide to take it off the screens without losing its content. |

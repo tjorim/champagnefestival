@@ -169,6 +169,33 @@ Caddy must route `/producenten`, `/en/producers` and `/fr/producteurs`, and the 
 redirect (`/en/producenten`, `/fr/producers` and so on), to the API, with the usual static fallback on a
 404. They are fixed paths, so no prefix matcher is needed. Tracked in tjorim/apps#373.
 
+## In the news (#1805)
+
+`backend/app/services/public_page_news.py` registers the press mentions page:
+
+| Page | Dutch | English | French | Instances |
+| --- | --- | --- | --- | --- |
+| `news` | `/in-de-pers` | `/en/in-the-news` | `/fr/dans-la-presse` | one while at least one press mention is published, else none and a 404 |
+
+`app.services.news_service.list_published` is the one place the rule lives (`published` is true); the
+renderer, the lister and `GET /api/news/published` all use it, so an unpublished mention is in no page, API
+response or sitemap entry. The fragment lists the mentions newest article first under a heading per year
+(`<h1>` title, lead, then `<h2>` years): each title links to the publisher's own page with
+`rel="noopener noreferrer"` (only `http(s)` addresses exist, enforced by the request schema and by
+`ck_news_items_url_scheme`), followed by the outlet, the date as text and the excerpt. Title and excerpt are
+resolved for the locale, each falling back to Dutch on its own. `lastmod` is the latest `updated_at` of a
+published mention. Every write notifies the render cache in its transaction, so a published or unpublished
+mention shows within the request, and the page and endpoint carry `Cache-Control: public, max-age=60`. The
+slugs equal `newsPageItem` in `frontend/src/config/navigation.ts`; a test compares them. The mention's
+optional image is a file-backed upload under `docs/file-storage-contract.md` (lock 1805,
+`docs/news-items.md`); the fragment does not show it.
+
+Caddy must route `/in-de-pers`, `/en/in-the-news` and `/fr/dans-la-presse`, and the slugs the other locales
+redirect (`/en/in-de-pers`, `/fr/in-the-news` and so on, see the printed route list), to the API, with the usual
+static fallback on a 404. They are fixed paths, so no prefix matcher is needed. Tracked in tjorim/apps#373.
+Uploaded images are served from `/uploads/news/`, which needs its own route, volume entry and backup lock
+(tjorim/apps#374, see `docs/news-items.md`).
+
 ## Deployment
 
 The API needs a read-only mount of the same frontend build Caddy serves.

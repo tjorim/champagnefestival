@@ -342,6 +342,14 @@ export const publicHandlers = [
     ),
   ),
 
+  /**
+   * GET /api/news/published — the press mentions are unpublished until an admin publishes them (#1805),
+   * so the default is none. Specs seed `msw:news` (a JSON array of `NewsItemPublicOut`) before load.
+   */
+  http.get("/api/news/published", () =>
+    jsonResponse<import("@/api-types").NewsItemPublicOut[]>(seededState("news", [])),
+  ),
+
   /** GET /api/editions — returns all editions (also used by admin with include_not_current). */
   http.get("/api/editions", ({ request }) => {
     const url = new URL(request.url);

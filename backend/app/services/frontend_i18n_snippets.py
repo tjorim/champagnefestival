@@ -81,6 +81,19 @@ PARTICIPANT_ROLE_LABEL: dict[str, dict[Locale, str]] = {
     "supporter": {"nl": "Steuner", "en": "Supporter", "fr": "Soutien"},
 }
 
+# The press mentions page (#1805). Keys: `news_title` (also `nav_news`) and `news_lead`.
+NEWS_TITLE: dict[Locale, str] = {
+    "nl": "In de pers",
+    "en": "In the news",
+    "fr": "Dans la presse",
+}
+
+NEWS_LEAD: dict[Locale, str] = {
+    "nl": "Wat de pers over het Champagnefestival schreef. Elke vermelding leidt naar het artikel op de website van de uitgever.",
+    "en": "What the press wrote about the Champagnefestival. Each mention links to the article on the publisher's own website.",
+    "fr": "Ce que la presse a écrit sur le Champagnefestival. Chaque mention renvoie à l'article sur le site de l'éditeur.",
+}
+
 PRODUCERS_TITLE: dict[Locale, str] = {
     "nl": "Champagne Producenten",
     "en": "Champagne Producers",
