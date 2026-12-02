@@ -2,7 +2,6 @@
 
 import json
 import os
-from datetime import date, time
 from pathlib import Path
 from uuid import uuid4
 
@@ -11,13 +10,13 @@ from alembic.config import Config
 from sqlalchemy import create_engine, insert, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, lazyload
+from sqlalchemy.orm import Session, defer, lazyload
 
 from alembic import command
 from app.models import Event, Product, Venue
 from app.schemas import OrderItemRequest
 from app.services import product_inventory as inventory
-from tests.helpers import insert_edition_before_023, requires_postgres
+from tests.helpers import insert_edition_before_023, insert_event_before_026, requires_postgres
 
 pytestmark = requires_postgres("the Alembic migrations target PostgreSQL")
 
@@ -26,8 +25,9 @@ GUESTS_PER_TWO = {"product_id": "bottle", "quantity": 1, "per_quantity": 2, "rou
 
 def _included(session, graph, guests, ordered="table", quantity=1):
     """Included quantities the current booking code resolves for a package."""
-    # The order questions gained `archived_at` after this revision (022), so they are not loaded.
-    event = session.get_one(Event, "event", options=[lazyload(Event.order_questions)])
+    # The order questions gained `archived_at` after this revision (022), so they are not loaded, and the event's
+    # flag was still `active` before 026.
+    event = session.get_one(Event, "event", options=[lazyload(Event.order_questions), defer(Event.published)])
     items, _ = inventory.resolve_booking(
         event, [OrderItemRequest(product_id=ordered, quantity=quantity)], guests, previous_snapshot=graph
     )
@@ -64,16 +64,7 @@ def test_legacy_single_inclusion_becomes_a_guest_based_inclusion(monkeypatch):
             )
             insert_edition_before_023(connection)
             for event_id in ("event", "other-event"):
-                connection.execute(
-                    insert(Event).values(
-                        id=event_id,
-                        edition_id="edition",
-                        title_nl="Evenement",
-                        date=date(2026, 10, 1),
-                        start_time=time(9, 15),
-                        category="tasting",
-                    )
-                )
+                insert_event_before_026(connection, id=event_id)
             for product_id, event_id in (
                 ("bottle", "event"),
                 ("table", "event"),

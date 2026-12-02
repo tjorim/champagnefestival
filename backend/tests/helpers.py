@@ -297,3 +297,16 @@ def insert_edition_before_023(connection: Any, *, id: str = "edition", year: int
         ),
         {"id": id, "year": year, "active": active},
     )
+
+
+def insert_event_before_026(connection: Any, *, id: str = "event", edition_id: str = "edition") -> None:
+    """Insert an event into a database migrated to a revision before 026, where the flag was still ``active``."""
+    from sqlalchemy import text
+
+    connection.execute(
+        text(
+            "INSERT INTO events (id, edition_id, title_nl, date, start_time, category, active, created_at, "
+            "updated_at) VALUES (:id, :edition_id, 'Evenement', '2026-10-01', '09:15', 'tasting', true, now(), now())"
+        ),
+        {"id": id, "edition_id": edition_id},
+    )
