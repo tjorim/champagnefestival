@@ -6,6 +6,7 @@ import {
   NEWS_PATHS,
   PARTICIPANTS_PATHS,
   PRACTICAL_INFORMATION_PATHS,
+  PRESS_PATHS,
 } from "@/app/router";
 import { localizedPublicPath, pathLocale } from "@/config/localePath";
 import {
@@ -15,6 +16,7 @@ import {
   pageLinkPath,
   participantsPageItem,
   practicalInformationPageItem,
+  pressPageItem,
 } from "@/config/navigation";
 import { pastEditionPath, pastEditionsPath } from "@/lib/editions/pastEditionPath";
 
@@ -99,4 +101,21 @@ it("switches the language of the press mentions page", () => {
   expect(localizedPublicPath("/in-de-pers", "en")).toBe("/en/in-the-news");
   expect(localizedPublicPath("/en/in-the-news", "fr")).toBe("/fr/dans-la-presse");
   expect(localizedPublicPath("/fr/dans-la-presse", "nl")).toBe("/in-de-pers");
+});
+
+it("keeps the router's press kit paths equal to the page link's translated slugs", () => {
+  expect(PRESS_PATHS).toEqual([
+    pageLinkPath(pressPageItem, "nl"),
+    pageLinkPath(pressPageItem, "en"),
+    pageLinkPath(pressPageItem, "fr"),
+  ]);
+  expect(PRESS_PATHS).toEqual(["/pers", "/en/press", "/fr/presse"]);
+});
+
+it("switches the language of the press kit page", () => {
+  expect(pathLocale("/fr/presse")).toBe("fr");
+  expect(pathLocale("/en/pers")).toBeUndefined();
+  expect(localizedPublicPath("/pers", "en")).toBe("/en/press");
+  expect(localizedPublicPath("/en/press", "fr")).toBe("/fr/presse");
+  expect(localizedPublicPath("/fr/presse", "nl")).toBe("/pers");
 });

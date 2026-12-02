@@ -39,6 +39,43 @@ const NEWS_SEED = JSON.stringify([
   },
 ]);
 
+/** Press kit downloads and their introduction (#1806), seeded the way the mock API reads them. */
+const PRESS_KIT_SEED = JSON.stringify([
+  {
+    id: "press-axe-1",
+    title: "Champagnefestival logo",
+    description: "Het logo in kleur, op een transparante achtergrond.",
+    file_type: "image/png",
+    file_size: 184320,
+    download_url: "/api/press-kit/press-axe-1/download",
+  },
+  {
+    id: "press-axe-2",
+    title: "Persbericht",
+    description: "",
+    file_type: "application/pdf",
+    file_size: 3 * 1024 * 1024,
+    download_url: "/api/press-kit/press-axe-2/download",
+  },
+  {
+    id: "press-axe-3",
+    title: "Beeldmateriaal",
+    description: "Foto's van eerdere edities in hoge resolutie.",
+    file_type: "application/zip",
+    file_size: 24 * 1024 * 1024,
+    download_url: "/api/press-kit/press-axe-3/download",
+  },
+]);
+const PRESS_INTRO_SEED = JSON.stringify({
+  press: {
+    key: "press",
+    title: "Persmap",
+    locale: "nl",
+    html: '<p>Welkom in de <strong>persmap</strong> van het Champagnefestival. Gebruik de bestanden vrij bij je berichtgeving over het festival, of lees eerst <a href="/praktisch">de praktische informatie</a>.</p>',
+    updated_at: "2026-12-01T09:00:00Z",
+  },
+});
+
 const PUBLIC_ROUTES: readonly {
   path: string;
   ready: string;
@@ -53,6 +90,12 @@ const PUBLIC_ROUTES: readonly {
     ready: "main#main-content h2",
     allThemes: true,
     seed: { news: NEWS_SEED },
+  },
+  {
+    path: "/pers",
+    ready: "main#main-content #press-kit-downloads",
+    allThemes: true,
+    seed: { "press-kit": PRESS_KIT_SEED, "content-pages": PRESS_INTRO_SEED },
   },
   { path: "/me", ready: "#my-account-title" },
   { path: "/check-in", ready: "#checkin-title", allThemes: true },

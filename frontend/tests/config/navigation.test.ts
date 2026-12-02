@@ -5,6 +5,7 @@ import {
   isCurrentPath,
   navigationItems,
   newsPageItem,
+  pressPageItem,
   pageLinkPath,
   resolveNavigation,
   type NavigationContext,
@@ -32,13 +33,14 @@ function context(overrides: Partial<NavigationContext> = {}): NavigationContext 
 }
 
 describe("navigation list", () => {
-  it("links the archive, the text pages, the producers page and the press mentions and has no registration or orders entry in production", () => {
+  it("links the archive, the text pages, the producers page, the press mentions and the press kit and has no registration or orders entry in production", () => {
     expect(navigationItems.filter((item) => item.kind === "page").map((item) => item.id)).toEqual([
       "editions",
       "history",
       "practical-information",
       "participants",
       "news",
+      "press",
     ]);
     expect(navigationItems.map((item) => item.id)).toEqual([
       "editions",
@@ -46,6 +48,7 @@ describe("navigation list", () => {
       "practical-information",
       "participants",
       "news",
+      "press",
       "schedule",
       "other-events",
       "faq",
@@ -70,6 +73,24 @@ describe("press mentions page", () => {
       context({ locale: "en", publishedPages: new Set(["news"]) }),
     );
     expect(shown.pages).toEqual([expect.objectContaining({ id: "news", href: "/en/in-the-news" })]);
+  });
+});
+
+describe("press kit page", () => {
+  it("uses the translated slugs the backend registry serves", () => {
+    expect(pageLinkPath(pressPageItem, "nl")).toBe("/pers");
+    expect(pageLinkPath(pressPageItem, "en")).toBe("/en/press");
+    expect(pageLinkPath(pressPageItem, "fr")).toBe("/fr/presse");
+  });
+
+  it("is linked only while the page has something to show", () => {
+    const hidden = resolveNavigation(navigationItems, context());
+    expect(hidden.pages.map((link) => link.id)).not.toContain("press");
+    const shown = resolveNavigation(
+      navigationItems,
+      context({ locale: "fr", publishedPages: new Set(["press"]) }),
+    );
+    expect(shown.pages).toEqual([expect.objectContaining({ id: "press", href: "/fr/presse" })]);
   });
 });
 

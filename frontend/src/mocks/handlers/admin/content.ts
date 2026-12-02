@@ -7,6 +7,7 @@ import {
   seedEmailCategories,
   seedFaqItems,
   seedNewsItems,
+  seedPressKitItems,
   seedPrivacyPolicy,
   seedWaitlistEntries,
 } from "../../data/adminContent";
@@ -79,6 +80,12 @@ export const contentHandlers = [
     "/api/news",
     ({ request }) =>
       requireAuth(request) ?? jsonResponse<import("@/api-types").NewsItemOut[]>(seedNewsItems),
+  ),
+  http.get(
+    "/api/press-kit",
+    ({ request }) =>
+      requireAuth(request) ??
+      jsonResponse<import("@/api-types").PressKitItemOut[]>(seedPressKitItems),
   ),
   http.get(
     "/api/faq",

@@ -3,6 +3,7 @@ import { usePublishedContentPages } from "@/features/content-pages/useContentPag
 import { usePublishedNews } from "@/features/news/useNews";
 import { useParticipants } from "@/features/participants/useParticipants";
 import { usePastEditions } from "@/features/past-editions/usePastEditions";
+import { usePublishedPressKit } from "@/features/press-kit/usePressKit";
 
 /**
  * Ids of the page links in `navigationItems` whose page is published. This is the one place
@@ -20,23 +21,29 @@ import { usePastEditions } from "@/features/past-editions/usePastEditions";
  * - `history` and `practical-information` are managed text pages (#1802), each published by an
  *   admin; `GET /api/content-pages/published` lists them, and the id is the page's key. The
  *   same rule applies while the request is pending or failing.
+ * - `press` (Press kit, #1806) is published once the managed introduction text with the key `press`
+ *   is published (it comes with the text pages above) or at least one download is published
+ *   (`GET /api/press-kit/published`), with the same rule for a pending or failed request.
  */
 export function usePublishedPages(): ReadonlySet<string> {
   const { data: pastEditions } = usePastEditions();
   const { data: participants } = useParticipants();
   const { data: contentPages } = usePublishedContentPages();
   const { data: news } = usePublishedNews();
+  const { data: pressKit } = usePublishedPressKit();
   const hasPastEditions = (pastEditions?.length ?? 0) > 0;
   const hasParticipants = (participants?.participants.length ?? 0) > 0;
   const hasNews = (news?.length ?? 0) > 0;
+  const hasPressDownloads = (pressKit?.length ?? 0) > 0;
   return useMemo(
     () =>
       new Set([
         ...(hasPastEditions ? ["editions"] : []),
         ...(hasParticipants ? ["participants"] : []),
         ...(hasNews ? ["news"] : []),
+        ...(hasPressDownloads ? ["press"] : []),
         ...(contentPages ?? []).map((p) => p.key),
       ]),
-    [hasPastEditions, hasParticipants, hasNews, contentPages],
+    [hasPastEditions, hasParticipants, hasNews, hasPressDownloads, contentPages],
   );
 }

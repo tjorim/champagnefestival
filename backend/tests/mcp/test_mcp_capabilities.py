@@ -304,6 +304,7 @@ def test_layout_comparison_and_restore_preview_are_read_tools():
 
 ADMIN_READ_TOOLS = {
     "list_news_items",
+    "list_press_kit_items",
     "list_announcements",
     "list_composed_messages",
     "get_composed_message",
@@ -329,6 +330,10 @@ ADMIN_WRITE_TOOLS = {
     "create_news_item",
     "update_news_item",
     "delete_news_item",
+    "create_press_kit_item",
+    "update_press_kit_item",
+    "delete_press_kit_item",
+    "reorder_press_kit_items",
     "create_announcement",
     "update_announcement",
     "reorder_announcements",

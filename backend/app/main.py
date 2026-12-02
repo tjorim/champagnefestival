@@ -60,6 +60,7 @@ from app.routers import (
     policies,
     poll_options,
     poll_questions,
+    press_kit,
     product_categories,
     products,
     public_pages,
@@ -333,6 +334,7 @@ app.include_router(health.router)
 app.include_router(faq.router)
 app.include_router(news.router)
 app.include_router(news_images.router)
+app.include_router(press_kit.router)
 app.include_router(content_pages.router)
 app.include_router(policies.router)
 app.include_router(settings_router.router)

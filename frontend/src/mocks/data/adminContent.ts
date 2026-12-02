@@ -1,5 +1,5 @@
 /** Deterministic seed data for the read-only admin queue and content screens. */
-import type { AuditEntryOut, FaqItemOut, NewsItemOut } from "@/api-types";
+import type { AuditEntryOut, FaqItemOut, NewsItemOut, PressKitItemOut } from "@/api-types";
 
 export const seedWaitlistEntries: import("@/api-types").WaitlistEntryAdminOut[] = [
   {
@@ -77,6 +77,39 @@ export const seedNewsItems: NewsItemOut[] = [
     published: false,
     created_at: "2024-03-13T09:00:00Z",
     updated_at: "2024-03-13T09:00:00Z",
+  },
+];
+
+export const seedPressKitItems: PressKitItemOut[] = [
+  {
+    id: "press-1",
+    title_nl: "Logo Champagnefestival",
+    title_fr: null,
+    title_en: "Champagnefestival logo",
+    description_nl: "Het logo in kleur, op een transparante achtergrond.",
+    description_fr: null,
+    description_en: null,
+    file_type: "image/png",
+    file_size: 184320,
+    position: 0,
+    published: true,
+    created_at: "2026-12-01T09:00:00Z",
+    updated_at: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "press-2",
+    title_nl: "Persbericht",
+    title_fr: null,
+    title_en: null,
+    description_nl: null,
+    description_fr: null,
+    description_en: null,
+    file_type: null,
+    file_size: null,
+    position: 1,
+    published: false,
+    created_at: "2026-12-01T09:00:00Z",
+    updated_at: "2026-12-01T09:00:00Z",
   },
 ];
 
@@ -163,6 +196,18 @@ export const seedContentPages: import("@/api-types").ContentPageOut[] = [
     title_nl: "Praktische informatie",
     title_fr: "Informations pratiques",
     title_en: "Practical information",
+    body_nl: "",
+    body_fr: null,
+    body_en: null,
+    published: false,
+    created_at: "2026-12-01T09:00:00Z",
+    updated_at: "2026-12-01T09:00:00Z",
+  },
+  {
+    key: "press",
+    title_nl: "Persmap",
+    title_fr: "Dossier de presse",
+    title_en: "Press kit",
     body_nl: "",
     body_fr: null,
     body_en: null,

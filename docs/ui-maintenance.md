@@ -272,6 +272,19 @@ AdminDashboard (450) and eager (670) keep their limits, with 8.3, 24.5 and
 size; when a limit is exceeded, review the measurement here and raise it. Keep
 all four checks, eager dependency traversal and OIDC isolation enforcement enabled.
 
+### Press kit budget review — 2026-12-02 (#1806)
+
+The press kit adds a page link to the navigation, the hook that tells the menu whether the page has downloads, and
+the stable error messages of the new API codes (they are looked up by `apiErrorMessage`, which every screen shares,
+so they sit in the entry chunk). The same-dependency baseline (`origin/main` at #1805) measured main 516.94 kB raw /
+182.93 kB gzip, 0.07 kB under its limit; with the press kit it is 519.65 kB raw / 183.52 kB gzip (+2.7 kB raw,
++0.6 kB gzip). The page, its introduction, the file helpers and the dashboard editor are lazy chunks and add nothing
+to the entry. Total (2,823.8 / 2,867.2 kB raw, 926.95 / 931.0 kB gzip) and AdminDashboard (407.1 / 435.2 kB raw) stay
+inside their limits.
+
+Raise main gzip 183,000 → 184,000 bytes, leaving 0.48 kB of headroom; every other limit is unchanged. No dependency
+changed and no runtime code was removed to meet the check.
+
 ## Redact runtime (2026-11-09)
 
 The browser build uses pinned `@tanstack/redact` 0.3.1 with the full preset and explicit feature exclusions,

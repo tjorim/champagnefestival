@@ -1,6 +1,6 @@
 """The managed text pages as public pages (#1802, step 5 of #1670).
 
-One `PublicPage` per page definition in `app.services.content_page_defs` (History at `/geschiedenis`,
+One `PublicPage` per standalone page definition in `app.services.content_page_defs` (History at `/geschiedenis`,
 `/en/history`, `/fr/histoire`; Practical information at `/praktisch`, `/en/practical-information`,
 `/fr/pratique`). A page answers 404 and drops out of the sitemap until an admin publishes it, so an
 unpublished draft is never rendered, listed or linked. The slugs equal the page items in
@@ -70,4 +70,6 @@ def _public_page(definition: ContentPageDefinition) -> PublicPage:
     )
 
 
-CONTENT_PAGES: tuple[PublicPage, ...] = tuple(_public_page(definition) for definition in CONTENT_PAGE_DEFINITIONS)
+CONTENT_PAGES: tuple[PublicPage, ...] = tuple(
+    _public_page(definition) for definition in CONTENT_PAGE_DEFINITIONS if definition.standalone
+)

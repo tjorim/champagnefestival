@@ -35,6 +35,10 @@ const PastEditionRoute = lazyRouteComponent(
 );
 
 const NewsRoute = lazyRouteComponent(() => import("@/features/news/NewsRoute"), "NewsRoute");
+const PressKitRoute = lazyRouteComponent(
+  () => import("@/features/press-kit/PressKitRoute"),
+  "PressKitRoute",
+);
 const ParticipantsRoute = lazyRouteComponent(
   () => import("@/features/participants/ParticipantsRoute"),
   "ParticipantsRoute",
@@ -72,6 +76,9 @@ export const PRACTICAL_INFORMATION_PATHS = [
 
 /** The press mentions' paths (#1805): the slugs of the `news` page link, one per locale. */
 export const NEWS_PATHS = ["/in-de-pers", "/en/in-the-news", "/fr/dans-la-presse"] as const;
+
+/** The press kit's paths (#1806): the slugs of the `press` page link, one per locale. */
+export const PRESS_PATHS = ["/pers", "/en/press", "/fr/presse"] as const;
 
 /** The producers overview's paths (#1804): the slugs of the `participants` page link, one per locale. */
 export const PARTICIPANTS_PATHS = ["/producenten", "/en/producers", "/fr/producteurs"] as const;
@@ -330,6 +337,13 @@ export function createAppRouter({
           getParentRoute: () => publicLayoutRoute,
           path,
           component: NewsRoute,
+        }),
+      ),
+      ...PRESS_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: PressKitRoute,
         }),
       ),
     ]),

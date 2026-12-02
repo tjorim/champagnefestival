@@ -53,9 +53,12 @@ def test_the_migration_seeds_unpublished_drafts_tolerantly_and_the_table_goes_on
             rows = connection.execute(
                 text("SELECT key, title_nl, title_fr, title_en, body_nl, published FROM content_pages ORDER BY key")
             ).all()
-            # Both pages start as unpublished drafts with the same titles the application seeds.
+            # Both pages start as unpublished drafts with the same titles the application seeds. The press kit's
+            # introduction (#1806) is seeded by revision 028 and is not there yet.
             assert [(r.key, r.title_nl, r.title_fr, r.title_en) for r in rows] == sorted(
-                (d.key, d.titles["nl"], d.titles["fr"], d.titles["en"]) for d in CONTENT_PAGE_DEFINITIONS
+                (d.key, d.titles["nl"], d.titles["fr"], d.titles["en"])
+                for d in CONTENT_PAGE_DEFINITIONS
+                if d.key != "press"
             )
             assert all(r.body_nl == "" and r.published is False for r in rows)
             # An insert that does not name the flag or the body is an unpublished draft too.

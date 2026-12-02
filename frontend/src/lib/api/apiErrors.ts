@@ -94,6 +94,12 @@ const API_ERROR_MESSAGES: Record<string, () => string> = {
   news_image_unsupported_type: m.api_error_news_image_unsupported_type,
   news_image_too_large: m.api_error_news_image_too_large,
   news_image_shape: m.api_error_news_image_shape,
+  press_kit_item_not_found: m.api_error_press_kit_item_not_found,
+  press_kit_file_required: m.api_error_press_kit_file_required,
+  press_kit_file_invalid: m.api_error_press_kit_file_invalid,
+  press_kit_file_unsupported_type: m.api_error_press_kit_file_unsupported_type,
+  press_kit_file_too_large: m.api_error_press_kit_file_too_large,
+  press_kit_order_stale: m.api_error_press_kit_order_stale,
 };
 
 export function hasApiErrorCode(error: unknown, code: string): boolean {

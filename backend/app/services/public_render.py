@@ -232,6 +232,29 @@ def render_news_content(*, title: str, lead: str, years: Sequence[Mapping]) -> s
     )
 
 
+def render_press_content(
+    *, title: str, lead: str, intro_html: str, downloads: Sequence[Mapping], contact_label: str, contact_href: str
+) -> str:
+    """Fragment for the press kit page's `<!--ssr:content-->` slot: the managed introduction (*intro_html* is already
+    sanitised, possibly empty), the downloads in order and a contact link. Every download holds `title`,
+    `description` (possibly empty), `href` (the guarded download path), `type` and `size` (already formatted
+    text). There are no registration or booking links."""
+
+    def one(item: Mapping) -> str:
+        description = f"<br>{_text(item['description'])}" if item["description"] else ""
+        return (
+            f'<li><a href="{_attr(item["href"])}">{_text(item["title"])}</a>'
+            f" ({_text(item['type'])}, {_text(item['size'])}){description}</li>"
+        )
+
+    listing = f"<ul>{''.join(one(item) for item in downloads)}</ul>" if downloads else ""
+    return (
+        f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}">'
+        f"<h1>{_text(title)}</h1><p>{_text(lead)}</p>{intro_html}{listing}"
+        f'<p><a href="{_attr(contact_href)}">{_text(contact_label)}</a></p></div>'
+    )
+
+
 def _name_list(title: str, names: Sequence[str]) -> str:
     if not names:
         return ""
@@ -290,6 +313,7 @@ __all__ = [
     "render_past_edition_content",
     "render_participants_content",
     "render_past_editions_list_content",
+    "render_press_content",
     "render_privacy_content",
     "render_schedule_section",
     "rewrite_head_meta",

@@ -6,6 +6,7 @@ import type {
   EventCheckInStats,
   ContentPageOut,
   NewsItemOut,
+  PressKitItemOut,
   FaqItemOut,
   FloorArea,
   FloorTableRecord,
@@ -458,6 +459,10 @@ export async function fetchContentPagesAdmin(): Promise<ContentPageOut[]> {
 
 export async function fetchNewsItemsAdmin(): Promise<NewsItemOut[]> {
   return fetchArrayOrThrow("/api/news", {}, m.admin_error_load_data());
+}
+
+export async function fetchPressKitItemsAdmin(): Promise<PressKitItemOut[]> {
+  return fetchArrayOrThrow("/api/press-kit", {}, m.admin_error_load_data());
 }
 
 export async function fetchFaqItemsAdmin(): Promise<FaqItemOut[]> {

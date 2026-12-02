@@ -196,6 +196,29 @@ static fallback on a 404. They are fixed paths, so no prefix matcher is needed. 
 Uploaded images are served from `/uploads/news/`, which needs its own route, volume entry and backup lock
 (tjorim/apps#374, see `docs/news-items.md`).
 
+## Press kit (#1806)
+
+`backend/app/services/public_page_press.py` registers the press kit page:
+
+| Page | Dutch | English | French | Instances |
+| --- | --- | --- | --- | --- |
+| `press` | `/pers` | `/en/press` | `/fr/presse` | one while the introduction text or at least one download is published, else none and a 404 |
+
+The introduction is the managed text page `press` (`content_page_defs.PRESS`, `standalone=False` so the text pages
+do not also register it as a page of its own, with the same slugs). The renderer reads
+`content_pages_service.find_published` and `press_kit_service.list_published`, the one place each rule lives, so
+an unpublished intro or download is in no page, API response or sitemap entry. The fragment is `<h1>`, the lead, the
+intro (marked with its `lang` when it fell back to Dutch), then the downloads as links to
+`/api/press-kit/{id}/download` with their file type and size as text, and a link to the contact section; there is no
+registration or booking text. `lastmod` is the latest `updated_at` of the intro or a published download. Every write
+notifies the render cache in its transaction, and the page carries `Cache-Control: public, max-age=60`. The slugs
+equal `pressPageItem` in `frontend/src/config/navigation.ts` and `PRESS_PATHS` in the router; tests compare them.
+
+Caddy must route `/pers`, `/en/press` and `/fr/presse`, and the slugs the other locales redirect (`/en/pers`,
+`/fr/press` and so on), to the API, with the usual static fallback on a 404 (tjorim/apps#373). The files need **no**
+route: they sit in a private directory and are served by the API at `/api/press-kit/{id}/download` only while their
+item is published (`docs/press-kit.md`); the backup needs lock 1806 and the new directory (tjorim/apps#374).
+
 ## Deployment
 
 The API needs a read-only mount of the same frontend build Caddy serves.

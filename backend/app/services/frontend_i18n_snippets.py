@@ -94,6 +94,32 @@ NEWS_LEAD: dict[Locale, str] = {
     "fr": "Ce que la presse a écrit sur le Champagnefestival. Chaque mention renvoie à l'article sur le site de l'éditeur.",
 }
 
+# The press kit page (#1806). Keys: `press_title` (also `nav_press`), `press_lead`, `press_contact` and
+# `press_file_type_*`.
+PRESS_TITLE: dict[Locale, str] = {
+    "nl": "Persmap",
+    "en": "Press kit",
+    "fr": "Dossier de presse",
+}
+
+PRESS_LEAD: dict[Locale, str] = {
+    "nl": "Logo's, beeldmateriaal en persteksten van het Champagnefestival om te downloaden.",
+    "en": "Logos, artwork and press texts of the Champagnefestival to download.",
+    "fr": "Logos, visuels et textes de presse du Champagnefestival à télécharger.",
+}
+
+PRESS_CONTACT: dict[Locale, str] = {
+    "nl": "Vragen van de pers? Neem contact met ons op.",
+    "en": "Press enquiries? Get in touch.",
+    "fr": "Une question de la presse ? Contactez-nous.",
+}
+
+PRESS_FILE_TYPE_LABEL: dict[str, dict[Locale, str]] = {
+    "image": {"nl": "Afbeelding", "en": "Image", "fr": "Image"},
+    "pdf": {"nl": "PDF", "en": "PDF", "fr": "PDF"},
+    "zip": {"nl": "ZIP-bestand", "en": "ZIP file", "fr": "Fichier ZIP"},
+}
+
 PRODUCERS_TITLE: dict[Locale, str] = {
     "nl": "Champagne Producenten",
     "en": "Champagne Producers",
@@ -187,3 +213,18 @@ def format_date_range(start: date, end: date, locale: Locale) -> str:
         month = MONTH_NAME[locale][_MONTH_KEYS[start.month - 1]]
         return f"{start.day} – {end.day} {month} {start.year}"
     return f"{format_date(start, locale)} – {format_date(end, locale)}"
+
+
+_SIZE_UNITS = ("B", "KB", "MB", "GB")
+
+
+def format_file_size(size: int, locale: Locale) -> str:
+    """ "1.2 MB" / "1,2 MB": binary multiples, at most one decimal, as the browser's `Intl` prints it for the
+    frontend's `formatFileSize`."""
+    value = float(size)
+    unit = 0
+    while value >= 1024 and unit < len(_SIZE_UNITS) - 1:
+        value /= 1024
+        unit += 1
+    text = f"{value:.0f}" if unit == 0 else f"{value:.1f}".rstrip("0").rstrip(".")
+    return f"{text.replace('.', ',') if locale != 'en' else text} {_SIZE_UNITS[unit]}"

@@ -9,6 +9,7 @@ import type {
   NewsItemPublicOut,
   ParticipantsOut,
   PastEditionSummaryOut,
+  PressKitItemPublicOut,
 } from "@/api-types";
 import { createTestQueryClientWrapper } from "../../utils/queryClient";
 
@@ -129,6 +130,58 @@ describe("usePublishedPages: press mentions", () => {
       ),
       http.get("/api/news/published", failing),
     );
+    const failed = renderHook(() => usePublishedPages(), {
+      wrapper: createTestQueryClientWrapper(),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect([...failed.result.current]).toEqual([]);
+  });
+});
+
+describe("usePublishedPages: press kit", () => {
+  const download: PressKitItemPublicOut = {
+    id: "p1",
+    title: "Logo",
+    description: "",
+    file_type: "image/png",
+    file_size: 10,
+    download_url: "/api/press-kit/p1/download",
+  };
+  const base = () =>
+    server.use(
+      http.get("/api/editions/past", () => jsonResponse<PastEditionSummaryOut[]>([])),
+      http.get("/api/editions/participants", () =>
+        jsonResponse<ParticipantsOut>({ editions: [], participants: [] }),
+      ),
+    );
+
+  it("links the press kit while at least one download is published", async () => {
+    base();
+    server.use(
+      http.get("/api/press-kit/published", () => jsonResponse<PressKitItemPublicOut[]>([download])),
+    );
+    const published = renderHook(() => usePublishedPages(), {
+      wrapper: createTestQueryClientWrapper(),
+    });
+    await waitFor(() => expect([...published.result.current]).toEqual(["press"]));
+  });
+
+  it("links the press kit while its introduction is published, even without a download", async () => {
+    base();
+    server.use(
+      http.get("/api/content-pages/published", () =>
+        jsonResponse<ContentPageSummaryOut[]>([{ key: "press", title: "Press kit" }]),
+      ),
+    );
+    const published = renderHook(() => usePublishedPages(), {
+      wrapper: createTestQueryClientWrapper(),
+    });
+    await waitFor(() => expect([...published.result.current]).toEqual(["press"]));
+  });
+
+  it("keeps the link out for drafts only, while the request fails and while it is pending", async () => {
+    base();
+    server.use(http.get("/api/press-kit/published", failing));
     const failed = renderHook(() => usePublishedPages(), {
       wrapper: createTestQueryClientWrapper(),
     });
