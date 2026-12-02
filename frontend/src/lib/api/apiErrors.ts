@@ -86,30 +86,17 @@ const API_ERROR_MESSAGES: Record<string, () => string> = {
   organization_change_conflict: m.manager_change_conflict,
   organization_change_not_found: m.api_error_organization_change_not_found,
   organization_change_submission_reused: m.api_error_organization_change_submission_reused,
-  content_page_body_required: m.api_error_content_page_body_required,
-  content_page_title_required: m.api_error_content_page_title_required,
-  content_page_not_found: m.api_error_content_page_not_found,
-  news_item_not_found: m.api_error_news_item_not_found,
-  news_image_invalid: m.api_error_news_image_invalid,
-  news_image_unsupported_type: m.api_error_news_image_unsupported_type,
-  news_image_too_large: m.api_error_news_image_too_large,
-  news_image_shape: m.api_error_news_image_shape,
-  press_kit_item_not_found: m.api_error_press_kit_item_not_found,
-  press_kit_file_required: m.api_error_press_kit_file_required,
-  press_kit_file_invalid: m.api_error_press_kit_file_invalid,
-  press_kit_file_unsupported_type: m.api_error_press_kit_file_unsupported_type,
-  press_kit_file_too_large: m.api_error_press_kit_file_too_large,
-  press_kit_order_stale: m.api_error_press_kit_order_stale,
-  photo_album_not_found: m.api_error_photo_album_not_found,
-  album_photo_not_found: m.api_error_album_photo_not_found,
-  photo_unsupported_type: m.api_error_photo_unsupported_type,
-  photo_too_large: m.api_error_photo_too_large,
-  photo_invalid: m.api_error_photo_invalid,
-  photo_edition_budget_exceeded: m.api_error_photo_edition_budget_exceeded,
-  photo_album_empty: m.api_error_photo_album_empty,
-  photo_order_stale: m.api_error_photo_order_stale,
-  edition_not_found: m.api_error_edition_not_found,
 };
+
+/**
+ * Add translations for codes only one lazy screen can show. The table above is part of the landing page's
+ * entry chunk, so a code that only the admin content screens display is registered by those screens
+ * (`features/admin/content/contentApiErrors.ts`) and does not weigh on every public visit. A screen
+ * registers its codes when its module loads, before it can show an error.
+ */
+export function registerApiErrorMessages(messages: Record<string, () => string>): void {
+  Object.assign(API_ERROR_MESSAGES, messages);
+}
 
 export function hasApiErrorCode(error: unknown, code: string): boolean {
   return error instanceof ApiError && error.code === code;

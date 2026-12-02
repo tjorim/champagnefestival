@@ -6,6 +6,7 @@ import {
   apiErrorMessage,
   codeFromErrorBody,
   hasApiErrorCode,
+  registerApiErrorMessages,
 } from "@/lib/api/apiErrors";
 
 afterEach(() => setLocale("en", { reload: false }));
@@ -60,6 +61,30 @@ describe("apiErrorMessage", () => {
     expect(apiErrorMessage(error, "Fallback")).toBe(
       "This Pebble pairing is no longer valid. Pair your watch again.",
     );
+  });
+});
+
+describe("registerApiErrorMessages", () => {
+  it("adds the codes of a lazy screen next to the shared ones", () => {
+    const error = new ApiError("Nope.", { status: 409, code: "only_this_screen_knows" });
+    expect(apiErrorMessage(error, "Fallback")).toBe("Fallback");
+    registerApiErrorMessages({ only_this_screen_knows: () => "Translated" });
+    expect(apiErrorMessage(error, "Fallback")).toBe("Translated");
+  });
+
+  it("translates the managed content codes once their screens are loaded", async () => {
+    await import("@/features/admin/content/contentApiErrors");
+    setLocale("nl", { reload: false });
+    for (const code of [
+      "news_item_not_found",
+      "press_kit_file_too_large",
+      "photo_album_empty",
+      "content_page_not_found",
+      "edition_not_found",
+    ]) {
+      const message = apiErrorMessage(new ApiError("English", { status: 400, code }), "Fallback");
+      expect(message).not.toBe("Fallback");
+    }
   });
 });
 

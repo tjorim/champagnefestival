@@ -55,6 +55,7 @@ import {
 } from "@/lib/api/adminApi";
 import { fetchPressKitItemsAdmin } from "@/lib/api/adminFetch";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
+import "./contentApiErrors";
 import { fileTypeLabel, formatFileSize } from "@/lib/press-kit/pressKitFile";
 import { invalidateAdmin } from "@/lib/query/queryInvalidation";
 import { queryKeys } from "@/lib/query/queryKeys";

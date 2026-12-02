@@ -54,6 +54,8 @@ export function PhotoAlbumContent({ album }: { album: PhotoAlbumPublicDetailOut 
                       sizes="(min-width: 62rem) 22vw, (min-width: 48rem) 30vw, 48vw"
                       alt={photoAlt(photo, index + 1, album.title)}
                       fill
+                      // The first row is above the fold on a phone (two columns): load it eagerly, the rest lazily.
+                      priority={index < 2}
                       className="aspect-4/3 w-full overflow-hidden rounded-md"
                     />
                     <span className="sr-only"> {m.photos_open_hint()}</span>

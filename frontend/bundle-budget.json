@@ -6,14 +6,14 @@
   "budgets": {
     "entries": {
       "main": {
-        "raw": 526336,
+        "raw": 522240,
         "entryRaw": 343040,
-        "gzip": 185500
+        "gzip": 184000
       }
     },
     "total": {
-      "raw": 2867200,
-      "gzip": 942000
+      "raw": 2872000,
+      "gzip": 943500
     },
     "chunks": [
       {
@@ -24,7 +24,10 @@
     ]
   },
   "forbidInitial": {
-    "main": ["(^|/)oidc-vendor[.-]"]
+    "main": [
+      "(^|/)oidc-vendor[.-]",
+      "(^|/)(PastEditionRoutes|ParticipantsRoute|ContentPageRoutes|NewsRoute|PressKitRoute|PhotosRoutes|PhotoLightbox|PublicOfflineUnavailable|contentApiErrors|PhotoAlbumsManagement|NewsManagement|PressKitManagement|ContentPagesManagement)[.-]"
+    ]
   },
   "note": "Limits follow measured production builds with about 5% headroom. Existing ceilings are preserved when migrating to the shared implementation. Explain justified increases in docs/ui-maintenance.md; size is a regression signal, not a performance measurement."
 }

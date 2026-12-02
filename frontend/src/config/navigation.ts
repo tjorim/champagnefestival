@@ -1,5 +1,6 @@
 import { m } from "@/paraglide/messages";
 import type { Locale } from "@/paraglide/runtime";
+import { PUBLIC_PAGES } from "@/config/publicPages";
 
 /** Everything the list needs to know about the current visit to decide what to show. */
 export interface NavigationContext {
@@ -46,7 +47,7 @@ export type NavigationItem = AnchorNavigationItem | PageNavigationItem;
 export const editionsPageItem: PageNavigationItem = {
   kind: "page",
   id: "editions",
-  slugs: { nl: "edities", en: "editions", fr: "editions-precedentes" },
+  slugs: PUBLIC_PAGES.editions.slugs,
   getLabel: () => m.nav_previous_editions(),
 };
 
@@ -54,7 +55,7 @@ export const editionsPageItem: PageNavigationItem = {
 export const historyPageItem: PageNavigationItem = {
   kind: "page",
   id: "history",
-  slugs: { nl: "geschiedenis", en: "history", fr: "histoire" },
+  slugs: PUBLIC_PAGES.history.slugs,
   getLabel: () => m.nav_history(),
 };
 
@@ -62,7 +63,7 @@ export const historyPageItem: PageNavigationItem = {
 export const practicalInformationPageItem: PageNavigationItem = {
   kind: "page",
   id: "practical-information",
-  slugs: { nl: "praktisch", en: "practical-information", fr: "pratique" },
+  slugs: PUBLIC_PAGES["practical-information"].slugs,
   getLabel: () => m.nav_practical_information(),
 };
 
@@ -70,7 +71,7 @@ export const practicalInformationPageItem: PageNavigationItem = {
 export const participantsPageItem: PageNavigationItem = {
   kind: "page",
   id: "participants",
-  slugs: { nl: "producenten", en: "producers", fr: "producteurs" },
+  slugs: PUBLIC_PAGES.participants.slugs,
   getLabel: () => m.nav_producers(),
 };
 
@@ -78,7 +79,7 @@ export const participantsPageItem: PageNavigationItem = {
 export const newsPageItem: PageNavigationItem = {
   kind: "page",
   id: "news",
-  slugs: { nl: "in-de-pers", en: "in-the-news", fr: "dans-la-presse" },
+  slugs: PUBLIC_PAGES.news.slugs,
   getLabel: () => m.nav_news(),
 };
 
@@ -89,7 +90,7 @@ export const newsPageItem: PageNavigationItem = {
 export const pressPageItem: PageNavigationItem = {
   kind: "page",
   id: "press",
-  slugs: { nl: "pers", en: "press", fr: "presse" },
+  slugs: PUBLIC_PAGES.press.slugs,
   getLabel: () => m.nav_press(),
 };
 
@@ -100,7 +101,7 @@ export const pressPageItem: PageNavigationItem = {
 export const photosPageItem: PageNavigationItem = {
   kind: "page",
   id: "photos",
-  slugs: { nl: "fotos", en: "photos", fr: "photos" },
+  slugs: PUBLIC_PAGES.photos.slugs,
   getLabel: () => m.nav_photos(),
 };
 
