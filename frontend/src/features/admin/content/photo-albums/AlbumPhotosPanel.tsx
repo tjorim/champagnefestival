@@ -284,7 +284,7 @@ export function AlbumPhotosPanel({
           <span id={headingId} className="font-semibold">
             {m.admin_photo_panel_heading({ title: album.title_nl })}
           </span>
-          <Button variant="secondary" size="sm" onClick={onClose}>
+          <Button variant="outline" size="sm" onClick={onClose}>
             {m.admin_photo_panel_close()}
           </Button>
         </CardHeader>

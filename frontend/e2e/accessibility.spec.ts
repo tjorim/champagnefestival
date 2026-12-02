@@ -188,7 +188,7 @@ for (const theme of AXE_THEMES) {
         await page.waitForLoadState("networkidle");
         await page.getByRole("button", { name: /Een glas champagne/ }).click();
         await expect(page.getByRole("dialog")).toBeVisible();
-        await expect(page.getByText("Foto 1 van 3")).toBeVisible();
+        await expect(page.getByText(/^(Foto 1 van 3|Photo 1 of 3)$/)).toBeVisible();
         await expectNoAxeViolations(page, "/fotos/album-axe-1 (viewer)", scenario, theme.value);
       });
     }
