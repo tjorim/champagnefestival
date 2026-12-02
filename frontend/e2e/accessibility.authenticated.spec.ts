@@ -94,6 +94,33 @@ for (const scenario of AXE_SCENARIOS) {
 }
 
 /**
+ * The photo albums screen (#1807) with its seeded rows (a published album with two photos, a draft without any),
+ * the photo panel of the first album with an upload field, and the dialog that edits a photo's texts. Unpublished
+ * rows are not dimmed: dimmed text fails the contrast check.
+ */
+for (const scenario of AXE_SCENARIOS) {
+  test(`axe: /admin?section=photo-albums (authenticated) [${scenario.name}]`, async ({ page }) => {
+    await prepareScenario(page, scenario);
+    await page.addInitScript(() => localStorage.setItem("PARAGLIDE_LOCALE", "en"));
+    await page.goto("/admin?section=photo-albums");
+    await expect(page.locator("section#admin.admin-authenticated")).toBeVisible();
+    await expect(page.getByText("Openingsavond")).toBeVisible();
+    await expect(page.getByText("No photos")).toBeVisible();
+    await page.waitForLoadState("load");
+    await expectNoAxeViolations(page, "/admin?section=photo-albums", scenario);
+
+    await page.getByRole("button", { name: "Photos of Openingsavond" }).click();
+    await expect(page.getByRole("region", { name: "Photos of Openingsavond" })).toBeVisible();
+    await expect(page.getByText("No alt text")).toBeVisible();
+    await expectNoAxeViolations(page, "/admin?section=photo-albums (photos)", scenario);
+
+    await page.getByRole("button", { name: "Edit the texts of photo 2" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expectNoAxeViolations(page, "/admin?section=photo-albums (photo texts)", scenario);
+  });
+}
+
+/**
  * Every section of the admin sidebar, not just the default Registrations view: each one is
  * a different screen with its own tables, forms and badges. Sections are read from the
  * sidebar so a new one is covered without editing this list.

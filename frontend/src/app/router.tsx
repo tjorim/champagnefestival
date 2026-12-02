@@ -39,6 +39,14 @@ const PressKitRoute = lazyRouteComponent(
   () => import("@/features/press-kit/PressKitRoute"),
   "PressKitRoute",
 );
+const PhotosRoute = lazyRouteComponent(
+  () => import("@/features/photos/PhotosRoutes"),
+  "PhotosRoute",
+);
+const PhotoAlbumRoute = lazyRouteComponent(
+  () => import("@/features/photos/PhotosRoutes"),
+  "PhotoAlbumRoute",
+);
 const ParticipantsRoute = lazyRouteComponent(
   () => import("@/features/participants/ParticipantsRoute"),
   "ParticipantsRoute",
@@ -79,6 +87,15 @@ export const NEWS_PATHS = ["/in-de-pers", "/en/in-the-news", "/fr/dans-la-presse
 
 /** The press kit's paths (#1806): the slugs of the `press` page link, one per locale. */
 export const PRESS_PATHS = ["/pers", "/en/press", "/fr/presse"] as const;
+
+/** The photo gallery's paths (#1807): the slugs of the `photos` page link, one per locale. */
+export const PHOTOS_PATHS = ["/fotos", "/en/photos", "/fr/photos"] as const;
+/** One album: the gallery's slug and the album's id, which is its stable address. */
+export const PHOTO_ALBUM_PATHS = [
+  "/fotos/$albumId",
+  "/en/photos/$albumId",
+  "/fr/photos/$albumId",
+] as const;
 
 /** The producers overview's paths (#1804): the slugs of the `participants` page link, one per locale. */
 export const PARTICIPANTS_PATHS = ["/producenten", "/en/producers", "/fr/producteurs"] as const;
@@ -344,6 +361,20 @@ export function createAppRouter({
           getParentRoute: () => publicLayoutRoute,
           path,
           component: PressKitRoute,
+        }),
+      ),
+      ...PHOTOS_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: PhotosRoute,
+        }),
+      ),
+      ...PHOTO_ALBUM_PATHS.map((path) =>
+        createRoute({
+          getParentRoute: () => publicLayoutRoute,
+          path,
+          component: PhotoAlbumRoute,
         }),
       ),
     ]),

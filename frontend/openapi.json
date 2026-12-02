@@ -15499,6 +15499,733 @@
         }
       }
     },
+    "/api/photo-albums/published": {
+      "get": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "List Published Photo Albums",
+        "description": "Public: the albums visitors can see (published, of a published edition, with at least one photo), newest\nedition first, with the title in `locale` (Dutch where not translated), the cover and the photo count. The\nnavigation links the gallery when this is not empty.",
+        "operationId": "list_published_photo_albums_api_photo_albums_published_get",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "nl",
+                "fr",
+                "en"
+              ],
+              "type": "string",
+              "default": "nl",
+              "title": "Locale"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PhotoAlbumPublicOut"
+                  },
+                  "title": "Response List Published Photo Albums Api Photo Albums Published Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photo-albums/published/{album_id}": {
+      "get": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Get Published Photo Album",
+        "description": "Public: one album with every photo in display order, alt texts and captions resolved for `locale`. An\nunpublished, empty or unknown album is a 404.",
+        "operationId": "get_published_photo_album_api_photo_albums_published__album_id__get",
+        "parameters": [
+          {
+            "name": "album_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Album Id"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "nl",
+                "fr",
+                "en"
+              ],
+              "type": "string",
+              "default": "nl",
+              "title": "Locale"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoAlbumPublicDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photo-albums/storage": {
+      "get": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Get Photo Storage",
+        "description": "Admin: the largest upload per photo, the budget per edition and what each edition has used.",
+        "operationId": "get_photo_storage_api_photo_albums_storage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoStorageOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/photo-albums/photos/{photo_id}/{filename}": {
+      "get": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Get Photo File Admin",
+        "description": "Admin: one rendition (`<width>.webp`) of a photo whether its album is public or not, to check it before\npublishing. Never cached by a shared cache.",
+        "operationId": "get_photo_file_admin_api_photo_albums_photos__photo_id___filename__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Photo Id"
+            }
+          },
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Filename"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A resized photo, published or not",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photo-albums": {
+      "get": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "List Photo Albums",
+        "description": "Admin: every album, published or not, newest edition first; `edition_id` narrows it to one edition.",
+        "operationId": "list_photo_albums_api_photo_albums_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PhotoAlbumOut"
+                  },
+                  "title": "Response List Photo Albums Api Photo Albums Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Create Photo Album",
+        "description": "Admin: add an album to an edition as an unpublished draft without photos; upload the photos next.",
+        "operationId": "create_photo_album_api_photo_albums_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoAlbumCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoAlbumDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photo-albums/{album_id}": {
+      "get": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Get Photo Album",
+        "description": "Admin: an album with its photos in display order.",
+        "operationId": "get_photo_album_api_photo_albums__album_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "album_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Album Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoAlbumDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Update Photo Album",
+        "description": "Admin: edit an album, or publish or unpublish it (`published`; publishing needs a photo). Omitted fields\nare left alone.",
+        "operationId": "update_photo_album_api_photo_albums__album_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "album_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Album Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoAlbumUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoAlbumDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Delete Photo Album",
+        "description": "Admin: delete an album and every photo in it, files included (deleted after the commit).",
+        "operationId": "delete_photo_album_api_photo_albums__album_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "album_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Album Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photo-albums/{album_id}/photos": {
+      "post": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Upload Album Photo",
+        "description": "Admin: add one photo (multipart field `file`: a PNG, JPEG or WebP image, at most 20 MiB by default). The\nkind is decided by the file's bytes, not by its name or the declared media type. The server resizes it,\nstrips its metadata (EXIF and GPS included) and keeps only the resized renditions. The same bytes uploaded to\nthe same album again return the existing photo with `200` instead of adding a second, so a retry is safe.\n413/415/400 explain a rejected upload; an edition over its budget is `413 photo_edition_budget_exceeded`.",
+        "operationId": "upload_album_photo_api_photo_albums__album_id__photos_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "album_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Album Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_album_photo_api_photo_albums__album_id__photos_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlbumPhotoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photo-albums/{album_id}/photos/reorder": {
+      "post": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Reorder Album Photos",
+        "description": "Admin: reassign every photo's position to match `ordered_ids`, which must name every photo of the album\nexactly once. The first photo is the cover.",
+        "operationId": "reorder_album_photos_api_photo_albums__album_id__photos_reorder_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "album_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Album Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlbumPhotoReorder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoAlbumDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photo-albums/{album_id}/photos/{photo_id}": {
+      "put": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Update Album Photo",
+        "description": "Admin: edit a photo's alt texts and captions. Omitted fields are left alone; an empty one clears it.",
+        "operationId": "update_album_photo_api_photo_albums__album_id__photos__photo_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "album_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Album Id"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Photo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlbumPhotoUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlbumPhotoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Delete Album Photo",
+        "description": "Admin: delete a photo and its files (deleted after the commit).",
+        "operationId": "delete_album_photo_api_photo_albums__album_id__photos__photo_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "album_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Album Id"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Photo Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/album-photos/{photo_id}/{filename}": {
+      "get": {
+        "tags": [
+          "photo-albums"
+        ],
+        "summary": "Public Album Photo",
+        "description": "Public: one rendition (`<width>.webp`) of a photo of a **public** album. Anything else is a 404.",
+        "operationId": "public_album_photo_api_album_photos__photo_id___filename__get",
+        "parameters": [
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Photo Id"
+            }
+          },
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Filename"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A resized photo of a published album",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/content-pages/published": {
       "get": {
         "tags": [
@@ -16429,6 +17156,227 @@
         "type": "object",
         "title": "AdminPollOrderIn",
         "description": "An admin entering or correcting a volunteer's answers (for example from an email): a full replace of\ntheir meal picks (`selections`), yes/no answers (`attendance`), `choices`, `texts` and `ratings` for the edition.\n`note` omitted keeps their dietary note, an empty string clears it. `confirm_closed` must be true when\nthe change touches a question that has closed."
+      },
+      "AlbumPhotoOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "album_id": {
+            "type": "string",
+            "title": "Album Id"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "alt_nl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Nl"
+          },
+          "alt_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Fr"
+          },
+          "alt_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt En"
+          },
+          "caption_nl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption Nl"
+          },
+          "caption_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption Fr"
+          },
+          "caption_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption En"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "title": "Thumbnail Url"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "album_id",
+          "position",
+          "alt_nl",
+          "alt_fr",
+          "alt_en",
+          "caption_nl",
+          "caption_fr",
+          "caption_en",
+          "width",
+          "height",
+          "size_bytes",
+          "thumbnail_url",
+          "created_at"
+        ],
+        "title": "AlbumPhotoOut",
+        "description": "Admin shape of a photo: every language, with the size it counts against the budget and where its smallest\nrendition is read (admin-only route, so an unpublished album's photos can be checked)."
+      },
+      "AlbumPhotoReorder": {
+        "properties": {
+          "ordered_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Ordered Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ordered_ids"
+        ],
+        "title": "AlbumPhotoReorder",
+        "description": "The complete, ordered list of an album's photo IDs: the only way to change the order, all at once so a\nreorder cannot be partial or race another admin's (the same contract as the FAQ)."
+      },
+      "AlbumPhotoUpdate": {
+        "properties": {
+          "alt_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Nl"
+          },
+          "alt_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Fr"
+          },
+          "alt_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt En"
+          },
+          "caption_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption Nl"
+          },
+          "caption_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption Fr"
+          },
+          "caption_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption En"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AlbumPhotoUpdate",
+        "description": "Partial update of a photo's texts. An omitted field is left alone; an empty one clears it."
       },
       "AnnouncementCreate": {
         "properties": {
@@ -17557,6 +18505,20 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Background"
+      },
+      "Body_upload_album_photo_api_photo_albums__album_id__photos_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_album_photo_api_photo_albums__album_id__photos_post"
       },
       "Body_upload_asset_api_signage_assets_post": {
         "properties": {
@@ -26936,6 +27898,704 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PersonUpdate"
+      },
+      "PhotoAlbumCreate": {
+        "properties": {
+          "edition_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Edition Id"
+          },
+          "title_nl": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title Nl"
+          },
+          "title_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Fr"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "description_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Nl"
+          },
+          "description_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Fr"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "edition_id",
+          "title_nl"
+        ],
+        "title": "PhotoAlbumCreate",
+        "description": "A new album of an edition: the Dutch title is required, the translations and the descriptions are optional\n(a blank one is stored as ``None``). It is always created as an unpublished draft without photos."
+      },
+      "PhotoAlbumDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "edition_id": {
+            "type": "string",
+            "title": "Edition Id"
+          },
+          "title_nl": {
+            "type": "string",
+            "title": "Title Nl"
+          },
+          "title_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Fr"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "description_nl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Nl"
+          },
+          "description_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Fr"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          },
+          "edition_published": {
+            "type": "boolean",
+            "title": "Edition Published"
+          },
+          "photo_count": {
+            "type": "integer",
+            "title": "Photo Count"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/AlbumPhotoOut"
+            },
+            "type": "array",
+            "title": "Photos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "edition_id",
+          "title_nl",
+          "title_fr",
+          "title_en",
+          "description_nl",
+          "description_fr",
+          "description_en",
+          "published",
+          "edition_published",
+          "photo_count",
+          "size_bytes",
+          "created_at",
+          "updated_at",
+          "photos"
+        ],
+        "title": "PhotoAlbumDetailOut",
+        "description": "An album with its photos in display order."
+      },
+      "PhotoAlbumOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "edition_id": {
+            "type": "string",
+            "title": "Edition Id"
+          },
+          "title_nl": {
+            "type": "string",
+            "title": "Title Nl"
+          },
+          "title_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Fr"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "description_nl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Nl"
+          },
+          "description_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Fr"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          },
+          "edition_published": {
+            "type": "boolean",
+            "title": "Edition Published"
+          },
+          "photo_count": {
+            "type": "integer",
+            "title": "Photo Count"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "edition_id",
+          "title_nl",
+          "title_fr",
+          "title_en",
+          "description_nl",
+          "description_fr",
+          "description_en",
+          "published",
+          "edition_published",
+          "photo_count",
+          "size_bytes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PhotoAlbumOut",
+        "description": "Admin shape of an album: every language, published or not."
+      },
+      "PhotoAlbumPublicDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "edition_id": {
+            "type": "string",
+            "title": "Edition Id"
+          },
+          "edition_year": {
+            "type": "integer",
+            "title": "Edition Year"
+          },
+          "edition_month": {
+            "type": "string",
+            "enum": [
+              "january",
+              "february",
+              "march",
+              "april",
+              "may",
+              "june",
+              "july",
+              "august",
+              "september",
+              "october",
+              "november",
+              "december"
+            ],
+            "title": "Edition Month"
+          },
+          "edition_type": {
+            "type": "string",
+            "enum": [
+              "festival",
+              "bourse",
+              "capsule_exchange"
+            ],
+            "title": "Edition Type"
+          },
+          "edition_archived": {
+            "type": "boolean",
+            "title": "Edition Archived"
+          },
+          "photo_count": {
+            "type": "integer",
+            "title": "Photo Count"
+          },
+          "cover": {
+            "$ref": "#/components/schemas/PhotoPublicOut"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoPublicOut"
+            },
+            "type": "array",
+            "title": "Photos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "edition_id",
+          "edition_year",
+          "edition_month",
+          "edition_type",
+          "edition_archived",
+          "photo_count",
+          "cover",
+          "updated_at",
+          "photos"
+        ],
+        "title": "PhotoAlbumPublicDetailOut",
+        "description": "A public album with all its photos in display order."
+      },
+      "PhotoAlbumPublicOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "edition_id": {
+            "type": "string",
+            "title": "Edition Id"
+          },
+          "edition_year": {
+            "type": "integer",
+            "title": "Edition Year"
+          },
+          "edition_month": {
+            "type": "string",
+            "enum": [
+              "january",
+              "february",
+              "march",
+              "april",
+              "may",
+              "june",
+              "july",
+              "august",
+              "september",
+              "october",
+              "november",
+              "december"
+            ],
+            "title": "Edition Month"
+          },
+          "edition_type": {
+            "type": "string",
+            "enum": [
+              "festival",
+              "bourse",
+              "capsule_exchange"
+            ],
+            "title": "Edition Type"
+          },
+          "edition_archived": {
+            "type": "boolean",
+            "title": "Edition Archived"
+          },
+          "photo_count": {
+            "type": "integer",
+            "title": "Photo Count"
+          },
+          "cover": {
+            "$ref": "#/components/schemas/PhotoPublicOut"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "edition_id",
+          "edition_year",
+          "edition_month",
+          "edition_type",
+          "edition_archived",
+          "photo_count",
+          "cover",
+          "updated_at"
+        ],
+        "title": "PhotoAlbumPublicOut",
+        "description": "A public album for one locale, as a row of the gallery list."
+      },
+      "PhotoAlbumUpdate": {
+        "properties": {
+          "title_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Nl"
+          },
+          "title_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Fr"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "description_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Nl"
+          },
+          "description_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Fr"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PhotoAlbumUpdate",
+        "description": "Partial update. An omitted field is left alone; an empty translation or description clears it. The Dutch\ntitle is required, so it cannot be cleared. ``published`` publishes or unpublishes; publishing needs a photo.\nThe edition of an album does not change."
+      },
+      "PhotoEditionUsageOut": {
+        "properties": {
+          "edition_id": {
+            "type": "string",
+            "title": "Edition Id"
+          },
+          "used_bytes": {
+            "type": "integer",
+            "title": "Used Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edition_id",
+          "used_bytes"
+        ],
+        "title": "PhotoEditionUsageOut"
+      },
+      "PhotoPublicOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "alt": {
+            "type": "string",
+            "title": "Alt"
+          },
+          "caption": {
+            "type": "string",
+            "title": "Caption"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "renditions": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoRenditionPublicOut"
+            },
+            "type": "array",
+            "title": "Renditions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "alt",
+          "caption",
+          "width",
+          "height",
+          "renditions"
+        ],
+        "title": "PhotoPublicOut",
+        "description": "A published photo for one locale (alt text and caption already resolved, empty when there is none)."
+      },
+      "PhotoRenditionPublicOut": {
+        "properties": {
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "width",
+          "height",
+          "url"
+        ],
+        "title": "PhotoRenditionPublicOut"
+      },
+      "PhotoStorageOut": {
+        "properties": {
+          "max_photo_bytes": {
+            "type": "integer",
+            "title": "Max Photo Bytes"
+          },
+          "edition_budget_bytes": {
+            "type": "integer",
+            "title": "Edition Budget Bytes"
+          },
+          "editions": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoEditionUsageOut"
+            },
+            "type": "array",
+            "title": "Editions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_photo_bytes",
+          "edition_budget_bytes",
+          "editions"
+        ],
+        "title": "PhotoStorageOut",
+        "description": "What the albums may use: the largest upload per photo and the budget per edition, with what each edition\nhas used so far."
       },
       "PlanAreaOut": {
         "properties": {

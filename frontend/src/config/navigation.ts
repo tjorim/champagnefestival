@@ -94,6 +94,17 @@ export const pressPageItem: PageNavigationItem = {
 };
 
 /**
+ * The photo albums (#1807): `/fotos`, one page per album below it (`/fotos/<id>`, the album's id is its stable
+ * address). Shown while at least one album is public.
+ */
+export const photosPageItem: PageNavigationItem = {
+  kind: "page",
+  id: "photos",
+  slugs: { nl: "fotos", en: "photos", fr: "photos" },
+  getLabel: () => m.nav_photos(),
+};
+
+/**
  * The one list header, mobile menu and footer read. Landing-page sections are anchors; a page
  * link shows only once its id is in `publishedPages`, so the list never links to a page that
  * does not exist. Pages are added here by the issue that adds the page, in display order (Previous
@@ -107,6 +118,7 @@ export const navigationItems: NavigationItem[] = [
   participantsPageItem,
   newsPageItem,
   pressPageItem,
+  photosPageItem,
   { kind: "anchor", id: "schedule", anchor: "schedule", getLabel: () => m.nav_schedule() },
   {
     kind: "anchor",

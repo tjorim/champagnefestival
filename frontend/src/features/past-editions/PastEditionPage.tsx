@@ -12,6 +12,9 @@ import { getLocale } from "@/paraglide/runtime";
 import type { SliderItem } from "@/config/editions";
 import type { PastEditionOut, PastEventOut } from "@/api-types";
 import { PageColumn } from "@/components/PageColumn";
+import { photoCountText } from "@/features/photos/photoText";
+import { usePublishedPhotoAlbums } from "@/features/photos/usePhotoAlbums";
+import { photoAlbumPath } from "@/lib/photos/albumPhotos";
 
 /** A website is linked only when it is a web address, whatever an organiser typed. */
 function webAddress(website: string): string | null {
@@ -109,6 +112,29 @@ function Artwork({ edition, name }: { edition: PastEditionOut; name: string }) {
   return null;
 }
 
+/** The public photo albums of this edition (#1807), linked here and listed on the gallery. Nothing while there are none. */
+function Albums({ editionId }: { editionId: string }) {
+  const locale = getLocale();
+  const albums = usePublishedPhotoAlbums();
+  const own = (albums.data ?? []).filter((album) => album.edition_id === editionId);
+  if (own.length === 0) return null;
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 text-highlight">{m.photos_title()}</h2>
+      <ul className="m-0 list-none p-0">
+        {own.map((album) => (
+          <li key={album.id} className="mb-2">
+            <a href={photoAlbumPath(album.id, locale)} className="font-semibold">
+              {album.title}
+            </a>{" "}
+            <span className="text-subtle">({photoCountText(album.photo_count)})</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * One finished edition (#1803): artwork, programme and the lineup by role and sponsor level.
  * Read-only: the festival has ended, so there is no registration or booking anywhere on it.
@@ -166,7 +192,7 @@ export function PastEditionContent({ edition }: { edition: PastEditionOut }) {
         </p>
       )}
 
-      {/* Photo albums of this edition link here later (#1807). */}
+      <Albums editionId={edition.id} />
 
       <p>
         <a href={pastEditionsPath(locale)}>{m.past_editions_all()}</a>

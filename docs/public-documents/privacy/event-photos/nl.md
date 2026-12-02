@@ -1,0 +1,3 @@
+## Foto's van het festival
+
+We publiceren foto's die tijdens onze evenementen zijn genomen in albums op onze website. Elke foto wordt verkleind en ontdaan van haar metadata (zoals de plaats waar ze is genomen); we taggen geen mensen en gebruiken geen gezichtsherkenning. Staat u op een foto en wilt u dat we die verwijderen? Laat het ons weten via onze contactpagina: we halen de foto zo snel mogelijk offline, en kopieën die uw browser of een netwerkcache al bewaart verdwijnen binnen een uur. We laten een gepubliceerd album staan zolang het deel uitmaakt van het archief van het festival en verwijderen een foto eerder op uw verzoek. Back-ups die voor de verwijdering zijn gemaakt, kunnen de foto bewaren tot ze verlopen.

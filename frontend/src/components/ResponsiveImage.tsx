@@ -3,6 +3,8 @@ import React from "react";
 
 interface ResponsiveImageProps {
   src: string;
+  /** Optional `srcset` of the same image at several widths, for the browser to choose from with `sizes`. */
+  srcSet?: string;
   alt: string;
   className?: string;
   priority?: boolean;
@@ -18,6 +20,7 @@ interface ResponsiveImageProps {
  */
 const ResponsiveImage: React.FC<ResponsiveImageProps> = ({
   src,
+  srcSet,
   alt,
   className = "",
   priority = false,
@@ -42,6 +45,7 @@ const ResponsiveImage: React.FC<ResponsiveImageProps> = ({
 
       <img
         src={src}
+        srcSet={srcSet}
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         sizes={sizes}
@@ -49,6 +53,8 @@ const ResponsiveImage: React.FC<ResponsiveImageProps> = ({
         height={height}
         className={cn("top-0 left-0 w-full object-cover", fill && "absolute h-full")}
         onError={(e) => {
+          // A `srcset` would still win over the fallback `src`.
+          e.currentTarget.removeAttribute("srcset");
           e.currentTarget.src = "/images/logo.svg";
           e.currentTarget.onerror = null;
         }}

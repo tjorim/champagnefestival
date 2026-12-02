@@ -776,6 +776,22 @@
     color: inherit;
   }
 
+  /* The photo albums (#1807): the same cream-page overrides, and the unclassed links of the privacy note, the
+     request-removal link and the way back. */
+  .standalone-main #photos .text-highlight {
+    color: var(--ink) !important;
+    --layout-highlight: var(--ink) !important;
+  }
+
+  .standalone-main #photos .text-subtle {
+    color: var(--ink) !important;
+    --layout-subtle: var(--ink) !important;
+  }
+
+  .standalone-main #photos a:not([class]) {
+    color: inherit;
+  }
+
   /* The admin scope is always dark, so it keeps a dark palette instead of Riviera's cream one. */
   [data-theme-scope="admin"] {
     --primary-color: #8aa4f8;

@@ -115,6 +115,8 @@ async def test_waitlist_wrappers(admin_backend):
         ("delete_news_item", {"item_id": "x"}),
         ("list_press_kit_items", {}),
         ("reorder_press_kit_items", {"ordered_ids": ["x"]}),
+        ("list_photo_albums", {}),
+        ("reorder_album_photos", {"album_id": "x", "ordered_ids": ["x"]}),
         ("list_composed_messages", {}),
         ("publish_policy_draft", {"policy_key": "privacy"}),
         ("create_signage_channel", {"slug": "a", "name": "A", "edition_id": "e"}),

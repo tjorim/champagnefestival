@@ -120,6 +120,69 @@ PRESS_FILE_TYPE_LABEL: dict[str, dict[Locale, str]] = {
     "zip": {"nl": "ZIP-bestand", "en": "ZIP file", "fr": "Fichier ZIP"},
 }
 
+# The photo albums (#1807). Keys: `photos_title` (also `nav_photos`), `photos_lead`, `photos_removal`,
+# `photos_privacy_note`, `photos_privacy_link`, `photos_all_albums`, `photos_edition_link`, `photos_count_one`,
+# `photos_count_other` and `photos_alt_fallback`.
+PHOTOS_TITLE: dict[Locale, str] = {
+    "nl": "Foto's",
+    "en": "Photos",
+    "fr": "Photos",
+}
+
+PHOTOS_LEAD: dict[Locale, str] = {
+    "nl": "Foto's van het Champagnefestival, per editie.",
+    "en": "Photos of the Champagnefestival, by edition.",
+    "fr": "Photos du Champagnefestival, par édition.",
+}
+
+PHOTOS_REMOVAL: dict[Locale, str] = {
+    "nl": "Sta je op een foto en wil je dat we die verwijderen? Neem contact met ons op.",
+    "en": "Are you in a photo and would you like us to remove it? Get in touch.",
+    "fr": "Vous figurez sur une photo et souhaitez que nous la retirions ? Contactez-nous.",
+}
+
+PHOTOS_PRIVACY_NOTE: dict[Locale, str] = {
+    "nl": "Deze foto's zijn tijdens het festival genomen. Wat we ermee doen, lees je in het privacybeleid.",
+    "en": "These photos were taken at the festival. What we do with them is in the privacy policy.",
+    "fr": "Ces photos ont été prises pendant le festival. Ce que nous en faisons figure dans la politique de confidentialité.",
+}
+
+PHOTOS_PRIVACY_LINK: dict[Locale, str] = {
+    "nl": "Privacybeleid",
+    "en": "Privacy policy",
+    "fr": "Politique de confidentialité",
+}
+
+PHOTOS_ALL_ALBUMS: dict[Locale, str] = {
+    "nl": "Alle albums",
+    "en": "All albums",
+    "fr": "Tous les albums",
+}
+
+PHOTOS_EDITION_LINK: dict[Locale, str] = {
+    "nl": "Bekijk de editie",
+    "en": "View the edition",
+    "fr": "Voir l'édition",
+}
+
+PHOTOS_COUNT_ONE: dict[Locale, str] = {
+    "nl": "{count} foto",
+    "en": "{count} photo",
+    "fr": "{count} photo",
+}
+
+PHOTOS_COUNT_OTHER: dict[Locale, str] = {
+    "nl": "{count} foto's",
+    "en": "{count} photos",
+    "fr": "{count} photos",
+}
+
+PHOTOS_ALT_FALLBACK: dict[Locale, str] = {
+    "nl": "Foto {number} van {album}",
+    "en": "Photo {number} of {album}",
+    "fr": "Photo {number} de {album}",
+}
+
 PRODUCERS_TITLE: dict[Locale, str] = {
     "nl": "Champagne Producenten",
     "en": "Champagne Producers",
@@ -228,3 +291,13 @@ def format_file_size(size: int, locale: Locale) -> str:
         unit += 1
     text = f"{value:.0f}" if unit == 0 else f"{value:.1f}".rstrip("0").rstrip(".")
     return f"{text.replace('.', ',') if locale != 'en' else text} {_SIZE_UNITS[unit]}"
+
+
+def photo_count_text(count: int, locale: Locale) -> str:
+    """ "1 foto" / "12 foto's", as the frontend's `photos_count_one` and `photos_count_other` read."""
+    return (PHOTOS_COUNT_ONE if count == 1 else PHOTOS_COUNT_OTHER)[locale].format(count=count)
+
+
+def photo_alt_text(alt: str, album: str, number: int, locale: Locale) -> str:
+    """The photo's own alt text, else "Foto 3 van <album>" (the frontend's `photos_alt_fallback`)."""
+    return alt or PHOTOS_ALT_FALLBACK[locale].format(number=number, album=album)

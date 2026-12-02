@@ -1,5 +1,13 @@
 /** Deterministic seed data for the read-only admin queue and content screens. */
-import type { AuditEntryOut, FaqItemOut, NewsItemOut, PressKitItemOut } from "@/api-types";
+import type {
+  AuditEntryOut,
+  FaqItemOut,
+  NewsItemOut,
+  PhotoAlbumDetailOut,
+  PhotoAlbumOut,
+  PhotoStorageOut,
+  PressKitItemOut,
+} from "@/api-types";
 
 export const seedWaitlistEntries: import("@/api-types").WaitlistEntryAdminOut[] = [
   {
@@ -112,6 +120,70 @@ export const seedPressKitItems: PressKitItemOut[] = [
     updated_at: "2026-12-01T09:00:00Z",
   },
 ];
+
+const photo = (id: number, position: number, alt: string | null) => ({
+  id: `photo-${id}`,
+  album_id: "album-1",
+  position,
+  alt_nl: alt,
+  alt_fr: null,
+  alt_en: null,
+  caption_nl: null,
+  caption_fr: null,
+  caption_en: null,
+  width: 1920,
+  height: 1280,
+  size_bytes: 220_000,
+  thumbnail_url: `/api/photo-albums/photos/photo-${id}/480.webp`,
+  created_at: "2026-12-01T09:00:00Z",
+});
+
+/** The edition ids are those of `seedEditions`; the second album is a draft without photos. */
+export const seedPhotoAlbums: PhotoAlbumOut[] = [
+  {
+    id: "album-1",
+    edition_id: "march-2027",
+    title_nl: "Openingsavond",
+    title_fr: null,
+    title_en: "Opening night",
+    description_nl: null,
+    description_fr: null,
+    description_en: null,
+    published: true,
+    edition_published: true,
+    photo_count: 2,
+    size_bytes: 440_000,
+    created_at: "2026-12-01T09:00:00Z",
+    updated_at: "2026-12-01T09:00:00Z",
+  },
+  {
+    id: "album-2",
+    edition_id: "march-2027",
+    title_nl: "Zaterdag",
+    title_fr: null,
+    title_en: null,
+    description_nl: null,
+    description_fr: null,
+    description_en: null,
+    published: false,
+    edition_published: true,
+    photo_count: 0,
+    size_bytes: 0,
+    created_at: "2026-12-01T09:00:00Z",
+    updated_at: "2026-12-01T09:00:00Z",
+  },
+];
+
+export const seedPhotoAlbumDetails: PhotoAlbumDetailOut[] = [
+  { ...seedPhotoAlbums[0]!, photos: [photo(1, 0, "Een glas champagne"), photo(2, 1, null)] },
+  { ...seedPhotoAlbums[1]!, photos: [] },
+];
+
+export const seedPhotoStorage: PhotoStorageOut = {
+  max_photo_bytes: 20 * 1024 * 1024,
+  edition_budget_bytes: 1024 * 1024 * 1024,
+  editions: [{ edition_id: "march-2027", used_bytes: 440_000 }],
+};
 
 export const seedEmailCategories: import("@/api-types").EmailCategoryOut[] = [
   {

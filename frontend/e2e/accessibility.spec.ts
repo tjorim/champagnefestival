@@ -76,6 +76,41 @@ const PRESS_INTRO_SEED = JSON.stringify({
   },
 });
 
+/** Photo albums (#1807), seeded the way the mock API reads them (`msw:photo-albums`): one album of three photos. */
+const photoSeed = (id: number, alt: string, caption: string) => ({
+  id: `photo-axe-${id}`,
+  alt,
+  caption,
+  width: 1920,
+  height: 1280,
+  renditions: [
+    { width: 480, height: 320, url: `/api/album-photos/photo-axe-${id}/480.webp` },
+    { width: 960, height: 640, url: `/api/album-photos/photo-axe-${id}/960.webp` },
+    { width: 1920, height: 1280, url: `/api/album-photos/photo-axe-${id}/1920.webp` },
+  ],
+});
+const ALBUM_PHOTOS = [
+  photoSeed(1, "Een glas champagne wordt ingeschonken", "Proost op de opening"),
+  photoSeed(2, "Producenten achter hun stand", ""),
+  photoSeed(3, "", "Een foto zonder alt-tekst"),
+];
+const PHOTO_ALBUMS_SEED = JSON.stringify([
+  {
+    id: "album-axe-1",
+    title: "Openingsavond",
+    description: "De eerste avond van de editie.",
+    edition_id: "march-2027",
+    edition_year: 2024,
+    edition_month: "march",
+    edition_type: "festival",
+    edition_archived: true,
+    photo_count: ALBUM_PHOTOS.length,
+    cover: ALBUM_PHOTOS[0],
+    updated_at: "2026-12-01T09:00:00Z",
+    photos: ALBUM_PHOTOS,
+  },
+]);
+
 const PUBLIC_ROUTES: readonly {
   path: string;
   ready: string;
@@ -96,6 +131,18 @@ const PUBLIC_ROUTES: readonly {
     ready: "main#main-content #press-kit-downloads",
     allThemes: true,
     seed: { "press-kit": PRESS_KIT_SEED, "content-pages": PRESS_INTRO_SEED },
+  },
+  {
+    path: "/fotos",
+    ready: "main#main-content #photos li",
+    allThemes: true,
+    seed: { "photo-albums": PHOTO_ALBUMS_SEED },
+  },
+  {
+    path: "/fotos/album-axe-1",
+    ready: "main#main-content #photos figure",
+    allThemes: true,
+    seed: { "photo-albums": PHOTO_ALBUMS_SEED },
   },
   { path: "/me", ready: "#my-account-title" },
   { path: "/check-in", ready: "#checkin-title", allThemes: true },
@@ -124,4 +171,26 @@ for (const theme of AXE_THEMES) {
       }
     });
   }
+}
+
+/** The photo viewer (#1807) open over an album: a modal dialog with the photo, its caption and the two buttons. */
+for (const theme of AXE_THEMES) {
+  test.describe(`axe: /fotos/album-axe-1 viewer [${theme.value}]`, () => {
+    for (const scenario of scenariosForTheme(theme)) {
+      test(scenario.name, async ({ page }) => {
+        await prepareScenario(page, scenario);
+        await seedVisualTheme(page, theme.value);
+        await page.addInitScript((entries) => {
+          window.localStorage.setItem("msw:photo-albums", entries);
+        }, PHOTO_ALBUMS_SEED);
+        await page.goto("/fotos/album-axe-1");
+        await expect(page.locator("main#main-content #photos figure").first()).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        await page.getByRole("button", { name: /Een glas champagne/ }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await expect(page.getByText(/^(Foto 1 van 3|Photo 1 of 3)$/)).toBeVisible();
+        await expectNoAxeViolations(page, "/fotos/album-axe-1 (viewer)", scenario, theme.value);
+      });
+    }
+  });
 }

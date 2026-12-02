@@ -16,6 +16,10 @@ The festival is organised by Champagnefestival vzw (enterprise number BE 0552.82
 
 The app is for volunteers and administrators only. It uses the camera only to scan QR codes at the door. The image is processed on the device and is never stored or sent.
 
+## Photos of the festival
+
+We publish photos taken at our events in albums on our website. Each photo is resized and stripped of its metadata (such as the place where it was taken); we do not tag people and do not use face recognition. If you are in a photo and would like us to remove it, tell us through our contact page: we take the photo down as soon as possible, and copies that your browser or a network cache already holds disappear within an hour. We keep a published album as long as it is part of the festival's archive, and remove a photo earlier at your request. Backups made before the removal can hold the photo until they expire.
+
 ## How long we keep it
 
 - Registrations, orders and payments are kept as the festival's record of past editions.

@@ -48,6 +48,12 @@ export const exclusions = {
   "features/site/FestivalMascot.tsx": {
     "(min-width: 768px) 9rem, 8rem": "image sizes attribute",
   },
+  "features/photos/PhotoAlbumPage.tsx": {
+    "(min-width: 62rem) 22vw, (min-width: 48rem) 30vw, 48vw": "image sizes attribute",
+  },
+  "features/photos/PhotosPage.tsx": {
+    "(min-width: 62rem) 30vw, (min-width: 48rem) 45vw, 100vw": "image sizes attribute",
+  },
   "app/layout/Footer.tsx": {
     "&copy;": "copyright sign entity",
   },

@@ -3,6 +3,7 @@ import { usePublishedContentPages } from "@/features/content-pages/useContentPag
 import { usePublishedNews } from "@/features/news/useNews";
 import { useParticipants } from "@/features/participants/useParticipants";
 import { usePastEditions } from "@/features/past-editions/usePastEditions";
+import { usePublishedPhotoAlbums } from "@/features/photos/usePhotoAlbums";
 import { usePublishedPressKit } from "@/features/press-kit/usePressKit";
 
 /**
@@ -24,6 +25,9 @@ import { usePublishedPressKit } from "@/features/press-kit/usePressKit";
  * - `press` (Press kit, #1806) is published once the managed introduction text with the key `press`
  *   is published (it comes with the text pages above) or at least one download is published
  *   (`GET /api/press-kit/published`), with the same rule for a pending or failed request.
+ * - `photos` (Photos, #1807) is published once at least one album is public: published, of a published
+ *   edition and with a photo (`GET /api/photo-albums/published`), with the same rule for a pending or
+ *   failed request.
  */
 export function usePublishedPages(): ReadonlySet<string> {
   const { data: pastEditions } = usePastEditions();
@@ -31,10 +35,12 @@ export function usePublishedPages(): ReadonlySet<string> {
   const { data: contentPages } = usePublishedContentPages();
   const { data: news } = usePublishedNews();
   const { data: pressKit } = usePublishedPressKit();
+  const { data: photoAlbums } = usePublishedPhotoAlbums();
   const hasPastEditions = (pastEditions?.length ?? 0) > 0;
   const hasParticipants = (participants?.participants.length ?? 0) > 0;
   const hasNews = (news?.length ?? 0) > 0;
   const hasPressDownloads = (pressKit?.length ?? 0) > 0;
+  const hasPhotos = (photoAlbums?.length ?? 0) > 0;
   return useMemo(
     () =>
       new Set([
@@ -42,8 +48,9 @@ export function usePublishedPages(): ReadonlySet<string> {
         ...(hasParticipants ? ["participants"] : []),
         ...(hasNews ? ["news"] : []),
         ...(hasPressDownloads ? ["press"] : []),
+        ...(hasPhotos ? ["photos"] : []),
         ...(contentPages ?? []).map((p) => p.key),
       ]),
-    [hasPastEditions, hasParticipants, hasNews, hasPressDownloads, contentPages],
+    [hasPastEditions, hasParticipants, hasNews, hasPressDownloads, hasPhotos, contentPages],
   );
 }

@@ -165,6 +165,13 @@ class Settings(BaseSettings):
     press_kit_root: str = "./uploads/private/press-kit"
     """Private root of the press kit downloads (#1806, lock 1806). Never served as a directory: the API serves a file
     only while its item is published (``docs/press-kit.md``)."""
+    photo_album_root: str = "./uploads/private/photo-albums"
+    """Private root of the resized photos of the photo albums (#1807, lock 1807). Never served as a directory: the API
+    serves a photo only while its album is published (``docs/photo-albums.md``)."""
+    photo_album_edition_budget_bytes: int = 1024 * 1024 * 1024
+    """What the stored renditions of one edition's albums may add up to; an upload over it is refused (default 1 GiB)."""
+    photo_album_max_photo_bytes: int = 20 * 1024 * 1024
+    """The largest upload accepted per photo, before it is resized (default 20 MiB)."""
     """Optional shared mailbox for pending organization proposals; no fallback."""
 
     # --- Member mailings (#1407): no production adapter selected yet ---

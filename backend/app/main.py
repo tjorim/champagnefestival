@@ -57,6 +57,8 @@ from app.routers import (
     organizations,
     outbox,
     people,
+    photo_album_files,
+    photo_albums,
     policies,
     poll_options,
     poll_questions,
@@ -180,7 +182,12 @@ async def _app_lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 lifespan = combine_lifespans(_app_lifespan, _mcp_app.lifespan) if _mcp_app is not None else _app_lifespan
 
-general_rate_limiter = GeneralRateLimiter(settings, exempt_routes=(check_in.lookup_check_in, check_in.post_check_in))
+# The gallery's photos are many small files per page view (a page can show dozens), so they would exhaust
+# the per-visitor allowance of the API on their own; they are cached for an hour and cheap to serve (#1807).
+general_rate_limiter = GeneralRateLimiter(
+    settings,
+    exempt_routes=(check_in.lookup_check_in, check_in.post_check_in, photo_album_files.public_album_photo),
+)
 
 app = FastAPI(
     dependencies=[Depends(general_rate_limiter)],
@@ -335,6 +342,8 @@ app.include_router(faq.router)
 app.include_router(news.router)
 app.include_router(news_images.router)
 app.include_router(press_kit.router)
+app.include_router(photo_albums.router)
+app.include_router(photo_album_files.router)
 app.include_router(content_pages.router)
 app.include_router(policies.router)
 app.include_router(settings_router.router)

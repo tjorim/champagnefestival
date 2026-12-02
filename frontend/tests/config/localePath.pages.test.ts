@@ -5,6 +5,8 @@ import {
   HISTORY_PATHS,
   NEWS_PATHS,
   PARTICIPANTS_PATHS,
+  PHOTO_ALBUM_PATHS,
+  PHOTOS_PATHS,
   PRACTICAL_INFORMATION_PATHS,
   PRESS_PATHS,
 } from "@/app/router";
@@ -15,6 +17,7 @@ import {
   newsPageItem,
   pageLinkPath,
   participantsPageItem,
+  photosPageItem,
   practicalInformationPageItem,
   pressPageItem,
 } from "@/config/navigation";
@@ -118,4 +121,22 @@ it("switches the language of the press kit page", () => {
   expect(localizedPublicPath("/pers", "en")).toBe("/en/press");
   expect(localizedPublicPath("/en/press", "fr")).toBe("/fr/presse");
   expect(localizedPublicPath("/fr/presse", "nl")).toBe("/pers");
+});
+
+it("keeps the router's photo gallery paths equal to the page link's translated slugs", () => {
+  expect(PHOTOS_PATHS).toEqual([
+    pageLinkPath(photosPageItem, "nl"),
+    pageLinkPath(photosPageItem, "en"),
+    pageLinkPath(photosPageItem, "fr"),
+  ]);
+  expect(PHOTOS_PATHS).toEqual(["/fotos", "/en/photos", "/fr/photos"]);
+  expect(PHOTO_ALBUM_PATHS).toEqual(PHOTOS_PATHS.map((path) => `${path}/$albumId`));
+});
+
+it("switches the language of the gallery and of one album, keeping the album's id", () => {
+  expect(pathLocale("/fr/photos")).toBe("fr");
+  expect(pathLocale("/en/fotos")).toBeUndefined();
+  expect(localizedPublicPath("/fotos", "en")).toBe("/en/photos");
+  expect(localizedPublicPath("/en/photos/album_1_ab", "nl")).toBe("/fotos/album_1_ab");
+  expect(localizedPublicPath("/fotos/album_1_ab", "fr")).toBe("/fr/photos/album_1_ab");
 });
