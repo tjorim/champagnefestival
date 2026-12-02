@@ -1,14 +1,15 @@
-"""Admin tools for content: FAQ, announcements, composed messages and policies.
+"""Admin tools for content: FAQ, press mentions, announcements, composed messages and policies.
 
 See ``app.mcp.admin`` and the tier modules for the implementations; ``app.mcp.server`` registers these."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from app.mcp.admin import announcements as mcp_admin_announcements
 from app.mcp.admin import composer as mcp_admin_composer
 from app.mcp.admin import faq as mcp_admin_faq
+from app.mcp.admin import news as mcp_admin_news
 from app.mcp.admin import policies as mcp_admin_policies
 from app.mcp.tools.base import McpBackendBase
 from app.schemas import (
@@ -18,7 +19,7 @@ from app.schemas import (
 
 
 class ContentTools(McpBackendBase):
-    """Admin tools for content: FAQ, announcements, composed messages and policies."""
+    """Admin tools for content: FAQ, press mentions, announcements, composed messages and policies."""
 
     async def create_faq_item(
         self,
@@ -104,6 +105,90 @@ class ContentTools(McpBackendBase):
         """
         self._require_admin()
         return await mcp_admin_faq.reorder_faq_items(self.session_factory, self._actor(), ordered_ids=ordered_ids)
+
+    async def list_news_items(self) -> dict:
+        """List every press mention ("In the news") and language, published or not, newest article first
+        (admin shape). Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_news.list_news_items(self.session_factory)
+
+    async def create_news_item(
+        self,
+        title_nl: str | None = None,
+        title_fr: str | None = None,
+        title_en: str | None = None,
+        outlet: str | None = None,
+        published_on: date | None = None,
+        url: str | None = None,
+        excerpt_nl: str | None = None,
+        excerpt_fr: str | None = None,
+        excerpt_en: str | None = None,
+        published: bool = False,
+    ) -> dict:
+        """Add a press mention. Requires the ``admin`` role.
+
+        Required: the Dutch title, the ``outlet`` (newspaper or site), ``published_on`` (the article's
+        date) and ``url`` (an ``http://`` or ``https://`` address; any other scheme is refused). French and
+        English titles and the excerpts are optional and fall back to Dutch. It starts unpublished: pass
+        ``published=true`` or call ``update_news_item`` to publish it. Images are uploaded in the admin UI.
+        """
+        self._require_admin()
+        return await mcp_admin_news.create_news_item(
+            self.session_factory,
+            self._actor(),
+            title_nl=title_nl,
+            title_fr=title_fr,
+            title_en=title_en,
+            outlet=outlet,
+            published_on=published_on,
+            url=url,
+            excerpt_nl=excerpt_nl,
+            excerpt_fr=excerpt_fr,
+            excerpt_en=excerpt_en,
+            published=published,
+        )
+
+    async def update_news_item(
+        self,
+        item_id: str,
+        title_nl: str | None = None,
+        title_fr: str | None = None,
+        title_en: str | None = None,
+        outlet: str | None = None,
+        published_on: date | None = None,
+        url: str | None = None,
+        excerpt_nl: str | None = None,
+        excerpt_fr: str | None = None,
+        excerpt_en: str | None = None,
+        published: bool | None = None,
+    ) -> dict:
+        """Partially update a press mention; omitted fields are left unchanged.
+
+        An explicit empty string clears a translation or an excerpt; the Dutch title, the outlet, the date
+        and the address must be kept. ``published`` publishes or unpublishes the item (an unpublished item is
+        in no public page, endpoint or sitemap). Requires the ``admin`` role.
+        """
+        self._require_admin()
+        return await mcp_admin_news.update_news_item(
+            self.session_factory,
+            self._actor(),
+            item_id,
+            title_nl=title_nl,
+            title_fr=title_fr,
+            title_en=title_en,
+            outlet=outlet,
+            published_on=published_on,
+            url=url,
+            excerpt_nl=excerpt_nl,
+            excerpt_fr=excerpt_fr,
+            excerpt_en=excerpt_en,
+            published=published,
+        )
+
+    async def delete_news_item(self, item_id: str) -> dict:
+        """Delete a press mention and its image file. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_news.delete_news_item(self.session_factory, self._actor(), item_id)
 
     async def list_announcements(self) -> dict:
         """List every site announcement, published or not, in display order (admin shape).

@@ -160,6 +160,8 @@ class Settings(BaseSettings):
     organization_logo_pending_root: str = "./uploads/pending/organizations"
     edition_artwork_public_root: str = "./uploads/public/editions"
     """Public root of edition flyers, heroes and sharing images (#1224); admin uploads go live immediately."""
+    news_image_public_root: str = "./uploads/public/news"
+    """Public root of the images of press mentions (#1805); a sibling of the logo and artwork roots, lock 1805."""
     """Optional shared mailbox for pending organization proposals; no fallback."""
 
     # --- Member mailings (#1407): no production adapter selected yet ---

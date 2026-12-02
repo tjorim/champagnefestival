@@ -111,6 +111,8 @@ async def test_waitlist_wrappers(admin_backend):
     "method,args",
     [
         ("create_announcement", {}),
+        ("list_news_items", {}),
+        ("delete_news_item", {"item_id": "x"}),
         ("list_composed_messages", {}),
         ("publish_policy_draft", {"policy_key": "privacy"}),
         ("create_signage_channel", {"slug": "a", "name": "A", "edition_id": "e"}),

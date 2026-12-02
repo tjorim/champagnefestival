@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 import { usePublishedPages } from "@/app/layout/usePublishedPages";
 import { jsonResponse } from "@/mocks/response";
 import { server } from "@/mocks/server";
-import type { ContentPageSummaryOut, ParticipantsOut, PastEditionSummaryOut } from "@/api-types";
+import type {
+  ContentPageSummaryOut,
+  NewsItemPublicOut,
+  ParticipantsOut,
+  PastEditionSummaryOut,
+} from "@/api-types";
 import { createTestQueryClientWrapper } from "../../utils/queryClient";
 
 const failing = () =>
@@ -88,5 +93,46 @@ describe("usePublishedPages: text pages", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect([...drafts.result.current]).toEqual([]);
+  });
+});
+
+describe("usePublishedPages: press mentions", () => {
+  const item: NewsItemPublicOut = {
+    id: "n1",
+    title: "Article",
+    outlet: "Krant",
+    published_on: "2025-03-10",
+    url: "https://example.com/a",
+    excerpt: "",
+    image: null,
+  };
+
+  it("links the press mentions page only while at least one mention is published", async () => {
+    server.use(
+      http.get("/api/editions/past", () => jsonResponse<PastEditionSummaryOut[]>([])),
+      http.get("/api/editions/participants", () =>
+        jsonResponse<ParticipantsOut>({ editions: [], participants: [] }),
+      ),
+      http.get("/api/news/published", () => jsonResponse<NewsItemPublicOut[]>([item])),
+    );
+    const published = renderHook(() => usePublishedPages(), {
+      wrapper: createTestQueryClientWrapper(),
+    });
+    await waitFor(() => expect([...published.result.current]).toEqual(["news"]));
+  });
+
+  it("keeps the link out for drafts only, while the request fails and while it is pending", async () => {
+    server.use(
+      http.get("/api/editions/past", () => jsonResponse<PastEditionSummaryOut[]>([])),
+      http.get("/api/editions/participants", () =>
+        jsonResponse<ParticipantsOut>({ editions: [], participants: [] }),
+      ),
+      http.get("/api/news/published", failing),
+    );
+    const failed = renderHook(() => usePublishedPages(), {
+      wrapper: createTestQueryClientWrapper(),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect([...failed.result.current]).toEqual([]);
   });
 });

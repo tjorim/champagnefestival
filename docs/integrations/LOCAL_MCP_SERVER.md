@@ -85,6 +85,7 @@ complete regardless of which surface made the change. All are `admin`-only excep
 | Layouts | `create_layout`, `copy_layout`, `list_layouts` (`edition_id`/`room_id` filters), `get_layout` (`include_tables` to also return its tables/areas), `delete_layout` |
 | Areas | `create_area`, `list_areas` (`layout_id` filter), `get_area`, `update_area`, `delete_area` |
 | FAQ | `create_faq_item`, `list_faq_items`, `update_faq_item`, `delete_faq_item`, `reorder_faq_items` |
+| News ("In the news") | `list_news_items`, `create_news_item` (starts unpublished; `url` must be `http(s)`), `update_news_item` (`published` publishes or unpublishes), `delete_news_item` (also removes the image file; images are uploaded in the admin UI) |
 | Announcements | `list_announcements`, `create_announcement`, `update_announcement` (`published` publishes or unpublishes; `clear_starts_at`/`clear_ends_at`/`clear_link_url`), `reorder_announcements`, `delete_announcement` |
 | Composer | `list_composed_messages`, `get_composed_message`, `create_composed_message` (always a draft), `update_composed_message` (drafts only), `schedule_composed_message` (sends to visitors; omit `scheduled_at` to send now) |
 | Policies | `list_policies`, `get_policy`, `preview_policy_markdown`, `create_policy_draft` (`source_version_number` seeds a rollback), `update_policy_draft`, `discard_policy_draft`, `publish_policy_draft` |

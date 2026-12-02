@@ -1,5 +1,5 @@
 /** Deterministic seed data for the read-only admin queue and content screens. */
-import type { AuditEntryOut, FaqItemOut } from "@/api-types";
+import type { AuditEntryOut, FaqItemOut, NewsItemOut } from "@/api-types";
 
 export const seedWaitlistEntries: import("@/api-types").WaitlistEntryAdminOut[] = [
   {
@@ -42,6 +42,41 @@ export const seedFaqItems: FaqItemOut[] = [
     published: true,
     created_at: "2026-09-01T09:00:00Z",
     updated_at: "2026-09-01T09:00:00Z",
+  },
+];
+
+export const seedNewsItems: NewsItemOut[] = [
+  {
+    id: "news-1",
+    title_nl: "Champagnefestival lokt duizenden bezoekers",
+    title_fr: null,
+    title_en: "Champagne festival draws thousands of visitors",
+    outlet: "Het Nieuwsblad",
+    published_on: "2025-03-10",
+    url: "https://www.nieuwsblad.example/champagnefestival",
+    excerpt_nl: "Een weekend vol bubbels.",
+    excerpt_fr: null,
+    excerpt_en: null,
+    image: null,
+    published: true,
+    created_at: "2025-03-11T09:00:00Z",
+    updated_at: "2025-03-11T09:00:00Z",
+  },
+  {
+    id: "news-2",
+    title_nl: "Kleine producenten schitteren in Bredene",
+    title_fr: null,
+    title_en: null,
+    outlet: "De Standaard",
+    published_on: "2024-03-12",
+    url: "https://www.standaard.example/bredene",
+    excerpt_nl: null,
+    excerpt_fr: null,
+    excerpt_en: null,
+    image: null,
+    published: false,
+    created_at: "2024-03-13T09:00:00Z",
+    updated_at: "2024-03-13T09:00:00Z",
   },
 ];
 

@@ -4,6 +4,7 @@ import {
   historyPageItem,
   isCurrentPath,
   navigationItems,
+  newsPageItem,
   pageLinkPath,
   resolveNavigation,
   type NavigationContext,
@@ -31,24 +32,44 @@ function context(overrides: Partial<NavigationContext> = {}): NavigationContext 
 }
 
 describe("navigation list", () => {
-  it("links the archive, the text pages and the producers page and has no registration or orders entry in production", () => {
+  it("links the archive, the text pages, the producers page and the press mentions and has no registration or orders entry in production", () => {
     expect(navigationItems.filter((item) => item.kind === "page").map((item) => item.id)).toEqual([
       "editions",
       "history",
       "practical-information",
       "participants",
+      "news",
     ]);
     expect(navigationItems.map((item) => item.id)).toEqual([
       "editions",
       "history",
       "practical-information",
       "participants",
+      "news",
       "schedule",
       "other-events",
       "faq",
       "map",
       "contact",
     ]);
+  });
+});
+
+describe("press mentions page", () => {
+  it("uses the translated slugs the backend registry serves", () => {
+    expect(pageLinkPath(newsPageItem, "nl")).toBe("/in-de-pers");
+    expect(pageLinkPath(newsPageItem, "en")).toBe("/en/in-the-news");
+    expect(pageLinkPath(newsPageItem, "fr")).toBe("/fr/dans-la-presse");
+  });
+
+  it("is linked only while a press mention is published", () => {
+    const hidden = resolveNavigation(navigationItems, context());
+    expect(hidden.pages.map((link) => link.id)).not.toContain("news");
+    const shown = resolveNavigation(
+      navigationItems,
+      context({ locale: "en", publishedPages: new Set(["news"]) }),
+    );
+    expect(shown.pages).toEqual([expect.objectContaining({ id: "news", href: "/en/in-the-news" })]);
   });
 });
 

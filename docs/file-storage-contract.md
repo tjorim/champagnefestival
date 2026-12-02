@@ -1,9 +1,10 @@
 # Uploaded file storage contract
 
-Champagnefestival keeps uploaded files in three volumes beside its database:
+Champagnefestival keeps uploaded files in four volumes beside its database:
 accepted organisation logos (`uploads/public/organizations`), pending logos
-(`uploads/pending/organizations`) and edition artwork, with signage images in
-its `signage/` subdirectory (`uploads/public/editions`). The private signage MP4
+(`uploads/pending/organizations`), edition artwork, with signage images in
+its `signage/` subdirectory (`uploads/public/editions`), and the images of press
+mentions (`uploads/public/news`, #1805). The private signage MP4
 exports are not backed up (see `signage-api.md`).
 
 The apps backup captures the database and these volumes as one unit while the
@@ -33,8 +34,9 @@ a restore.
    | 1194 | Organisation logos (public and pending) | `organization_logos.lock`, via `organization_changes.lock_organization` |
    | 1224 | Edition artwork | `edition_artwork.lock` |
    | 1261 | Signage (images are only ever added) | `signage_service.lock` |
+   | 1805 | News images (press mentions, #1805) | `news_images.lock` |
 
-   The backup holds all three while it pins its snapshot and links the
+   The backup holds all four while it pins its snapshot and links the
    volumes, so no reference changes in between and no file is caught half
    written. `scripts/backup-vps.sh` in tjorim/apps names these keys: do not
    renumber a lock, or add a writer that skips it, without changing the backup.
@@ -43,13 +45,15 @@ a restore.
    touch names matching their managed pattern, and new code must not list a
    root assuming it holds only managed files.
 
+The press mention images (`uploads/public/news`, lock 1805) are described in [`news-items.md`](news-items.md).
+
 A new feature that stores files must keep these rules and either use one of
 these volumes under its feature's lock, or add its own volume and lock to the
 apps backup.
 
 ## After a restore
 
-Restore the database and all three archives from the same snapshot, then run
-the reconcilers (`python -m app.services.organization_logos` and
-`python -m app.services.edition_artwork`) to remove files the restored
-database no longer references.
+Restore the database and all four archives from the same snapshot, then run
+the reconcilers (`python -m app.services.organization_logos`,
+`python -m app.services.edition_artwork` and `python -m app.services.news_images`)
+to remove files the restored database no longer references.

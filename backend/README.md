@@ -641,6 +641,7 @@ database check constraints enforce the same rule.
 | Event | `title_*`, `description_*` | see above |
 | Event / product category | `label_*` | see below |
 | FAQ item | `question_*`, `answer_*` | a language is used only when its question and answer are both filled |
+| Press mention (`news_items`, #1805) | `title_*`, `excerpt_*` | the Dutch title is required, the excerpt optional; each text falls back to Dutch on its own |
 | Announcement | `text_*`, `link_label_*` | a link needs a Dutch label |
 | Composed message | `title_*`, `body_*` | a language is used only when title and body are both filled |
 | Policy | `title_*`; version `content_*` | publishing needs Dutch content only (`required_locales` is gone) |

@@ -51,6 +51,8 @@ from app.routers import (
     member_mail,
     members,
     my_organizations,
+    news,
+    news_images,
     organization_logos,
     organizations,
     outbox,
@@ -329,6 +331,8 @@ app.include_router(my_organizations.router)
 app.include_router(live.router)
 app.include_router(health.router)
 app.include_router(faq.router)
+app.include_router(news.router)
+app.include_router(news_images.router)
 app.include_router(content_pages.router)
 app.include_router(policies.router)
 app.include_router(settings_router.router)

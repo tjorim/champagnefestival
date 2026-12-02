@@ -82,9 +82,12 @@ async def lock(db: AsyncSession) -> None:
     await db.execute(text("SELECT pg_advisory_xact_lock(1224)"))
 
 
-def encode(data: bytes, content_type: str | None, slot: Slot) -> bytes:
-    """Validate *data* for *slot* and return a clean, metadata-free JPEG."""
-    rules = RULES[slot]
+def decode(data: bytes, content_type: str | None) -> Image.Image:
+    """Validate an uploaded PNG, JPEG or WebP and return it as a flat, upright RGB image.
+
+    Shared with ``app.services.news_images``. Rejects other types (415), files over ``LIMIT`` or
+    ``MAX_PIXELS`` (413), animated or undecodable images (400). A transparent image is flattened onto white.
+    """
     if content_type not in TYPES:
         raise ServiceError("Use PNG, JPEG or WebP images.", status_code=415)
     if len(data) > LIMIT:
@@ -102,9 +105,24 @@ def encode(data: bytes, content_type: str | None, slot: Slot) -> bytes:
                 background = Image.new("RGBA", normalized.size, (255, 255, 255, 255))
                 background.alpha_composite(normalized)
                 normalized = background
-            normalized = normalized.convert("RGB")
+            return normalized.convert("RGB")
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
         raise ServiceError("Image is not a valid PNG, JPEG or WebP image.") from exc
+
+
+def clean_jpeg(image: Image.Image) -> bytes:
+    """Encode *image* as a metadata-free progressive JPEG: a fresh image carries no source EXIF, comments or ICC profile."""
+    clean = Image.new("RGB", image.size)
+    clean.paste(image)
+    output = BytesIO()
+    clean.save(output, format="JPEG", quality=JPEG_QUALITY, optimize=True, progressive=True)
+    return output.getvalue()
+
+
+def encode(data: bytes, content_type: str | None, slot: Slot) -> bytes:
+    """Validate *data* for *slot* and return a clean, metadata-free JPEG."""
+    rules = RULES[slot]
+    normalized = decode(data, content_type)
 
     width, height = normalized.size
     if (
@@ -118,12 +136,7 @@ def encode(data: bytes, content_type: str | None, slot: Slot) -> bytes:
         normalized = ImageOps.fit(normalized, rules.exact_size, Image.Resampling.LANCZOS)
     else:
         normalized.thumbnail(rules.max_size, Image.Resampling.LANCZOS)
-    # A fresh image carries no source EXIF, comments or ICC profile.
-    clean = Image.new("RGB", normalized.size)
-    clean.paste(normalized)
-    output = BytesIO()
-    clean.save(output, format="JPEG", quality=JPEG_QUALITY, optimize=True, progressive=True)
-    return output.getvalue()
+    return clean_jpeg(normalized)
 
 
 async def read_upload(file: UploadFile, slot: Slot) -> bytes:

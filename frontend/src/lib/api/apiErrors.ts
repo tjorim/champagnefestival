@@ -89,6 +89,11 @@ const API_ERROR_MESSAGES: Record<string, () => string> = {
   content_page_body_required: m.api_error_content_page_body_required,
   content_page_title_required: m.api_error_content_page_title_required,
   content_page_not_found: m.api_error_content_page_not_found,
+  news_item_not_found: m.api_error_news_item_not_found,
+  news_image_invalid: m.api_error_news_image_invalid,
+  news_image_unsupported_type: m.api_error_news_image_unsupported_type,
+  news_image_too_large: m.api_error_news_image_too_large,
+  news_image_shape: m.api_error_news_image_shape,
 };
 
 export function hasApiErrorCode(error: unknown, code: string): boolean {
