@@ -86,7 +86,7 @@ function buildRegistration(overrides: Partial<Registration> = {}): Registration 
       category: "tasting",
       products: [],
       registration_required: true,
-      active: true,
+      published: true,
       created_at: "2026-01-01T00:00:00.000Z",
       updated_at: "2026-01-01T00:00:00.000Z",
       edition: {
@@ -548,7 +548,7 @@ describe("RegistrationDetail", () => {
           category: "bourse",
           products: [],
           registration_required: true,
-          active: true,
+          published: true,
           created_at: "2026-01-01T00:00:00.000Z",
           updated_at: "2026-01-01T00:00:00.000Z",
           edition: {
@@ -581,7 +581,7 @@ describe("RegistrationDetail", () => {
           category: "bourse",
           products: [],
           registration_required: true,
-          active: true,
+          published: true,
           created_at: "2026-01-01T00:00:00.000Z",
           updated_at: "2026-01-01T00:00:00.000Z",
           edition: {

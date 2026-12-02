@@ -52,7 +52,7 @@ function isApiEvent(value: unknown): value is Record<string, unknown> {
   return (
     requiredStrings.every((key) => typeof value[key] === "string") &&
     typeof value.registration_required === "boolean" &&
-    typeof value.active === "boolean" &&
+    typeof value.published === "boolean" &&
     endTimeIsValid &&
     registrationsOpenFromIsValid &&
     registrationsCloseAtIsValid
@@ -106,7 +106,7 @@ async function fetchOtherEditions(): Promise<ApiUpcomingEdition[]> {
 }
 
 /**
- * Upcoming bourses and capsule exchanges as one card per active event, sorted by
+ * Upcoming bourses and capsule exchanges as one card per published event, sorted by
  * date and time. Shared by the Other events section and the navigation, which
  * hides its link while there is nothing to show.
  */
@@ -123,10 +123,10 @@ export function useOtherEventItems() {
 
   const items = useMemo<OtherEventCardData[]>(() => {
     // Off-festival editions may hold multiple same-day events (opening, tasting, auction, ...).
-    // Every active event is rendered as its own card; inactive (draft) events stay hidden.
+    // Every published event is rendered as its own card; unpublished (draft) events stay hidden.
     const cards = data.flatMap((edition): OtherEventCardData[] =>
       (edition.events ?? [])
-        .filter((event) => event.active)
+        .filter((event) => event.published)
         .map((event) => ({
           id: event.id,
           edition_type: edition.edition_type,

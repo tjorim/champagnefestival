@@ -152,7 +152,7 @@ class TestGetActiveEditionObjEditionTypeScoping:
                     "end_time": "22:00",
                     "category": "general",
                     "registration_required": False,
-                    "active": True,
+                    "published": True,
                 },
                 headers=ADMIN_HEADERS,
             )

@@ -62,7 +62,7 @@ class EventCreate(EventTextFields):
     registration_required: bool = False
     registrations_open_from: datetime | None = None
     registrations_close_at: datetime | None = None
-    active: bool = True
+    published: bool = True
 
     @model_validator(mode="after")
     def check_text(self) -> Self:
@@ -80,7 +80,7 @@ class EventUpdate(EventTextFields):
     registration_required: bool | None = None
     registrations_open_from: datetime | None = None
     registrations_close_at: datetime | None = None
-    active: bool | None = None
+    published: bool | None = None
 
     @model_validator(mode="after")
     def reject_null_start_time(self) -> Self:
@@ -119,7 +119,7 @@ class EventOut(EventTextOut):
     registration_required: bool
     registrations_open_from: datetime | None
     registrations_close_at: datetime | None
-    active: bool
+    published: bool
     edition: EditionSummaryOut | None = None
     order_questions: list[OrderQuestionOut] = Field(default_factory=list)
     products: list[ProductOut] = Field(default_factory=list)
@@ -145,7 +145,7 @@ class EventPublicOut(EventTextOut):
     registration_required: bool
     registrations_open_from: datetime | None
     registrations_close_at: datetime | None
-    active: bool
+    published: bool
     order_questions: list[OrderQuestionOut] = Field(default_factory=list)
     products: list[ProductPublicOut] = Field(default_factory=list)
     created_at: datetime

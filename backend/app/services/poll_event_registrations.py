@@ -73,7 +73,7 @@ async def sync_answer(
             or "volunteer" in person.retired_roles
         ):
             raise ApiHTTPException(403, "volunteer_required", "A current volunteer is required for this event.")
-        if not event.volunteers_only or not event.active:
+        if not event.volunteers_only or not event.published:
             raise ApiHTTPException(409, "poll_event_unavailable", "The linked volunteer event is unavailable.")
         # members_only deliberately does not apply here: a current volunteer may attend a members event.
     if registration is None:

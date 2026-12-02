@@ -75,7 +75,7 @@ const existingEvent = eventOut({
   end_time: "22:00",
   category: "ceremony",
   registration_required: false,
-  active: true,
+  published: true,
   products: [],
 });
 

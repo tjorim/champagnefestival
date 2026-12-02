@@ -116,8 +116,8 @@ async def test_create_reservation_rejects_registrations_before_opening(client):
 
 
 @pytest.mark.anyio
-async def test_create_reservation_rejects_inactive_event(client):
-    event = await _create_event(client, event_active=False)
+async def test_create_reservation_rejects_unpublished_event(client):
+    event = await _create_event(client, event_published=False)
 
     r = await client.post(
         "/api/registrations",

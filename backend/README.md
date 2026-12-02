@@ -578,13 +578,13 @@ label}` for each stand, so an organization can be somewhere else on another day 
 entry at all. It is built by `app/services/stands_service.py`, which loads only
 organizations, layouts, rooms and areas — never tables, registrations or allocations
 (asserted in `tests/routers/test_edition_stands.py`). Stands are only published while the festival is on (first
-active event day through 7 days after the last, Europe/Brussels) and the list is empty
+published event day through 7 days after the last, Europe/Brussels) and the list is empty
 outside that window; inside it they appear as soon as they are assigned. Inactive
 editions, events and organizations are excluded. The public MCP tool
 `find_stand` answers "where is X?" from the same service.
 
 `GET /api/editions/{edition_id}/plan` (#1253) is the public, cacheable (60 s) floor plan
-behind the homepage's "Show on plan" button: per active event day and room, the room
+behind the homepage's "Show on plan" button: per published event day and room, the room
 geometry (`id`, `name`, `width_m`, `length_m`, `color`) and its areas (`id`, `label`, `icon`,
 `x`, `y`, `rotation`, `width_m`, `length_m`, `organization_id`). It includes areas without an
 organization (stage, entrance, ...) but never tables, registrations, guests, capacities,

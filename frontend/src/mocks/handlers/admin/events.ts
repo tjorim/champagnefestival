@@ -165,7 +165,7 @@ export const eventHandlers = [
       registration_required: body.registration_required === true,
       registrations_open_from:
         typeof body.registrations_open_from === "string" ? body.registrations_open_from : null,
-      active: body.active !== false,
+      published: body.published !== false,
       edition: edition
         ? {
             id: edition.id,

@@ -108,7 +108,7 @@ Step 4 of #1670 registers two pages in `backend/app/services/public_page_edition
 | `edition` (detail) | `/edities/{id}` | `/en/editions/{id}` | `/fr/editions-precedentes/{id}` | one per public edition, with the edition's last update as `lastmod` |
 
 An edition is public only when it is `published`, not `is_current` and has ended (its last
-programme date, the active events that are not volunteers-only, is before today).
+programme date, the published events that are not volunteers-only, is before today).
 `app.services.past_editions_service` is the one place that rule lives; the renderer, the lister and
 `GET /api/editions/past[/{id}]` all call it, so an unpublished, current, unfinished or unknown edition
 is a 404 that looks the same for each cause and never appears in the sitemap. Writes to an edition

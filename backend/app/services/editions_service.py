@@ -276,7 +276,7 @@ def validate_lineup_allowed(edition_type: EditionType, lineup: Sequence[object])
 
 
 def active_events(edition: Edition) -> list[Event]:
-    return [event for event in edition.events if event.active]
+    return [event for event in edition.events if event.published]
 
 
 def _edition_dates(events: list[Event]) -> list[date]:
@@ -358,9 +358,9 @@ async def edition_payloads(
 ) -> list[EditionOut | EditionPublicOut]:
     """Build edition response payloads.
 
-    `active_only` controls whether inactive events are dropped from the serialized
+    `active_only` controls whether inpublished events are dropped from the serialized
     `events`/`dates` fields. Public endpoints (`/active`, `/upcoming`) pass `True` so
-    inactive (draft/cancelled) events never appear in unauthenticated responses;
+    unpublished (draft/cancelled) events never appear in unauthenticated responses;
     admin endpoints pass `False` so event management keeps seeing everything.
 
     `public` controls each event's `products` — see `event_to_summary_out`.
@@ -388,7 +388,7 @@ async def edition_payloads(
             continue
         producers, sponsors, vendors = resolve_organizations(edition, organization_map)
         # `Edition.events` is loaded pre-ordered by (date, start_time, created_at); filtering
-        # to active events preserves that order, so no re-sort is needed here.
+        # to published events preserves that order, so no re-sort is needed here.
         events = active_events(edition) if active_only else edition.events
         payloads.append(
             edition_to_out(

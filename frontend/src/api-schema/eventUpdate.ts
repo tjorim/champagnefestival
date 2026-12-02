@@ -23,5 +23,5 @@ export type EventUpdate = {
   registration_required?: boolean | null;
   registrations_open_from?: string | null;
   registrations_close_at?: string | null;
-  active?: boolean | null;
+  published?: boolean | null;
 };

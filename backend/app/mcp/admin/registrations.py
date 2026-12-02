@@ -115,7 +115,7 @@ async def create_registration(
     """Create a registration on a guest's behalf (admin equivalent of ``POST /api/registrations/admin``).
 
     ``order_items`` is a list of ``{"product_id": ..., "quantity": ...}``; quantities are
-    resolved against the event's real active products server-side, so a caller can never
+    resolved against the event's real purchasable products server-side, so a caller can never
     set an arbitrary price or order a nonexistent product — see
     ``app.services.registrations_service.resolve_order_items``.
     """

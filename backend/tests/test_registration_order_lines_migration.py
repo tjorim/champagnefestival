@@ -2,7 +2,6 @@
 
 import json
 import os
-from datetime import date, time
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -15,8 +14,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, lazyload
 
 from alembic import command
-from app.models import Event, Product, Registration, Venue
-from tests.helpers import insert_edition_before_023, requires_postgres
+from app.models import Product, Registration, Venue
+from tests.helpers import insert_edition_before_023, insert_event_before_026, requires_postgres
 
 pytestmark = requires_postgres("the Alembic migrations target PostgreSQL")
 
@@ -44,16 +43,7 @@ def test_relational_order_lines_round_trip(monkeypatch):
             """)
             )
             insert_edition_before_023(connection)
-            connection.execute(
-                insert(Event).values(
-                    id="event",
-                    edition_id="edition",
-                    title_nl="Evenement",
-                    date=date(2026, 10, 1),
-                    start_time=time(9, 15),
-                    category="tasting",
-                )
-            )
+            insert_event_before_026(connection)
             connection.execute(
                 insert(Product).values(
                     id="live", event_id="event", name_nl="Current name", price=99, unit="item", category="champagne"

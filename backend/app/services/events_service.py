@@ -78,7 +78,7 @@ async def validate_standalone_event_date(
     (e.g. separate opening, tasting, and auction entries), but every event on such an
     edition must share the same calendar date. Festival editions are unrestricted since
     they legitimately span multiple days. The public UI and admin UI both render every
-    active event for an edition, so this is the only cardinality constraint enforced.
+    published event for an edition, so this is the only cardinality constraint enforced.
     """
     if edition.edition_type == "festival":
         return
@@ -170,7 +170,7 @@ async def create_event(db: AsyncSession, *, body: EventCreate, actor: str, reque
         registrations_close_at=body.registrations_close_at,
         volunteers_only=body.volunteers_only,
         members_only=body.members_only,
-        active=body.active,
+        published=body.published,
     )
     db.add(event)
     await write_audit_entry(
@@ -270,7 +270,7 @@ async def apply_event_update(
         "registration_required",
         "registrations_open_from",
         "registrations_close_at",
-        "active",
+        "published",
     ):
         if field in fields_set:
             if field in {"members_only", "volunteers_only"} and getattr(body, field) is None:

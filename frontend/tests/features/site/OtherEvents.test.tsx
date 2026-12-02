@@ -17,7 +17,7 @@ const BASE_EVENT = {
   category: "community",
   registration_required: false,
   registrations_open_from: null,
-  active: true,
+  published: true,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 };
@@ -210,7 +210,7 @@ describe("OtherEvents", () => {
     expect(headings.map((heading) => heading.textContent)).toEqual(["Capsule Exchange", "Bourse"]);
   });
 
-  it("renders every active event for an edition, ordered by date and start time", async () => {
+  it("renders every published event for an edition, ordered by date and start time", async () => {
     server.use(
       http.get("/api/editions/upcoming", ({ request }) => {
         const edition_type = new URL(request.url).searchParams.get("edition_type");
@@ -341,7 +341,7 @@ describe("OtherEvents", () => {
                 ...BASE_EVENT,
                 id: "event-opening",
                 title: "Bourse Opening",
-                active: true,
+                published: true,
               },
               {
                 title_nl: null,
@@ -356,7 +356,7 @@ describe("OtherEvents", () => {
                 ...BASE_EVENT,
                 id: "event-draft",
                 title: "Draft Tasting",
-                active: false,
+                published: false,
               },
             ],
           },

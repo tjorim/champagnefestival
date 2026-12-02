@@ -48,7 +48,7 @@ const event = (products: import("@/api-types").ProductOut[]) =>
     edition_id: "ed-1",
     title: "Friday gala",
     date: "2026-11-20",
-    active: true,
+    published: true,
     registration_required: true,
     products,
     order_questions: [],

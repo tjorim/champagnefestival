@@ -109,7 +109,7 @@ async def _create_event(
     edition_id: str = "edition-public",
     edition_active: bool = True,
     edition_type: str = "festival",
-    event_active: bool = True,
+    event_published: bool = True,
     registration_required: bool = True,
     registrations_open_from: str | None = None,
     registrations_close_at: str | None = None,
@@ -142,7 +142,7 @@ async def _create_event(
         "end_time": "22:00",
         "category": "general",
         "registration_required": registration_required,
-        "active": event_active,
+        "published": event_published,
     }
     if registrations_open_from is not None:
         event_payload["registrations_open_from"] = registrations_open_from
@@ -296,4 +296,17 @@ def insert_edition_before_023(connection: Any, *, id: str = "edition", year: int
             "VALUES (:id, :year, 'october', 'venue', 'festival', :active, '', now(), now())"
         ),
         {"id": id, "year": year, "active": active},
+    )
+
+
+def insert_event_before_026(connection: Any, *, id: str = "event", edition_id: str = "edition") -> None:
+    """Insert an event into a database migrated to a revision before 026, where the flag was still ``active``."""
+    from sqlalchemy import text
+
+    connection.execute(
+        text(
+            "INSERT INTO events (id, edition_id, title_nl, date, start_time, category, active, created_at, "
+            "updated_at) VALUES (:id, :edition_id, 'Evenement', '2026-10-01', '09:15', 'tasting', true, now(), now())"
+        ),
+        {"id": id, "edition_id": edition_id},
     )

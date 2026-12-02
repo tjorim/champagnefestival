@@ -12,5 +12,5 @@ export type ListEventsApiEventsGetParams = {
   date_to?: string | null;
   category?: string | null;
   registration_required?: boolean | null;
-  active?: boolean | null;
+  published?: boolean | null;
 };

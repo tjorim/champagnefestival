@@ -29,7 +29,7 @@ export function eventOut(overrides: Partial<EventOut> = {}): EventOut {
     registration_required: true,
     registrations_open_from: null,
     registrations_close_at: null,
-    active: true,
+    published: true,
     edition: null,
     order_questions: [],
     products: [],

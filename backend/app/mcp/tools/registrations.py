@@ -59,7 +59,7 @@ class RegistrationsTools(McpBackendBase):
         """Create a registration on a guest's behalf. Requires the ``admin`` role.
 
         ``order_items`` is a list of ``{"product_id": ..., "quantity": ...}``; quantities
-        are resolved against the event's real active products server-side.
+        are resolved against the event's real purchasable products server-side.
         """
         self._require_admin()
         return await mcp_admin_registrations.create_registration(

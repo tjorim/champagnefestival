@@ -51,7 +51,7 @@ describe("useRegistrationAdminMutations", () => {
             registration_required: false,
             registrations_open_from: null,
             registrations_close_at: null,
-            active: false,
+            published: false,
             edition: null,
             order_questions: [],
             products: [],

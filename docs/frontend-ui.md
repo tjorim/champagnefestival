@@ -576,7 +576,7 @@ Rules that apply to every entity:
 | Entity | Term | Hard delete | Archive or unpublish instead |
 | --- | --- | --- | --- |
 | Edition | current (`is_current`) and published (`published`, #1803) | Allowed; refused while attendance polls still link to it or one of its events. | Not archived: an edition that is no longer current is already history. Make another edition current. A previous edition is shown to visitors only when published (Publish / Unpublish) and ended. |
-| Event | published (column and API field still `active`, see below) | Allowed; refused while it has floor plans or a linked attendance poll. | Unpublish to stop showing and booking it while keeping registrations. |
+| Event | published (`published`, #1816) | Allowed; refused while it has floor plans or a linked attendance poll. | Unpublish to stop showing and booking it while keeping registrations. |
 | Venue | archived | Allowed only while no edition, room or table type uses it. | Archive once an edition, room or table type uses it. Archiving asks. |
 | Room | archived | Allowed only while no layout uses it. | Archive once a layout uses it. |
 | Table type | archived | Allowed only while no table uses it. | Archive once a table uses it. |
@@ -623,16 +623,19 @@ Rules that apply to every entity:
   unpublished, so nothing new became public). The rule lives in one place,
   `backend/app/services/past_editions_service.py`; `GET /api/editions/past` and
   `GET /api/editions/past/{id}`, the server-rendered pages and the sitemap all use it.
-  "Ended" means the last programme date (active events that are not volunteers-only) is
+  "Ended" means the last programme date (published events that are not volunteers-only) is
   before today. The edition list shows the usual Publish / Unpublish button and the
   "Unpublished" badge on a previous edition; the current edition has the button too (so one
   published in advance can be seen and undone) but no badge, as it is on the landing page.
   Making a published edition current takes it out of the archive again.
-- **Events keep `active`.** Event is "published" in the table above, but its column
-  and API field stay `active` for now: the public events payload is also read by the
-  installed Android app, the dashboard has no control for it today, and renaming it
-  also touches bookings and the event-day tools. It is tracked in [#1816](https://github.com/tjorim/champagnefestival/issues/1816), and
-  until then no label uses "Active" for an event.
+- **Events are `published`.** The event column and API field were `active` until
+  migration `026` (#1816). A published event is shown to visitors and can be booked; an
+  unpublished one is neither, appears in no public list, booking, sitemap entry, stands
+  page or signage, and keeps its registrations. Every event row in an edition's schedule
+  has the usual Publish / Unpublish button and the "Unpublished" badge; the dashboard
+  lists unpublished events too. The MCP tools `create_event`/`update_event` and the
+  `GET /api/events?published=` filter use the same name, so no event field or label says
+  "Active".
 - **Audit trail.** Existing audit entries keep their names (`edition_deactivated`,
   `announcement_published`, `announcement_unpublished`); new ones are written the same
   way, only the announcement `details` key `active` is now `published`.
