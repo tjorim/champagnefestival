@@ -376,3 +376,8 @@ html[data-visual-theme="remuage"] .standalone-document-main #privacy-policy .sit
 html[data-visual-theme="remuage"] .standalone-main #press-kit a:not([class]) {
   color: inherit;
 }
+
+/* The photo albums (#1807): the privacy note, the request-removal link and the way back have no classes. */
+html[data-visual-theme="remuage"] .standalone-main #photos a:not([class]) {
+  color: inherit;
+}

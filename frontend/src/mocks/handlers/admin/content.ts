@@ -1,5 +1,5 @@
 import { jsonResponse } from "../../response";
-import { http } from "msw/http";
+import { http, HttpResponse } from "msw/http";
 import {
   seedAuditEntries,
   seedContactMessages,
@@ -7,10 +7,14 @@ import {
   seedEmailCategories,
   seedFaqItems,
   seedNewsItems,
+  seedPhotoAlbumDetails,
+  seedPhotoAlbums,
+  seedPhotoStorage,
   seedPressKitItems,
   seedPrivacyPolicy,
   seedWaitlistEntries,
 } from "../../data/adminContent";
+import { PIXEL_WEBP } from "../../data/pixel";
 import { requireAuth } from "./auth";
 
 export const contentHandlers = [
@@ -87,6 +91,34 @@ export const contentHandlers = [
       requireAuth(request) ??
       jsonResponse<import("@/api-types").PressKitItemOut[]>(seedPressKitItems),
   ),
+  http.get(
+    "/api/photo-albums",
+    ({ request }) =>
+      requireAuth(request) ?? jsonResponse<import("@/api-types").PhotoAlbumOut[]>(seedPhotoAlbums),
+  ),
+  http.get(
+    "/api/photo-albums/storage",
+    ({ request }) =>
+      requireAuth(request) ?? jsonResponse<import("@/api-types").PhotoStorageOut>(seedPhotoStorage),
+  ),
+  http.get(
+    "/api/photo-albums/photos/:photo/:file",
+    ({ request }) =>
+      requireAuth(request) ??
+      new HttpResponse(PIXEL_WEBP, { headers: { "Content-Type": "image/webp" } }),
+  ),
+  http.get("/api/photo-albums/:id", ({ request, params }) => {
+    const album = seedPhotoAlbumDetails.find((candidate) => candidate.id === params.id);
+    return (
+      requireAuth(request) ??
+      (album
+        ? jsonResponse<import("@/api-types").PhotoAlbumDetailOut>(album)
+        : HttpResponse.json(
+            { detail: "Photo album not found.", code: "photo_album_not_found" },
+            { status: 404 },
+          ))
+    );
+  }),
   http.get(
     "/api/faq",
     ({ request }) =>

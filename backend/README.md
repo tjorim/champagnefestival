@@ -643,6 +643,8 @@ database check constraints enforce the same rule.
 | FAQ item | `question_*`, `answer_*` | a language is used only when its question and answer are both filled |
 | Press mention (`news_items`, #1805) | `title_*`, `excerpt_*` | the Dutch title is required, the excerpt optional; each text falls back to Dutch on its own |
 | Press kit download (`press_kit_items`, #1806) | `title_*`, `description_*` | the Dutch title is required, the description optional; each text falls back to Dutch on its own |
+| Photo album (`photo_albums`, #1807) | `title_*`, `description_*` | the Dutch title is required, the description optional; each text falls back to Dutch on its own |
+| Album photo (`album_photos`, #1807) | `alt_*`, `caption_*` | both optional; each falls back to Dutch on its own, and the public pages fall back to a numbered "Photo 3 of <album>" when no alt text exists |
 | Announcement | `text_*`, `link_label_*` | a link needs a Dutch label |
 | Composed message | `title_*`, `body_*` | a language is used only when title and body are both filled |
 | Policy | `title_*`; version `content_*` | publishing needs Dutch content only (`required_locales` is gone) |

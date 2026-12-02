@@ -6,6 +6,7 @@ import {
   navigationItems,
   newsPageItem,
   pressPageItem,
+  photosPageItem,
   pageLinkPath,
   resolveNavigation,
   type NavigationContext,
@@ -33,7 +34,7 @@ function context(overrides: Partial<NavigationContext> = {}): NavigationContext 
 }
 
 describe("navigation list", () => {
-  it("links the archive, the text pages, the producers page, the press mentions and the press kit and has no registration or orders entry in production", () => {
+  it("links the archive, the text pages, the producers page, the press mentions, the press kit and the photos and has no registration or orders entry in production", () => {
     expect(navigationItems.filter((item) => item.kind === "page").map((item) => item.id)).toEqual([
       "editions",
       "history",
@@ -41,6 +42,7 @@ describe("navigation list", () => {
       "participants",
       "news",
       "press",
+      "photos",
     ]);
     expect(navigationItems.map((item) => item.id)).toEqual([
       "editions",
@@ -49,6 +51,7 @@ describe("navigation list", () => {
       "participants",
       "news",
       "press",
+      "photos",
       "schedule",
       "other-events",
       "faq",
@@ -91,6 +94,32 @@ describe("press kit page", () => {
       context({ locale: "fr", publishedPages: new Set(["press"]) }),
     );
     expect(shown.pages).toEqual([expect.objectContaining({ id: "press", href: "/fr/presse" })]);
+  });
+});
+
+describe("photos page", () => {
+  it("uses the translated slugs the backend registry serves", () => {
+    expect(pageLinkPath(photosPageItem, "nl")).toBe("/fotos");
+    expect(pageLinkPath(photosPageItem, "en")).toBe("/en/photos");
+    expect(pageLinkPath(photosPageItem, "fr")).toBe("/fr/photos");
+  });
+
+  it("is linked only while an album is public", () => {
+    const hidden = resolveNavigation(navigationItems, context());
+    expect(hidden.pages.map((link) => link.id)).not.toContain("photos");
+    const shown = resolveNavigation(
+      navigationItems,
+      context({ locale: "en", publishedPages: new Set(["photos"]) }),
+    );
+    expect(shown.pages).toEqual([expect.objectContaining({ id: "photos", href: "/en/photos" })]);
+  });
+
+  it("is the current page on an album below it", () => {
+    const shown = resolveNavigation(
+      navigationItems,
+      context({ currentPath: "/fotos/album_1", publishedPages: new Set(["photos"]) }),
+    );
+    expect(shown.pages[0]).toMatchObject({ id: "photos", current: true });
   });
 });
 

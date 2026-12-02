@@ -637,6 +637,11 @@ async def delete_edition(db: AsyncSession, edition: Edition, *, actor: str, requ
             409, "event_linked_to_poll", "Remove linked attendance polls before deleting their edition."
         )
     artwork = [getattr(edition, column) for column in edition_artwork.COLUMNS.values()]
+    # The edition's photo albums go with it, and their files after the commit (lock 1807, #1807). Imported here
+    # because the album service reads the archive rules, which import this module.
+    from app.services import photo_albums_service
+
+    await photo_albums_service.drop_edition_albums(db, edition_id)
     await db.delete(edition)
     for url in artwork:
         await edition_artwork.retire(db, url)

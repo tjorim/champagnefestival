@@ -16,6 +16,10 @@ Le festival est organisé par l'ASBL Champagnefestival (numéro d'entreprise BE 
 
 L'application est réservée aux bénévoles et aux administrateurs. Elle utilise la caméra uniquement pour scanner les codes QR à l'entrée. L'image est traitée sur l'appareil et n'est jamais enregistrée ni envoyée.
 
+## Photos du festival
+
+Nous publions sur notre site, dans des albums, des photos prises lors de nos événements. Chaque photo est réduite et dépouillée de ses métadonnées (comme le lieu de la prise de vue) ; nous n'identifions personne et n'utilisons pas de reconnaissance faciale. Vous figurez sur une photo et souhaitez que nous la retirions ? Dites-le-nous via notre page de contact : nous retirons la photo dès que possible, et les copies que votre navigateur ou un cache réseau conserve déjà disparaissent en moins d'une heure. Nous gardons un album publié tant qu'il fait partie des archives du festival, et retirons une photo plus tôt à votre demande. Les sauvegardes faites avant le retrait peuvent conserver la photo jusqu'à leur expiration.
+
 ## Combien de temps nous conservons les données
 
 - Les inscriptions, commandes et paiements sont conservés comme historique des éditions passées du festival.

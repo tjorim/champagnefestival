@@ -219,6 +219,32 @@ Caddy must route `/pers`, `/en/press` and `/fr/presse`, and the slugs the other 
 route: they sit in a private directory and are served by the API at `/api/press-kit/{id}/download` only while their
 item is published (`docs/press-kit.md`); the backup needs lock 1806 and the new directory (tjorim/apps#374).
 
+## Photo albums (#1807)
+
+`backend/app/services/public_page_photos.py` registers two pages:
+
+| Page | Dutch | English | French | Instances |
+| --- | --- | --- | --- | --- |
+| `photos` | `/fotos` | `/en/photos` | `/fr/photos` | one while at least one album is public, else none and a 404 |
+| `photo-album` | `/fotos/{id}` | `/en/photos/{id}` | `/fr/photos/{id}` | one per public album (`id` is the album's stable id), unknown, unpublished and empty ones are a 404 |
+
+Both read `photo_albums_service.list_public` and `get_public`, the one place the rule lives (album published, edition
+published, at least one photo), so an unpublished album is in no page, API response or sitemap entry. The list fragment is
+`<h1>`, the lead and one link per album with its cover (a real, lazy `<img>`), edition and photo count; the album fragment
+is `<h1>`, the edition and count, the description, every photo as a `figure` (alt text or "Photo 3 of <album>", caption,
+all escaped), the privacy note and its link, the request-removal link to the contact section and the way back; there is no
+registration or booking text. The previous edition fragment gains a "Photos" section linking its public albums. `lastmod` is
+the latest `updated_at` of the album or one of its photos, and the share image of an album page is its cover. Every write
+notifies the render cache in its transaction and the pages carry `Cache-Control: public, max-age=60`. The slugs equal
+`photosPageItem` in `frontend/src/config/navigation.ts` and `PHOTOS_PATHS`/`PHOTO_ALBUM_PATHS` in the router; tests compare
+them.
+
+Caddy must route `/fotos`, `/en/photos`, `/fr/photos`, **`/fotos/*`, `/en/photos/*`, `/fr/photos/*`** and the slugs the
+other locales redirect (`/en/fotos`, `/fr/fotos`, `/photos` and so on, with their `/*` below) to the API, with the usual
+static fallback on a 404 (tjorim/apps#373). The photos need **no** route: they sit in a private directory and are served
+by the API at `/api/album-photos/{id}/{width}.webp` (already under `/api/*`) only while their album is public
+(`docs/photo-albums.md`); the backup needs lock 1807 and the new directory (tjorim/apps#374).
+
 ## Deployment
 
 The API needs a read-only mount of the same frontend build Caddy serves.

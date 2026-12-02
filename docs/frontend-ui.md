@@ -144,7 +144,7 @@ header and footer; inner pages keep the shell.
   `GET /api/editions/participants` lists at least one organisation, `news` (In the news, #1805)
   while `GET /api/news/published` lists at least one press mention, `press` (Press kit, #1806)
   while the text page with that key is published or `GET /api/press-kit/published` lists at least
-  one download, and `history` and `practical-information` (managed text pages, #1802) while
+  one download, `photos` (Photos, #1807) while `GET /api/photo-albums/published` lists at least one album, and `history` and `practical-information` (managed text pages, #1802) while
   `GET /api/content-pages/published` lists them; each stays out while its request is pending or fails. The current
   page's link carries `aria-current="page"` and is underlined (`site-nav-link`,
   `site-mobile-link` and the footer links), which reads in every theme without a
@@ -198,8 +198,8 @@ the switcher maps `/edities/2025-march` to `/fr/editions-precedentes/2025-march`
 - The server renders the same pages (title, description, hreflang, readable fragment) through the
   public page registry (`docs/decisions/992-live-public-render.md`), and the sitemap lists every
   published edition. The list itself 404s while no edition is public.
-- Photo albums of an edition (#1807) will link from the detail page; the page leaves a marked place
-  after the lineup and builds nothing for it yet.
+- The public photo albums of the edition (#1807) are linked under "Photos" after the lineup, in the browser and in the
+  server-rendered page (see "Photo albums" below).
 
 ### Managed text pages (#1802)
 
@@ -306,6 +306,44 @@ by a test); `src/config/localePath.ts` derives its language switch from the navi
   file. A new download is an unpublished draft; the file is uploaded after the item is saved, and when the upload is
   refused the item stays saved, the dialog keeps editing it and the translated reason is shown. Unpublished rows are
   marked by the badge, not dimmed (`opacity-` on text fails the colour contrast check).
+
+### Photo albums (#1807)
+
+`/fotos`, `/en/photos` and `/fr/photos` list the public albums; `/fotos/<id>` (and `/en/photos/<id>`, `/fr/photos/<id>`)
+shows one. Inner pages in `PublicPage` (`src/features/photos/`), loaded lazily by the router (`PHOTOS_PATHS` and
+`PHOTO_ALBUM_PATHS` in `src/app/router.tsx`, kept equal to `photosPageItem` in `src/config/navigation.ts` and to the
+backend page registry by tests); `src/config/localePath.ts` derives the language switch from the navigation slugs, so it
+keeps the album's id. The album's id is its address (`docs/photo-albums.md`).
+
+- **List.** One card per album, newest edition first: the cover (`ResponsiveImage` with a `srcset` of the renditions,
+  decorative because the title names the link), the title, the edition's name and the photo count ("12 photos"). Loading,
+  empty and error states show translated text, never the response.
+- **Album.** The description, then a grid of thumbnails (2 columns on a phone, 3 from `site-md`, 4 from `site-lg`), each a
+  button that opens the viewer and a `figure` with its caption. Images are lazy, sized by `sizes` and chosen from the
+  renditions (480, 960, 1920 px); only `/api/album-photos/<id>/<width>.webp` is trusted as a source (`publicPhotoUrl`).
+  The alt text is the photo's own in the visitor's language, else "Photo 3 of <album>". Below: the privacy note with its
+  link, the request-removal link to the contact section of the landing page (on every album), and the way back (to the
+  edition when it has a page, and to the gallery). No registration action anywhere.
+- **Viewer** (`PhotoLightbox`, the Base UI `Dialog` of `components/ui`). Modal: focus is trapped, returns to the
+  thumbnail on close and Escape closes. Arrow keys, Home and End, the two buttons and a horizontal swipe (at least 50 px
+  and clearly horizontal, so a vertical scroll is not a swipe) move between photos. The buttons use `aria-disabled`, not
+  `disabled`, so the focused one does not drop focus at either end. The photo changes in place (no slide, no fade); the
+  buttons' colour transition is off under `prefers-reduced-motion` (`motion-reduce:transition-none`). It shows the largest
+  rendition, the caption and "Photo 3 of 40" (announced politely), and warms the next and previous photo.
+- **Previous edition page.** Lists the edition's public albums under "Photos" (`Albums` in `PastEditionPage.tsx`) from the
+  same query as the navigation.
+- **Themes.** Riviera's cream page needs the same overrides as the news page for `text-highlight` and `text-subtle`
+  (`#photos` in `public/themes/theme-riviera.css`; Remuage has the link rule in `remuage/surfaces.css`). The axe scans in
+  `e2e/accessibility.spec.ts` cover the list, an album and the open viewer in every theme.
+- **Dashboard.** "Photo albums" in the Content group (`PhotoAlbumsManagement`): the albums with the "Unpublished", "No
+  photos" and "Edition not published" badges, NL/FR/EN translation badges, edition, count and size, the usual
+  `PublishUnpublishButton` (disabled while the album has no photo), edit, delete and "Photos of ...". A new album opens its
+  photos at once. The photo panel (`AlbumPhotosPanel`) shows what the edition has used of its budget, a multi-file field
+  with **a result per file** and a "Try again" button for a failed one (`useAlbumPhotoUploads`: one request per file, two at
+  a time, the same bytes are the same photo, so repeating is safe), and the photos as a grid with "Cover" and "No alt text"
+  badges, move earlier/later (one request with the complete order), a dialog for the alt texts and captions and delete.
+  Thumbnails are fetched through the admin route with the session (an `<img>` cannot send it) when they come near the
+  viewport. Unpublished rows are marked by the badge, not dimmed (`opacity-` on text fails the colour contrast check).
 
 ## Public interactions and accessibility
 
@@ -621,6 +659,7 @@ the interface never invents a variant ("Deactivate", a switch, a checkbox):
 | published (text page) | `published` on `content_pages` (#1802) | History and Practical information are visible to visitors, in the menu and in the sitemap only while published, and only with Dutch text. Unpublishing keeps the text. | Publish / Unpublish on the page's row in "Pages"; the "Unpublished" badge shows the state. |
 | published (press mention) | `published` on `news_items` (#1805) | A press mention is on the "In the news" page, in the public API and in the menu's page link only while published. Unpublishing keeps it and its image. | Publish / Unpublish on the mention's row; the "Unpublished" badge shows the state. |
 | published (press kit download) | `published` on `press_kit_items` (#1806) | A download is on the press kit page, in the public API, in the menu's page link and **downloadable** only while published, and only with a file. Unpublishing keeps the item and its file. | Publish / Unpublish on the download's row (disabled until a file is uploaded); the "Unpublished" badge shows the state. |
+| published (photo album) | `published` on `photo_albums` (#1807) | An album and its photos are public (page, API, sitemap, menu link, **photo files**) only while it is published, its edition is published and it has a photo. Unpublishing keeps the album and its files. | Publish / Unpublish on the album's row (disabled until a photo is uploaded); the "Unpublished" badge shows the state, "Edition not published" says why a published album is hidden. |
 | published (edition) | `published` on editions (#1803) | Opts a previous edition into the public archive; visible only when it has also ended and is not current. | Publish / Unpublish on the edition's row; the "Unpublished" badge shows on previous editions. |
 | current | `is_current` on editions only, unique per edition type | The edition the site, the selector and the dashboard default to. Making one current supersedes the previous one of its type. | The "Current edition" checkbox in the edition editor; the card shows a "Current" / "Not current" badge. Ticking it replaces the current edition of the same type. |
 | revoked | `revoked_at` | A credential that was switched off for good. One-way; there is no restore, create a new one. | Revoke (destructive, asks). |
@@ -647,6 +686,7 @@ Rules that apply to every entity:
 | Text page | published (`published`, #1802) | Not offered: the pages are fixed (History, Practical information) and cannot be created or deleted in the dashboard. | Unpublish to take a page down; the text is kept. |
 | Press mention | published (`published`, #1805) | Always allowed; it removes the mention and its image file. | Unpublish to take it off the page for a while. |
 | Press kit download | published (`published`, #1806) | Always allowed; it removes the item and its file. | Unpublish to take it off the page, and out of reach, for a while. |
+| Photo album | published (`published`, #1807) | Always allowed; it removes the album, its photos and their files (after the commit). | Unpublish to take it off the site, and out of reach, for a while. |
 | FAQ item | published (`published`) | Always allowed; a question has no history to keep. | Unpublish to take it down for a while. |
 | Announcement | published (`published`, with a start/end window and `published_at`) | Always allowed. | Unpublish. The window schedules a published announcement; `published_at` records the last publication. Neither is a second flag. |
 | Signage channel, slide | published (`published`) | Allowed for admins. | Unpublish a channel or slide to take it off the screens without losing its content. |

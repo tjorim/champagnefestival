@@ -10,6 +10,7 @@ from app.mcp.admin import announcements as mcp_admin_announcements
 from app.mcp.admin import composer as mcp_admin_composer
 from app.mcp.admin import faq as mcp_admin_faq
 from app.mcp.admin import news as mcp_admin_news
+from app.mcp.admin import photo_albums as mcp_admin_photo_albums
 from app.mcp.admin import policies as mcp_admin_policies
 from app.mcp.admin import press_kit as mcp_admin_press_kit
 from app.mcp.tools.base import McpBackendBase
@@ -269,6 +270,126 @@ class ContentTools(McpBackendBase):
         self._require_admin()
         return await mcp_admin_press_kit.reorder_press_kit_items(
             self.session_factory, self._actor(), ordered_ids=ordered_ids
+        )
+
+    async def list_photo_albums(self, edition_id: str | None = None) -> dict:
+        """List every photo album, published or not, newest edition first, without its photos (admin shape).
+        `edition_id` narrows it to one edition. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_photo_albums.list_photo_albums(self.session_factory, edition_id=edition_id)
+
+    async def get_photo_album(self, album_id: str) -> dict:
+        """Get one photo album with its photos in display order (every language, admin shape). Requires the
+        ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_photo_albums.get_photo_album(self.session_factory, album_id)
+
+    async def create_photo_album(
+        self,
+        edition_id: str | None = None,
+        title_nl: str | None = None,
+        title_fr: str | None = None,
+        title_en: str | None = None,
+        description_nl: str | None = None,
+        description_fr: str | None = None,
+        description_en: str | None = None,
+    ) -> dict:
+        """Add a photo album to an edition as an unpublished draft without photos. Requires the ``admin`` role.
+
+        Required: the edition and the Dutch title. French and English titles and the descriptions are optional and
+        fall back to Dutch. Photos (PNG, JPEG or WebP) are uploaded in the admin UI; an album cannot be published
+        until it has one.
+        """
+        self._require_admin()
+        return await mcp_admin_photo_albums.create_photo_album(
+            self.session_factory,
+            self._actor(),
+            edition_id=edition_id,
+            title_nl=title_nl,
+            title_fr=title_fr,
+            title_en=title_en,
+            description_nl=description_nl,
+            description_fr=description_fr,
+            description_en=description_en,
+        )
+
+    async def update_photo_album(
+        self,
+        album_id: str,
+        title_nl: str | None = None,
+        title_fr: str | None = None,
+        title_en: str | None = None,
+        description_nl: str | None = None,
+        description_fr: str | None = None,
+        description_en: str | None = None,
+        published: bool | None = None,
+    ) -> dict:
+        """Partially update a photo album; omitted fields are left unchanged.
+
+        An empty string clears a translation or a description (the Dutch title cannot be cleared). `published`
+        publishes or unpublishes the album; publishing needs at least one photo, and the album is public only when
+        its edition is published too. Requires the ``admin`` role.
+        """
+        self._require_admin()
+        return await mcp_admin_photo_albums.update_photo_album(
+            self.session_factory,
+            self._actor(),
+            album_id,
+            title_nl=title_nl,
+            title_fr=title_fr,
+            title_en=title_en,
+            description_nl=description_nl,
+            description_fr=description_fr,
+            description_en=description_en,
+            published=published,
+        )
+
+    async def delete_photo_album(self, album_id: str) -> dict:
+        """Delete a photo album and every photo in it, files included. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_photo_albums.delete_photo_album(self.session_factory, self._actor(), album_id)
+
+    async def update_album_photo(
+        self,
+        album_id: str,
+        photo_id: str,
+        alt_nl: str | None = None,
+        alt_fr: str | None = None,
+        alt_en: str | None = None,
+        caption_nl: str | None = None,
+        caption_fr: str | None = None,
+        caption_en: str | None = None,
+    ) -> dict:
+        """Edit a photo's alt texts and captions; omitted fields are left unchanged and an empty string clears a
+        text. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_photo_albums.update_album_photo(
+            self.session_factory,
+            self._actor(),
+            album_id,
+            photo_id,
+            alt_nl=alt_nl,
+            alt_fr=alt_fr,
+            alt_en=alt_en,
+            caption_nl=caption_nl,
+            caption_fr=caption_fr,
+            caption_en=caption_en,
+        )
+
+    async def delete_album_photo(self, album_id: str, photo_id: str) -> dict:
+        """Delete one photo of an album and its files. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_photo_albums.delete_album_photo(self.session_factory, self._actor(), album_id, photo_id)
+
+    async def reorder_album_photos(self, album_id: str, ordered_ids: list[str]) -> dict:
+        """Reassign every photo's position in an album to match ``ordered_ids``.
+
+        ``ordered_ids`` must name every photo of the album exactly once, the same all-at-once semantics the admin
+        UI's reorder control uses. The first photo is the album's cover. Requires the ``admin`` role.
+        """
+        self._require_admin()
+        return await mcp_admin_photo_albums.reorder_album_photos(
+            self.session_factory, self._actor(), album_id, ordered_ids=ordered_ids
         )
 
     async def list_announcements(self) -> dict:

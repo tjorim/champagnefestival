@@ -6,6 +6,9 @@ import type {
   EventCheckInStats,
   ContentPageOut,
   NewsItemOut,
+  PhotoAlbumDetailOut,
+  PhotoAlbumOut,
+  PhotoStorageOut,
   PressKitItemOut,
   FaqItemOut,
   FloorArea,
@@ -463,6 +466,22 @@ export async function fetchNewsItemsAdmin(): Promise<NewsItemOut[]> {
 
 export async function fetchPressKitItemsAdmin(): Promise<PressKitItemOut[]> {
   return fetchArrayOrThrow("/api/press-kit", {}, m.admin_error_load_data());
+}
+
+export async function fetchPhotoAlbumsAdmin(): Promise<PhotoAlbumOut[]> {
+  return fetchArrayOrThrow("/api/photo-albums", {}, m.admin_error_load_data());
+}
+
+export async function fetchPhotoAlbumAdmin(albumId: string): Promise<PhotoAlbumDetailOut> {
+  return fetchJsonOrThrow(
+    `/api/photo-albums/${encodeURIComponent(albumId)}`,
+    {},
+    m.admin_error_load_data(),
+  );
+}
+
+export async function fetchPhotoStorageAdmin(): Promise<PhotoStorageOut> {
+  return fetchJsonOrThrow("/api/photo-albums/storage", {}, m.admin_error_load_data());
 }
 
 export async function fetchFaqItemsAdmin(): Promise<FaqItemOut[]> {

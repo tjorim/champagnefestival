@@ -22,6 +22,7 @@ from itertools import groupby
 
 from app.services.frontend_i18n_snippets import (
     FAQ_TITLE,
+    PHOTOS_TITLE,
     PRODUCERS_TITLE,
     SCHEDULE_TITLE,
     SPONSOR_TIER_LABEL,
@@ -270,10 +271,12 @@ def render_past_edition_content(
     producers: Sequence[str],
     sponsors: Sequence[Mapping],
     locale: Locale,
+    albums: Sequence[Mapping] = (),
 ) -> str:
     """Fragment for one archived edition's `<!--ssr:content-->` slot. *events* hold `date`, `start_time`,
-    `title` and `description`; *sponsors* hold `name` and `tier` in tier order. There is no registration
-    or booking text: the edition has ended."""
+    `title` and `description`; *sponsors* hold `name` and `tier` in tier order; *albums* (#1807) hold `title`,
+    `href` and `count` (already formatted text). There is no registration or booking text: the edition
+    has ended."""
     programme = ""
     if events:
         rows = "".join(
@@ -299,7 +302,77 @@ def render_past_edition_content(
         + programme
         + _name_list(PRODUCERS_TITLE[locale], list(producers))
         + sponsor_html
+        + _album_links(albums, locale)
         + "</div>"
+    )
+
+
+def _album_links(albums: Sequence[Mapping], locale: Locale) -> str:
+    if not albums:
+        return ""
+    rows = "".join(
+        f'<li><a href="{_attr(album["href"])}">{_text(album["title"])}</a> ({_text(album["count"])})</li>'
+        for album in albums
+    )
+    return f"<section><h2>{_text(PHOTOS_TITLE[locale])}</h2><ul>{rows}</ul></section>"
+
+
+def render_photos_content(*, title: str, lead: str, albums: Sequence[Mapping]) -> str:
+    """Fragment for the gallery list's `<!--ssr:content-->` slot (#1807). Every album holds `title`, `href`,
+    `edition` (the edition's name), `count` (already formatted text) and its cover: `cover_src`, `cover_alt` and
+    the cover's `width` and `height`. No registration or booking text."""
+
+    def one(album: Mapping) -> str:
+        return (
+            f'<li><a href="{_attr(album["href"])}">'
+            f'<img src="{_attr(album["cover_src"])}" alt="{_attr(album["cover_alt"])}" '
+            f'width="{int(album["width"])}" height="{int(album["height"])}" loading="lazy"><br>'
+            f"{_text(album['title'])}</a> — {_text(album['edition'])}, {_text(album['count'])}</li>"
+        )
+
+    return (
+        f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}">'
+        f"<h1>{_text(title)}</h1><p>{_text(lead)}</p><ul>{''.join(one(album) for album in albums)}</ul></div>"
+    )
+
+
+def render_album_content(
+    *,
+    title: str,
+    description: str,
+    edition: str,
+    count: str,
+    photos: Sequence[Mapping],
+    back_label: str,
+    back_href: str,
+    edition_label: str,
+    edition_href: str | None,
+    privacy_note: str,
+    privacy_label: str,
+    privacy_href: str,
+    removal_label: str,
+    removal_href: str,
+) -> str:
+    """Fragment for one album's `<!--ssr:content-->` slot (#1807). Every photo holds `src`, `alt` (never empty), `width`,
+    `height` and an optional `caption`. Ends with the privacy note and the request-removal link every album
+    carries. No registration or booking text."""
+
+    def one(photo: Mapping) -> str:
+        caption = f"<figcaption>{_text(photo['caption'])}</figcaption>" if photo["caption"] else ""
+        return (
+            f'<li><figure><img src="{_attr(photo["src"])}" alt="{_attr(photo["alt"])}" '
+            f'width="{int(photo["width"])}" height="{int(photo["height"])}" loading="lazy">{caption}</figure></li>'
+        )
+
+    edition_link = f'<a href="{_attr(edition_href)}">{_text(edition_label)}</a> · ' if edition_href else ""
+    return (
+        f'<div class="site-server-content" style="{_CONTENT_WRAPPER_STYLE}">'
+        f"<h1>{_text(title)}</h1><p>{_text(edition)} · {_text(count)}</p>"
+        + (f"<p>{_text(description)}</p>" if description else "")
+        + f"<ul>{''.join(one(photo) for photo in photos)}</ul>"
+        f'<p>{_text(privacy_note)} <a href="{_attr(privacy_href)}">{_text(privacy_label)}</a></p>'
+        f'<p><a href="{_attr(removal_href)}">{_text(removal_label)}</a></p>'
+        f'<p>{edition_link}<a href="{_attr(back_href)}">{_text(back_label)}</a></p></div>'
     )
 
 
@@ -309,10 +382,12 @@ __all__ = [
     "json_ld_script",
     "render_faq_section",
     "render_home_content",
+    "render_album_content",
     "render_news_content",
     "render_past_edition_content",
     "render_participants_content",
     "render_past_editions_list_content",
+    "render_photos_content",
     "render_press_content",
     "render_privacy_content",
     "render_schedule_section",

@@ -20,10 +20,10 @@ Toolchain versions live in `frontend/.node-version`, the `packageManager` field 
 
 ### Uploaded files
 
-Logos, edition artwork, signage and news images and the private press kit files follow
-`docs/file-storage-contract.md`: fresh names, write before commit and delete
+Logos, edition artwork, signage and news images, the private press kit files and the private photo album renditions
+follow `docs/file-storage-contract.md`: fresh names, write before commit and delete
 after commit, every change under its feature's advisory lock (1194, 1224,
-1261, 1805, 1806), and no dot-entries. The apps backup depends on these rules and lock
+1261, 1805, 1806, 1807), and no dot-entries. The apps backup depends on these rules and lock
 keys; keep new file-backed features inside them.
 
 ### Source of truth

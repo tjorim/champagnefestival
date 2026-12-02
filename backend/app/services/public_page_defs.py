@@ -24,6 +24,7 @@ from app.services.public_page_content import CONTENT_PAGES
 from app.services.public_page_editions import EDITION, EDITIONS
 from app.services.public_page_news import NEWS
 from app.services.public_page_participants import PARTICIPANTS
+from app.services.public_page_photos import ALBUM, PHOTOS
 from app.services.public_page_press import PRESS_KIT
 from app.services.public_page_registry import (
     PageContext,
@@ -119,4 +120,15 @@ PRIVACY = PublicPage(
     priority=0.3,
 )
 
-PUBLIC_PAGES: tuple[PublicPage, ...] = (HOME, PRIVACY, EDITIONS, EDITION, PARTICIPANTS, NEWS, PRESS_KIT, *CONTENT_PAGES)
+PUBLIC_PAGES: tuple[PublicPage, ...] = (
+    HOME,
+    PRIVACY,
+    EDITIONS,
+    EDITION,
+    PARTICIPANTS,
+    NEWS,
+    PRESS_KIT,
+    PHOTOS,
+    ALBUM,
+    *CONTENT_PAGES,
+)

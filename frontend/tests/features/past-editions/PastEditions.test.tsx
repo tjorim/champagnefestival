@@ -6,7 +6,12 @@ import PastEditionsPage from "@/features/past-editions/PastEditionsPage";
 import { PastEditionContent } from "@/features/past-editions/PastEditionPage";
 import { jsonResponse } from "@/mocks/response";
 import { server } from "@/mocks/server";
-import type { EditionItemOut, PastEditionOut, PastEditionSummaryOut } from "@/api-types";
+import type {
+  EditionItemOut,
+  PastEditionOut,
+  PastEditionSummaryOut,
+  PhotoAlbumPublicOut,
+} from "@/api-types";
 import { createTestQueryClient } from "../../utils/queryClient";
 
 const hero = `/uploads/editions/${"a".repeat(32)}-${"b".repeat(64)}.jpg`;
@@ -138,5 +143,54 @@ describe("one archived edition", () => {
     mount(<PastEditionContent edition={detail} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByText(/register|book now|reserve|tickets?/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("the photo albums of an archived edition", () => {
+  const album = (id: string, edition_id: string, title: string, photo_count: number) =>
+    ({
+      id,
+      title,
+      description: "",
+      edition_id,
+      edition_year: 2025,
+      edition_month: "march",
+      edition_type: "festival",
+      edition_archived: true,
+      photo_count,
+      cover: { id: "p", alt: "", caption: "", width: 480, height: 320, renditions: [] },
+      updated_at: "2026-12-01T09:00:00Z",
+    }) satisfies PhotoAlbumPublicOut;
+
+  it("links the public albums of this edition, and only those", async () => {
+    server.use(
+      http.get("/api/photo-albums/published", () =>
+        jsonResponse<PhotoAlbumPublicOut[]>([
+          album("album_1", "march-2025", "Opening night", 12),
+          album("album_2", "march-2025", "Saturday", 1),
+          album("album_3", "march-2024", "Another year", 5),
+        ]),
+      ),
+    );
+    mount(<PastEditionContent edition={detail} />);
+    const heading = await screen.findByRole("heading", { level: 2, name: "Photos" });
+    const section = heading.closest("section")!;
+    const links = within(section).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["Opening night", "Saturday"]);
+    expect(links[0]).toHaveAttribute("href", "/en/photos/album_1");
+    expect(within(section).getByText("(12 photos)")).toBeVisible();
+    expect(within(section).getByText("(1 photo)")).toBeVisible();
+    expect(screen.queryByText("Another year")).not.toBeInTheDocument();
+  });
+
+  it("shows no photos section while the edition has no public album", async () => {
+    server.use(
+      http.get("/api/photo-albums/published", () =>
+        jsonResponse<PhotoAlbumPublicOut[]>([album("album_3", "march-2024", "Another year", 5)]),
+      ),
+    );
+    mount(<PastEditionContent edition={detail} />);
+    await screen.findByText("Opening tasting");
+    expect(screen.queryByRole("heading", { name: "Photos" })).not.toBeInTheDocument();
   });
 });

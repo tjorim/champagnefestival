@@ -7,6 +7,7 @@ import {
   CircleQuestionMarkIcon,
   FileTextIcon,
   FolderDownIcon,
+  ImagesIcon,
   Grid3x3Icon,
   HourglassIcon,
   LayersIcon,
@@ -37,6 +38,7 @@ const ContentPagesManagement = lazy(() => import("../content/ContentPagesManagem
 const FaqManagement = lazy(() => import("../content/FaqManagement"));
 const NewsManagement = lazy(() => import("../content/NewsManagement"));
 const PressKitManagement = lazy(() => import("../content/PressKitManagement"));
+const PhotoAlbumsManagement = lazy(() => import("../content/PhotoAlbumsManagement"));
 const AnnouncementsSection = lazy(() => import("../content/AnnouncementsSection"));
 const SignageSection = lazy(() => import("@/features/signage/SignageSection"));
 const PolicyManagement = lazy(() => import("../content/PolicyManagement"));
@@ -162,6 +164,12 @@ const sections = {
     component: PressKitManagement,
     icon: FolderDownIcon,
     label: m.admin_content_press_kit_section,
+    group: "content",
+  },
+  "photo-albums": {
+    component: PhotoAlbumsManagement,
+    icon: ImagesIcon,
+    label: m.admin_content_photo_albums_section,
     group: "content",
   },
   "email-categories": {

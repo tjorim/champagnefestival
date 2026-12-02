@@ -285,6 +285,22 @@ inside their limits.
 Raise main gzip 183,000 → 184,000 bytes, leaving 0.48 kB of headroom; every other limit is unchanged. No dependency
 changed and no runtime code was removed to meet the check.
 
+### Photo albums budget review — 2026-12-02 (#1807)
+
+The photo albums add a page link to the navigation, the hook that tells the menu whether the gallery has anything to
+show, the route entries and the stable error messages of the new API codes (looked up by `apiErrorMessage`, which every
+screen shares, so they sit in the entry chunk). The gallery (list, album page and viewer) and the dashboard screen are
+lazy chunks. Every message holds its Dutch, French and English text, so the roughly ninety new messages are most of the
+size. The same-dependency baseline (`origin/main` at #1806) measured main 519.65 kB raw / 183.52 kB gzip, total
+2,823.8 kB raw / 926.95 kB gzip and AdminDashboard 407.1 kB raw; with the albums main is 524.15 kB raw / 184.64 kB gzip
+(+4.5 kB raw, +1.1 kB gzip), total 2,866.2 kB raw / 940.78 kB gzip (+42.4 kB raw, +13.8 kB gzip) and AdminDashboard
+409.53 kB raw. The new chunks are `PhotoAlbumsManagement` (25.1 kB raw / 8.2 kB gzip), `PhotosRoutes` (9.6 kB / 3.5 kB) and
+the shared photo helpers (1.1 kB / 0.5 kB); the viewer is the existing Base UI `Dialog`, no dependency was added. Only
+visitors of the gallery and admins of the screen load them.
+
+Raise main raw 522,240 → 526,336 bytes (headroom 2.2 kB), main gzip 184,000 → 185,500 (0.86 kB) and total gzip 931,000 →
+942,000 (1.2 kB); every other limit is unchanged. No dependency changed and no runtime code was removed to meet the check.
+
 ## Redact runtime (2026-11-09)
 
 The browser build uses pinned `@tanstack/redact` 0.3.1 with the full preset and explicit feature exclusions,

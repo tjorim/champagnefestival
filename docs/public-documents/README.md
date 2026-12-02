@@ -40,6 +40,30 @@ call, and the aim stays a short, plain document.
 - The Contact Us section ends with a colon and lists no details in the stored text;
   the page may append them from the contact settings (#940), which was not checked.
 
+## Addition: photos of the festival (#1807, not published)
+
+The photo albums (`docs/photo-albums.md`) publish photos taken at events, so the privacy policy needs a paragraph about
+them. The policy is versioned in the database and a published version is immutable, so **the change that adds the
+albums does not publish a new version**: the paragraph is kept here, in Dutch, French and English, for the owner to
+publish through the policy editor.
+
+- [`privacy/event-photos/`](privacy/event-photos/) holds the section ("Photos of the festival") on its own, for adding to
+  version 1 (create a draft from version 1, paste the section before "Data Retention", preview, publish, then copy the
+  published Markdown over `privacy/{nl,en,fr}.md` and update the table at the top).
+- [`privacy/draft-v2/`](privacy/draft-v2/) has the same section, placed before "How long we keep it", for the shorter
+  rewrite below, if that is published instead.
+
+What the paragraph says, and where each statement comes from: photos are published in albums and are resized and stripped
+of their metadata (`album_photo_files.process`, tested for GPS); nobody is tagged and nothing recognises faces (there is no
+such feature); a removal request goes through the contact page and takes effect as soon as it is handled, with copies in
+caches gone within an hour (`photo_albums_service.PHOTO_CACHE_SECONDS`); an album stays while it is part of the archive
+and a photo goes earlier on request ([#934 decision](../decisions/934-data-retention-and-erasure.md)); backups made before
+a removal can hold the photo until they expire (the backup retention is that of the apps backup, `tjorim/apps`).
+
+Open for the owner: the legal basis for publishing event photos (this is a reading of the facts, not legal advice and has
+had no legal review), whether the paragraph should say how long backups are kept, and whether published event photos
+should have an upper age after which albums are unpublished.
+
 ## Draft: shorter privacy policy (version 2, not published)
 
 [`privacy/draft-v2/`](privacy/draft-v2/) holds a plain, shorter rewrite in `nl`, `en` and `fr`

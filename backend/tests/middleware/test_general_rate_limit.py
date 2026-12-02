@@ -106,7 +106,13 @@ async def test_every_openapi_operation_enforces_general_limit(monkeypatch):
 
     monkeypatch.setattr(general_rate_limiter, "limit", parse("1/minute"))
     monkeypatch.setattr(general_rate_limiter, "enabled", True)
-    exempt = {"/api/check-in/{reservation_id}", "/api/check-in/{reservation_id}/lookup"}
+    # What an exempt route answers instead, once it is reached: the check-in routes validate the missing token,
+    # and the gallery's photos (#1807) are many small files per page view, so an unknown photo is a plain 404.
+    exempt = {
+        "/api/check-in/{reservation_id}": 422,
+        "/api/check-in/{reservation_id}/lookup": 422,
+        "/api/album-photos/{photo_id}/{filename}": 404,
+    }
     transport = ASGITransport(app=app, client=("203.0.113.10", 1234))
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         for template, operations in app.openapi()["paths"].items():
@@ -118,8 +124,8 @@ async def test_every_openapi_operation_enforces_general_limit(monkeypatch):
                     continue
                 response = await client.request(method, path)
                 if template in exempt:
-                    # Missing token body must reach validation, despite the full bucket.
-                    assert response.status_code == 422, (method, template, response.text)
+                    # The route must be reached despite the full bucket.
+                    assert response.status_code == exempt[template], (method, template, response.text)
                     continue
                 assert response.status_code == 429, (method, template, response.text)
                 assert response.json() == {

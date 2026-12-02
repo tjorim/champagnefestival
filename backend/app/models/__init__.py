@@ -24,6 +24,7 @@ from app.models.outbox import DeliveryAttempt, OutboxJob
 from app.models.payments import PaymentTransaction
 from app.models.pebble import PebbleAccessToken
 from app.models.people import Person, PersonRolePeriod
+from app.models.photo_albums import AlbumPhoto, PhotoAlbum, PhotoRendition
 from app.models.policies import Policy, PolicyVersion
 from app.models.poll import (
     MAX_POLL_PEOPLE,
@@ -50,6 +51,7 @@ from app.models.volunteers import VolunteerPeriod
 from app.models.waitlist import WaitlistEntry
 
 __all__ = [
+    "AlbumPhoto",
     "Announcement",
     "AppSettings",
     "Area",
@@ -88,6 +90,8 @@ __all__ = [
     "Policy",
     "PolicyVersion",
     "PollDeletionNotification",
+    "PhotoAlbum",
+    "PhotoRendition",
     "PressKitItem",
     "Product",
     "ProductCategory",

@@ -7,6 +7,7 @@ const recordSections: Readonly<Record<string, string>> = {
   faq_item: "faq",
   news_item: "news",
   press_kit_item: "press-kit",
+  photo_album: "photo-albums",
   product_category: "product-categories",
   event: "editions",
   organization: "organizations",

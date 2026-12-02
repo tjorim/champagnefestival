@@ -13,6 +13,7 @@ import type {
 import { http, HttpResponse } from "msw/http";
 import { editions, events, type SeedEdition } from "../data/editionStore";
 import { sharedStore, resetSharedStore } from "../data/registrations";
+import { PIXEL_WEBP } from "../data/pixel";
 import { seedTables } from "../data/venue";
 
 /**
@@ -373,6 +374,38 @@ export const publicHandlers = [
    */
   http.get("/api/press-kit/published", () =>
     jsonResponse<import("@/api-types").PressKitItemPublicOut[]>(seededState("press-kit", [])),
+  ),
+
+  /**
+   * GET /api/photo-albums/published — the photo albums are unpublished until an admin publishes them (#1807), so
+   * the default is none. Specs seed `msw:photo-albums` (a JSON array of `PhotoAlbumPublicDetailOut`) before load.
+   */
+  http.get("/api/photo-albums/published", () =>
+    jsonResponse<import("@/api-types").PhotoAlbumPublicOut[]>(
+      seededState<import("@/api-types").PhotoAlbumPublicDetailOut[]>("photo-albums", []).map(
+        ({ photos: _photos, ...album }) => album,
+      ),
+    ),
+  ),
+
+  /** GET /api/photo-albums/published/:id — an album that is not public is a 404. */
+  http.get("/api/photo-albums/published/:id", ({ params }) => {
+    const album = seededState<import("@/api-types").PhotoAlbumPublicDetailOut[]>(
+      "photo-albums",
+      [],
+    ).find((candidate) => candidate.id === params.id);
+    return album
+      ? jsonResponse<import("@/api-types").PhotoAlbumPublicDetailOut>(album)
+      : HttpResponse.json(
+          { detail: "Photo album not found.", code: "photo_album_not_found" },
+          { status: 404 },
+        );
+  }),
+
+  /** GET /api/album-photos/:photo/:file — a one-pixel WebP stands in for every rendition. */
+  http.get(
+    "/api/album-photos/:photo/:file",
+    () => new HttpResponse(PIXEL_WEBP, { headers: { "Content-Type": "image/webp" } }),
   ),
 
   /** GET /api/editions — returns all editions (also used by admin with include_not_current). */
