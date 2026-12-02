@@ -35,6 +35,7 @@ from app.models.poll import (
     VolunteerPollAnswer,
     VolunteerPollSelection,
 )
+from app.models.press_kit import PressKitItem
 from app.models.products import Product
 from app.models.push import PushSubscription
 from app.models.rate_limits import RateLimitBucket
@@ -87,6 +88,7 @@ __all__ = [
     "Policy",
     "PolicyVersion",
     "PollDeletionNotification",
+    "PressKitItem",
     "Product",
     "ProductCategory",
     "PushSubscription",

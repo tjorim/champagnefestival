@@ -83,6 +83,17 @@ export const newsPageItem: PageNavigationItem = {
 };
 
 /**
+ * The press kit (#1806): `/pers`, the downloads for journalists below a managed introduction text. The id is
+ * also the key of that text in the backend (`content_pages`), so its publication links the page too.
+ */
+export const pressPageItem: PageNavigationItem = {
+  kind: "page",
+  id: "press",
+  slugs: { nl: "pers", en: "press", fr: "presse" },
+  getLabel: () => m.nav_press(),
+};
+
+/**
  * The one list header, mobile menu and footer read. Landing-page sections are anchors; a page
  * link shows only once its id is in `publishedPages`, so the list never links to a page that
  * does not exist. Pages are added here by the issue that adds the page, in display order (Previous
@@ -95,6 +106,7 @@ export const navigationItems: NavigationItem[] = [
   practicalInformationPageItem,
   participantsPageItem,
   newsPageItem,
+  pressPageItem,
   { kind: "anchor", id: "schedule", anchor: "schedule", getLabel: () => m.nav_schedule() },
   {
     kind: "anchor",

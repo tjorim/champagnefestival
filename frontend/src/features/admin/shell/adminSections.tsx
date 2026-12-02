@@ -6,6 +6,7 @@ import {
   ChartColumnIcon,
   CircleQuestionMarkIcon,
   FileTextIcon,
+  FolderDownIcon,
   Grid3x3Icon,
   HourglassIcon,
   LayersIcon,
@@ -35,6 +36,7 @@ const EmailCategoryManagement = lazy(() => import("../content/EmailCategoryManag
 const ContentPagesManagement = lazy(() => import("../content/ContentPagesManagement"));
 const FaqManagement = lazy(() => import("../content/FaqManagement"));
 const NewsManagement = lazy(() => import("../content/NewsManagement"));
+const PressKitManagement = lazy(() => import("../content/PressKitManagement"));
 const AnnouncementsSection = lazy(() => import("../content/AnnouncementsSection"));
 const SignageSection = lazy(() => import("@/features/signage/SignageSection"));
 const PolicyManagement = lazy(() => import("../content/PolicyManagement"));
@@ -154,6 +156,12 @@ const sections = {
     component: NewsManagement,
     icon: NewspaperIcon,
     label: m.admin_content_news_section,
+    group: "content",
+  },
+  "press-kit": {
+    component: PressKitManagement,
+    icon: FolderDownIcon,
+    label: m.admin_content_press_kit_section,
     group: "content",
   },
   "email-categories": {

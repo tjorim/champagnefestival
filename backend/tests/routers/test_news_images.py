@@ -382,13 +382,13 @@ async def test_every_writer_takes_the_lock_before_it_writes_a_file_or_changes_a_
 
 async def test_the_reconciler_takes_the_lock(db_session, monkeypatch):
     calls: list[str] = []
-    original = news_images.lock
+    original = news_images._VOLUME.lock
 
     async def spy(db):
         calls.append("lock")
         await original(db)
 
-    monkeypatch.setattr(news_images, "lock", spy)
+    monkeypatch.setattr(news_images._VOLUME, "lock", spy)
     await news_images.reconcile(db_session)
     assert calls == ["lock"]
 

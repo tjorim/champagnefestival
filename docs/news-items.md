@@ -49,8 +49,9 @@ Stable error codes: `news_item_not_found` (404), `news_image_unsupported_type` (
 
 ## Image storage
 
-The image follows [`file-storage-contract.md`](file-storage-contract.md) exactly; `app.services.news_images`
-holds the rules and `tests/routers/test_news_images.py` tests each one:
+The image follows [`file-storage-contract.md`](file-storage-contract.md) exactly; the four rules are written once in
+`app.services.file_volumes.FileVolume` (shared with the press kit, [`press-kit.md`](press-kit.md)),
+`app.services.news_images` declares the volume and `tests/routers/test_news_images.py` tests each one:
 
 1. **Fresh name.** `<uuid>-<sha256>.jpg`, opened with `xb`; uploading the same bytes twice gives two names.
 2. **Write before commit, delete after commit.** `news_images.add` writes the file in the request's session; a

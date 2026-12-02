@@ -213,6 +213,13 @@ from app.schemas.poll import (
     VolunteerPollOut,
     VolunteerPollQuestionOut,
 )
+from app.schemas.press_kit import (
+    PressKitItemCreate,
+    PressKitItemOut,
+    PressKitItemPublicOut,
+    PressKitItemUpdate,
+    PressKitReorder,
+)
 from app.schemas.products import (
     ProductChangeBookingOut,
     ProductChangePreviewOut,
@@ -491,6 +498,11 @@ __all__ = [
     "PollSelectionItem",
     "PollTextItem",
     "PollVolunteerOrderOut",
+    "PressKitItemCreate",
+    "PressKitItemOut",
+    "PressKitItemPublicOut",
+    "PressKitItemUpdate",
+    "PressKitReorder",
     "ProductChangeBookingOut",
     "ProductChangePreviewOut",
     "ProductChangeShortageOut",

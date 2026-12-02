@@ -1,11 +1,12 @@
 # Uploaded file storage contract
 
-Champagnefestival keeps uploaded files in four volumes beside its database:
+Champagnefestival keeps uploaded files in five volumes beside its database:
 accepted organisation logos (`uploads/public/organizations`), pending logos
 (`uploads/pending/organizations`), edition artwork, with signage images in
-its `signage/` subdirectory (`uploads/public/editions`), and the images of press
-mentions (`uploads/public/news`, #1805). The private signage MP4
-exports are not backed up (see `signage-api.md`).
+its `signage/` subdirectory (`uploads/public/editions`), the images of press
+mentions (`uploads/public/news`, #1805) and the press kit downloads
+(`uploads/private/press-kit`, #1806, the only volume no web server serves). The
+private signage MP4 exports are not backed up (see `signage-api.md`).
 
 The apps backup captures the database and these volumes as one unit while the
 API and worker keep running (tjorim/apps#245): it takes the advisory locks
@@ -35,8 +36,9 @@ a restore.
    | 1224 | Edition artwork | `edition_artwork.lock` |
    | 1261 | Signage (images are only ever added) | `signage_service.lock` |
    | 1805 | News images (press mentions, #1805) | `news_images.lock` |
+   | 1806 | Press kit files (private, #1806) | `press_kit_files.lock` |
 
-   The backup holds all four while it pins its snapshot and links the
+   The backup holds all five while it pins its snapshot and links the
    volumes, so no reference changes in between and no file is caught half
    written. `scripts/backup-vps.sh` in tjorim/apps names these keys: do not
    renumber a lock, or add a writer that skips it, without changing the backup.
@@ -45,7 +47,10 @@ a restore.
    touch names matching their managed pattern, and new code must not list a
    root assuming it holds only managed files.
 
-The press mention images (`uploads/public/news`, lock 1805) are described in [`news-items.md`](news-items.md).
+The press mention images (`uploads/public/news`, lock 1805) are described in [`news-items.md`](news-items.md) and the
+press kit downloads (`uploads/private/press-kit`, lock 1806, served only by the API while published) in
+[`press-kit.md`](press-kit.md). Both implement the four rules through `app.services.file_volumes.FileVolume`; a new
+feature that stores files should declare a `FileVolume` instead of copying the rules.
 
 A new feature that stores files must keep these rules and either use one of
 these volumes under its feature's lock, or add its own volume and lock to the
@@ -53,7 +58,8 @@ apps backup.
 
 ## After a restore
 
-Restore the database and all four archives from the same snapshot, then run
+Restore the database and all five archives from the same snapshot, then run
 the reconcilers (`python -m app.services.organization_logos`,
-`python -m app.services.edition_artwork` and `python -m app.services.news_images`)
+`python -m app.services.edition_artwork`, `python -m app.services.news_images` and
+`python -m app.services.press_kit_files`)
 to remove files the restored database no longer references.

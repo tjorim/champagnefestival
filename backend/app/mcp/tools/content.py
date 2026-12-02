@@ -1,4 +1,4 @@
-"""Admin tools for content: FAQ, press mentions, announcements, composed messages and policies.
+"""Admin tools for content: FAQ, press mentions, press kit downloads, announcements, composed messages and policies.
 
 See ``app.mcp.admin`` and the tier modules for the implementations; ``app.mcp.server`` registers these."""
 
@@ -11,6 +11,7 @@ from app.mcp.admin import composer as mcp_admin_composer
 from app.mcp.admin import faq as mcp_admin_faq
 from app.mcp.admin import news as mcp_admin_news
 from app.mcp.admin import policies as mcp_admin_policies
+from app.mcp.admin import press_kit as mcp_admin_press_kit
 from app.mcp.tools.base import McpBackendBase
 from app.schemas import (
     AnnouncementLevel,
@@ -189,6 +190,86 @@ class ContentTools(McpBackendBase):
         """Delete a press mention and its image file. Requires the ``admin`` role."""
         self._require_admin()
         return await mcp_admin_news.delete_news_item(self.session_factory, self._actor(), item_id)
+
+    async def list_press_kit_items(self) -> dict:
+        """List every press kit download and language, published or not, in display order (admin shape).
+        Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_press_kit.list_press_kit_items(self.session_factory)
+
+    async def create_press_kit_item(
+        self,
+        title_nl: str | None = None,
+        title_fr: str | None = None,
+        title_en: str | None = None,
+        description_nl: str | None = None,
+        description_fr: str | None = None,
+        description_en: str | None = None,
+    ) -> dict:
+        """Add a press kit download as an unpublished draft. Requires the ``admin`` role.
+
+        Required: the Dutch title. French and English titles and the descriptions are optional and fall back to
+        Dutch. The file (an image, a PDF or a ZIP) is uploaded in the admin UI; an item cannot be published
+        until it has one.
+        """
+        self._require_admin()
+        return await mcp_admin_press_kit.create_press_kit_item(
+            self.session_factory,
+            self._actor(),
+            title_nl=title_nl,
+            title_fr=title_fr,
+            title_en=title_en,
+            description_nl=description_nl,
+            description_fr=description_fr,
+            description_en=description_en,
+        )
+
+    async def update_press_kit_item(
+        self,
+        item_id: str,
+        title_nl: str | None = None,
+        title_fr: str | None = None,
+        title_en: str | None = None,
+        description_nl: str | None = None,
+        description_fr: str | None = None,
+        description_en: str | None = None,
+        published: bool | None = None,
+    ) -> dict:
+        """Partially update a press kit download; omitted fields are left unchanged.
+
+        An explicit empty string clears a translation or a description; the Dutch title must be kept.
+        ``published`` publishes or unpublishes the item (an unpublished item is in no public page, endpoint or
+        sitemap and its file cannot be downloaded); publishing needs an uploaded file. Requires the ``admin`` role.
+        """
+        self._require_admin()
+        return await mcp_admin_press_kit.update_press_kit_item(
+            self.session_factory,
+            self._actor(),
+            item_id,
+            title_nl=title_nl,
+            title_fr=title_fr,
+            title_en=title_en,
+            description_nl=description_nl,
+            description_fr=description_fr,
+            description_en=description_en,
+            published=published,
+        )
+
+    async def delete_press_kit_item(self, item_id: str) -> dict:
+        """Delete a press kit download and its file. Requires the ``admin`` role."""
+        self._require_admin()
+        return await mcp_admin_press_kit.delete_press_kit_item(self.session_factory, self._actor(), item_id)
+
+    async def reorder_press_kit_items(self, ordered_ids: list[str]) -> dict:
+        """Reassign every press kit download's position to match ``ordered_ids``.
+
+        ``ordered_ids`` must name every existing download exactly once, the same all-at-once semantics the admin
+        UI's reorder control uses. Requires the ``admin`` role.
+        """
+        self._require_admin()
+        return await mcp_admin_press_kit.reorder_press_kit_items(
+            self.session_factory, self._actor(), ordered_ids=ordered_ids
+        )
 
     async def list_announcements(self) -> dict:
         """List every site announcement, published or not, in display order (admin shape).

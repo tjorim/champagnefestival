@@ -370,3 +370,9 @@ html[data-visual-theme="remuage"] .standalone-document-main #privacy-policy .sit
   box-shadow: var(--rem-shadow);
   --layout-column-gutter: clamp(1.5rem, 4vw, 3.5rem);
 }
+
+/* The press kit's managed introduction (#1806): its links have no classes and the default link blue is too faint
+   on this theme's light surface, so they take the text colour and keep their underline. */
+html[data-visual-theme="remuage"] .standalone-main #press-kit a:not([class]) {
+  color: inherit;
+}

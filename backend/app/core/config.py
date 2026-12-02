@@ -162,6 +162,9 @@ class Settings(BaseSettings):
     """Public root of edition flyers, heroes and sharing images (#1224); admin uploads go live immediately."""
     news_image_public_root: str = "./uploads/public/news"
     """Public root of the images of press mentions (#1805); a sibling of the logo and artwork roots, lock 1805."""
+    press_kit_root: str = "./uploads/private/press-kit"
+    """Private root of the press kit downloads (#1806, lock 1806). Never served as a directory: the API serves a file
+    only while its item is published (``docs/press-kit.md``)."""
     """Optional shared mailbox for pending organization proposals; no fallback."""
 
     # --- Member mailings (#1407): no production adapter selected yet ---

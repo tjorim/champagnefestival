@@ -11,7 +11,8 @@ A third public directory beside the logos and the edition artwork, kept under th
   advisory lock ``LOCK_KEY`` (1805) first, which the apps backup takes together with the other locks;
 * names never start with a dot, and the reconciler only touches names that match ``NAME``.
 
-The validation and the metadata-free re-encoding are those of the edition artwork
+The four rules are those of ``app.services.file_volumes.FileVolume``, shared with the press kit (#1806). The
+validation and the metadata-free re-encoding are those of the edition artwork
 (``app.services.edition_artwork.decode`` and ``clean_jpeg``); only the shape rules differ: a mention's image
 is a thumbnail of the article or the outlet's logo, so any reasonable shape is kept (cropped by the page),
 scaled down to fit ``MAX_SIZE``. Run ``python -m app.services.news_images`` after a crash to remove
@@ -23,14 +24,13 @@ from pathlib import Path
 
 from fastapi import UploadFile
 from PIL import Image
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.models import NewsItem
 from app.services import edition_artwork
 from app.services.errors import ServiceError
-from app.services.organization_logos import defer_delete, remove, store
+from app.services.file_volumes import FileVolume
 
 LOCK_KEY = 1805
 PREFIX = "/uploads/news/"
@@ -48,16 +48,16 @@ _CODES = {
     422: "news_image_shape",
 }
 
+_VOLUME = FileVolume(lock_key=LOCK_KEY, root_setting="news_image_public_root", name=NAME)
+
 
 def public_root() -> Path:
-    root = Path(settings.news_image_public_root)
-    root.mkdir(parents=True, exist_ok=True)
-    return root
+    return _VOLUME.root()
 
 
 async def lock(db: AsyncSession) -> None:
     """Serialise writers of news images and ``reconcile`` for the rest of the transaction."""
-    await db.execute(text(f"SELECT pg_advisory_xact_lock({LOCK_KEY})"))
+    await _VOLUME.lock(db)
 
 
 def encode(data: bytes, content_type: str | None) -> bytes:
@@ -88,29 +88,27 @@ def is_managed(url: str | None) -> bool:
 
 def add(db: AsyncSession, data: bytes) -> str:
     """Store *data* and return its public path. Removed again if the transaction rolls back."""
-    return PREFIX + store(db, public_root(), data, extension="jpg")
+    return PREFIX + _VOLUME.add(db, data, extension="jpg")
 
 
 async def retire(db: AsyncSession, url: str | None) -> None:
     """Delete a replaced or cleared file after commit, unless another item still references it."""
     if url is None or not is_managed(url):  # an unmanaged value is never ours to delete
         return
-    await db.flush()
-    if await db.scalar(select(NewsItem.id).where(NewsItem.image == url).limit(1)) is None:
-        defer_delete(db, public_root() / url[len(PREFIX) :])
+
+    async def still_referenced() -> bool:
+        return await db.scalar(select(NewsItem.id).where(NewsItem.image == url).limit(1)) is not None
+
+    await _VOLUME.retire(db, url[len(PREFIX) :], still_referenced=still_referenced)
 
 
 async def reconcile(db: AsyncSession) -> int:
     """Remove crash leftovers under the same lock as every news image mutation."""
-    await lock(db)
-    referenced = {url[len(PREFIX) :] for url in (await db.scalars(select(NewsItem.image))).all() if url}
-    count = 0
-    for path in public_root().iterdir():
-        if NAME.fullmatch(path.name) and path.name not in referenced:
-            remove(path)
-            count += 1
-    await db.commit()
-    return count
+
+    async def referenced() -> set[str]:
+        return {url[len(PREFIX) :] for url in (await db.scalars(select(NewsItem.image))).all() if url}
+
+    return await _VOLUME.reconcile(db, referenced=referenced)
 
 
 async def main() -> None:

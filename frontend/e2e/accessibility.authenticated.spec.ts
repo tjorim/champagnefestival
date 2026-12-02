@@ -73,6 +73,27 @@ for (const scenario of AXE_SCENARIOS) {
 }
 
 /**
+ * The press kit screen (#1806) with its seeded rows (one without a file, shown with a badge and a disabled
+ * Publish button), and its editor dialog open. Unpublished rows are not dimmed: dimmed text fails the contrast check.
+ */
+for (const scenario of AXE_SCENARIOS) {
+  test(`axe: /admin?section=press-kit (authenticated) [${scenario.name}]`, async ({ page }) => {
+    await prepareScenario(page, scenario);
+    await page.addInitScript(() => localStorage.setItem("PARAGLIDE_LOCALE", "en"));
+    await page.goto("/admin?section=press-kit");
+    await expect(page.locator("section#admin.admin-authenticated")).toBeVisible();
+    await expect(page.getByText("Persbericht")).toBeVisible();
+    await expect(page.getByText("No file")).toBeVisible();
+    await page.waitForLoadState("load");
+    await expectNoAxeViolations(page, "/admin?section=press-kit", scenario);
+
+    await page.getByRole("button", { name: "Add download" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expectNoAxeViolations(page, "/admin?section=press-kit (editor)", scenario);
+  });
+}
+
+/**
  * Every section of the admin sidebar, not just the default Registrations view: each one is
  * a different screen with its own tables, forms and badges. Sections are read from the
  * sidebar so a new one is covered without editing this list.

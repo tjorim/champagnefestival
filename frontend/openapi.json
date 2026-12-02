@@ -15073,6 +15073,432 @@
         }
       }
     },
+    "/api/press-kit/published": {
+      "get": {
+        "tags": [
+          "press-kit"
+        ],
+        "summary": "List Published Press Kit",
+        "description": "Public: the published downloads in display order, with the title and description in `locale` (Dutch where\na text is not translated). The navigation links the page when this is not empty.",
+        "operationId": "list_published_press_kit_api_press_kit_published_get",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "nl",
+                "fr",
+                "en"
+              ],
+              "type": "string",
+              "default": "nl",
+              "title": "Locale"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PressKitItemPublicOut"
+                  },
+                  "title": "Response List Published Press Kit Api Press Kit Published Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/press-kit/{item_id}/download": {
+      "get": {
+        "tags": [
+          "press-kit"
+        ],
+        "summary": "Download Press Kit File",
+        "description": "Public: the file of a **published** item as an attachment (`Content-Disposition`, `nosniff`). An unpublished\nor unknown item is a 404, exactly like one without a file.",
+        "operationId": "download_press_kit_file_api_press_kit__item_id__download_get",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The published file, as an attachment",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/press-kit/{item_id}/file": {
+      "get": {
+        "tags": [
+          "press-kit"
+        ],
+        "summary": "Download Press Kit File Admin",
+        "description": "Admin: the item's file whether it is published or not, to check it before publishing.",
+        "operationId": "download_press_kit_file_admin_api_press_kit__item_id__file_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, published or not, as an attachment",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "press-kit"
+        ],
+        "summary": "Upload Press Kit File",
+        "description": "Admin: set the item's file (multipart field `file`: a PNG, JPEG or WebP image, a PDF or a ZIP file, at most\n25 MiB). The kind is decided by the file's bytes, not by its name or the declared media type. It replaces, and\ndeletes, the previous file. 413/415/400 explain a rejected upload.",
+        "operationId": "upload_press_kit_file_api_press_kit__item_id__file_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_press_kit_file_api_press_kit__item_id__file_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PressKitItemOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/press-kit": {
+      "get": {
+        "tags": [
+          "press-kit"
+        ],
+        "summary": "List Press Kit Items",
+        "description": "Admin: every item and every language, published or not, in display order.",
+        "operationId": "list_press_kit_items_api_press_kit_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PressKitItemOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Press Kit Items Api Press Kit Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "press-kit"
+        ],
+        "summary": "Create Press Kit Item",
+        "description": "Admin: add a download as an unpublished draft without a file; upload the file next.",
+        "operationId": "create_press_kit_item_api_press_kit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PressKitItemCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PressKitItemOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/press-kit/reorder": {
+      "post": {
+        "tags": [
+          "press-kit"
+        ],
+        "summary": "Reorder Press Kit Items",
+        "description": "Admin: reassign every item's position to match `ordered_ids`, which must name every item exactly once.",
+        "operationId": "reorder_press_kit_items_api_press_kit_reorder_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PressKitReorder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PressKitItemOut"
+                  },
+                  "type": "array",
+                  "title": "Response Reorder Press Kit Items Api Press Kit Reorder Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/press-kit/{item_id}": {
+      "put": {
+        "tags": [
+          "press-kit"
+        ],
+        "summary": "Update Press Kit Item",
+        "description": "Admin: edit an item, or publish or unpublish it (`published`; publishing needs a file). Omitted fields\nare left alone.",
+        "operationId": "update_press_kit_item_api_press_kit__item_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PressKitItemUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PressKitItemOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "press-kit"
+        ],
+        "summary": "Delete Press Kit Item",
+        "description": "Admin: delete an item and its file.",
+        "operationId": "delete_press_kit_item_api_press_kit__item_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/content-pages/published": {
       "get": {
         "tags": [
@@ -17201,6 +17627,20 @@
           "file"
         ],
         "title": "Body_upload_news_image_api_news__item_id__image_post"
+      },
+      "Body_upload_press_kit_file_api_press_kit__item_id__file_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_press_kit_file_api_press_kit__item_id__file_post"
       },
       "BookingRequestCreate": {
         "properties": {
@@ -28088,6 +28528,356 @@
           "ratings"
         ],
         "title": "PollVolunteerOrderOut"
+      },
+      "PressKitItemCreate": {
+        "properties": {
+          "title_nl": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title Nl"
+          },
+          "title_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Fr"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "description_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Nl"
+          },
+          "description_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Fr"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title_nl"
+        ],
+        "title": "PressKitItemCreate",
+        "description": "A new download: the Dutch title is required, the translations and the descriptions are optional (a blank\none is stored as ``None``). It is always created as an unpublished draft: it has no file yet (upload it with\n``POST /api/press-kit/{id}/file``) and an item can only be published once it has one."
+      },
+      "PressKitItemOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title_nl": {
+            "type": "string",
+            "title": "Title Nl"
+          },
+          "title_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Fr"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "description_nl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Nl"
+          },
+          "description_fr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Fr"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          },
+          "file_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Type"
+          },
+          "file_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Size"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title_nl",
+          "title_fr",
+          "title_en",
+          "description_nl",
+          "description_fr",
+          "description_en",
+          "file_type",
+          "file_size",
+          "position",
+          "published",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PressKitItemOut",
+        "description": "Admin shape: every language, published or not, with the file's details (never its storage name)."
+      },
+      "PressKitItemPublicOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "file_type": {
+            "type": "string",
+            "title": "File Type"
+          },
+          "file_size": {
+            "type": "integer",
+            "title": "File Size"
+          },
+          "download_url": {
+            "type": "string",
+            "title": "Download Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "file_type",
+          "file_size",
+          "download_url"
+        ],
+        "title": "PressKitItemPublicOut",
+        "description": "Public shape: one locale's title and description, already resolved (Dutch where not translated)."
+      },
+      "PressKitItemUpdate": {
+        "properties": {
+          "title_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Nl"
+          },
+          "title_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Fr"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          },
+          "description_nl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Nl"
+          },
+          "description_fr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Fr"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PressKitItemUpdate",
+        "description": "Partial update. An omitted field is left alone; an empty translation or description clears it. The Dutch\ntitle is required, so it cannot be cleared. ``published`` publishes or unpublishes; publishing needs a file."
+      },
+      "PressKitReorder": {
+        "properties": {
+          "ordered_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Ordered Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ordered_ids"
+        ],
+        "title": "PressKitReorder",
+        "description": "The complete, ordered list of every download's ID: the only way to change the order, all at once so a\nreorder cannot be partial or race another admin's (the same contract as the FAQ)."
       },
       "ProductChangeBookingOut": {
         "properties": {

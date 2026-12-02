@@ -760,6 +760,22 @@
     --layout-subtle: var(--ink) !important;
   }
 
+  /* The press kit (#1806): the same cream-page overrides as the press mentions above. */
+  .standalone-main #press-kit .text-highlight {
+    color: var(--ink) !important;
+    --layout-highlight: var(--ink) !important;
+  }
+
+  .standalone-main #press-kit .text-subtle {
+    color: var(--ink) !important;
+    --layout-subtle: var(--ink) !important;
+  }
+
+  /* Links in the managed introduction text have no classes; the default link blue is too faint on cream. */
+  .standalone-main #press-kit a:not([class]) {
+    color: inherit;
+  }
+
   /* The admin scope is always dark, so it keeps a dark palette instead of Riviera's cream one. */
   [data-theme-scope="admin"] {
     --primary-color: #8aa4f8;

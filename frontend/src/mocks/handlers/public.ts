@@ -329,18 +329,34 @@ export const publicHandlers = [
     return jsonResponse<PastEditionOut>(pastEdition(edition, locale));
   }),
 
-  /** GET /api/content-pages/published — the managed text pages are drafts until an admin publishes them (#1802). */
+  /**
+   * GET /api/content-pages/published — the managed text pages are drafts until an admin publishes them (#1802).
+   * Specs seed `msw:content-pages` (a JSON object of `ContentPagePublicOut` by key) to publish some.
+   */
   http.get("/api/content-pages/published", () =>
-    jsonResponse<import("@/api-types").ContentPageSummaryOut[]>([]),
+    jsonResponse<import("@/api-types").ContentPageSummaryOut[]>(
+      Object.values(
+        seededState<Record<string, import("@/api-types").ContentPagePublicOut>>(
+          "content-pages",
+          {},
+        ),
+      ).map((page) => ({ key: page.key, title: page.title })),
+    ),
   ),
 
   /** GET /api/content-pages/published/:key — a draft is a 404. */
-  http.get("/api/content-pages/published/:key", () =>
-    HttpResponse.json(
-      { detail: "Content page not found.", code: "content_page_not_found" },
-      { status: 404 },
-    ),
-  ),
+  http.get("/api/content-pages/published/:key", ({ params }) => {
+    const page = seededState<Record<string, import("@/api-types").ContentPagePublicOut>>(
+      "content-pages",
+      {},
+    )[String(params.key)];
+    return page
+      ? jsonResponse<import("@/api-types").ContentPagePublicOut>(page)
+      : HttpResponse.json(
+          { detail: "Content page not found.", code: "content_page_not_found" },
+          { status: 404 },
+        );
+  }),
 
   /**
    * GET /api/news/published — the press mentions are unpublished until an admin publishes them (#1805),
@@ -348,6 +364,15 @@ export const publicHandlers = [
    */
   http.get("/api/news/published", () =>
     jsonResponse<import("@/api-types").NewsItemPublicOut[]>(seededState("news", [])),
+  ),
+
+  /**
+   * GET /api/press-kit/published — the press kit downloads are unpublished until an admin publishes them
+   * (#1806), so the default is none. Specs seed `msw:press-kit` (a JSON array of `PressKitItemPublicOut`)
+   * before load.
+   */
+  http.get("/api/press-kit/published", () =>
+    jsonResponse<import("@/api-types").PressKitItemPublicOut[]>(seededState("press-kit", [])),
   ),
 
   /** GET /api/editions — returns all editions (also used by admin with include_not_current). */

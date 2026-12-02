@@ -10,7 +10,13 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.models import AuditEntry, ContentPage
 from app.services import content_pages_service
-from app.services.content_page_defs import CONTENT_PAGE_DEFINITIONS, DEFINITIONS_BY_KEY
+from app.services.content_page_defs import (
+    CONTENT_PAGE_DEFINITIONS,
+    DEFINITIONS_BY_KEY,
+    HISTORY,
+    PRACTICAL_INFORMATION,
+    PRESS,
+)
 from app.services.public_render_cache import public_render_cache
 from tests.helpers import ADMIN_HEADERS
 from tests.services.test_public_page_registry import _parse, assert_valid_sitemap
@@ -45,9 +51,9 @@ async def _publish(client, key: str = "history", **fields):
 # --- The seed ------------------------------------------------------------------------------------
 
 
-async def test_both_pages_start_as_unpublished_drafts_with_a_title_in_every_language(client):
+async def test_every_page_starts_as_unpublished_drafts_with_a_title_in_every_language(client):
     pages = (await client.get("/api/content-pages", headers=ADMIN_HEADERS)).json()
-    assert [page["key"] for page in pages] == ["history", "practical-information"]
+    assert [page["key"] for page in pages] == ["history", "practical-information", "press"]
     for page, definition in zip(pages, CONTENT_PAGE_DEFINITIONS, strict=True):
         assert page["published"] is False and page["body_nl"] == ""
         assert (page["title_nl"], page["title_fr"], page["title_en"]) == (
@@ -62,7 +68,7 @@ async def test_ensure_pages_is_idempotent_and_never_overwrites_an_edit(client, d
     await content_pages_service.ensure_pages(db_session)
     pages = {page["key"]: page for page in (await client.get("/api/content-pages", headers=ADMIN_HEADERS)).json()}
     assert pages["history"]["title_nl"] == "Onze geschiedenis"
-    assert len(pages) == 2
+    assert len(pages) == len(CONTENT_PAGE_DEFINITIONS)
 
 
 # --- Admin editing -------------------------------------------------------------------------------
@@ -142,7 +148,8 @@ async def test_a_page_missing_from_an_unseeded_database_is_started_as_a_draft_wh
     await db_session.delete(row)
     await db_session.commit()
     assert [page["key"] for page in (await client.get("/api/content-pages", headers=ADMIN_HEADERS)).json()] == [
-        "history"
+        "history",
+        "press",
     ]
     response = await _edit(client, "practical-information", body_nl="Praktisch")
     assert response.status_code == 200
@@ -316,10 +323,17 @@ def test_the_slugs_equal_the_navigation_items_and_the_router_paths_of_the_fronte
 
 
 def test_the_migration_seed_titles_equal_the_definitions():
-    migration = (Path(__file__).parents[2] / "alembic" / "versions" / "025_content_pages.py").read_text()
-    for definition in CONTENT_PAGE_DEFINITIONS:
+    versions = Path(__file__).parents[2] / "alembic" / "versions"
+    migration = (versions / "025_content_pages.py").read_text()
+    for definition in (HISTORY, PRACTICAL_INFORMATION):
         titles = definition.titles
         assert f'("{definition.key}", "{titles["nl"]}", "{titles["fr"]}", "{titles["en"]}")' in migration
+    # The press kit's introduction (#1806) is seeded by revision 028.
+    press = (versions / "028_press_kit_items.py").read_text()
+    assert (
+        f'"title_nl": "{PRESS.titles["nl"]}", "title_fr": "{PRESS.titles["fr"]}", "title_en": "{PRESS.titles["en"]}"'
+        in press
+    )
 
 
 async def test_the_text_keeps_the_indentation_of_its_first_line_and_drops_blank_lines_around_it(client):

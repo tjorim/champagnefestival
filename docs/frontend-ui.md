@@ -142,9 +142,10 @@ header and footer; inner pages keep the shell.
   source: `editions` (Previous editions, #1803) is published while `GET /api/editions/past`
   lists at least one edition, `participants` (Producers, #1804) while
   `GET /api/editions/participants` lists at least one organisation, `news` (In the news, #1805)
-  while `GET /api/news/published` lists at least one press mention, and `history` and
-  `practical-information` (managed text pages, #1802) while `GET /api/content-pages/published`
-  lists them; each stays out while its request is pending or fails. The current
+  while `GET /api/news/published` lists at least one press mention, `press` (Press kit, #1806)
+  while the text page with that key is published or `GET /api/press-kit/published` lists at least
+  one download, and `history` and `practical-information` (managed text pages, #1802) while
+  `GET /api/content-pages/published` lists them; each stays out while its request is pending or fails. The current
   page's link carries `aria-current="page"` and is underlined (`site-nav-link`,
   `site-mobile-link` and the footer links), which reads in every theme without a
   per-theme rule. The "My orders" entry (#953) stays out until its email gate passes, and no
@@ -274,6 +275,37 @@ registry by a test); `src/config/localePath.ts` derives its language switch from
   one) and the translated reason is shown. Removing the image takes effect when the form is saved. Editing the
   date reorders the list: there is no manual order. Unpublished rows are marked by the badge, not dimmed
   (`opacity-` on text fails the colour contrast check).
+
+### Press kit (#1806)
+
+`/pers`, `/en/press` and `/fr/presse` offer the downloads an admin has published, below a managed introduction. An
+inner page in `PublicPage` (`src/features/press-kit/`), loaded lazily by the router (`PRESS_PATHS` in
+`src/app/router.tsx`, kept equal to `pressPageItem` in `src/config/navigation.ts` and to the backend page registry
+by a test); `src/config/localePath.ts` derives its language switch from the navigation slugs.
+
+- The introduction is the Markdown text page with the key `press`, rendered and sanitised by the backend like the
+  other text pages (`lang` marks a fallback to Dutch). It is published and edited in the dashboard section "Pages".
+  Without it the page shows the downloads alone, and without downloads the introduction alone.
+- Under the heading "Downloads", one row per item in the admin's order: the title (`h3`), the description, the file
+  type and size (`fileTypeLabel`, `formatFileSize`: "PDF · 3 MB") and a "Download" `ButtonLink` whose name includes
+  the title, type and size for screen readers. The link goes to `/api/press-kit/<id>/download` (only that shape is
+  trusted, `pressKitDownloadHref`) and never opens a new tab: the server answers with an attachment. After the list
+  is a link to the landing page's contact section. There is no registration action; errors show the translated
+  message, never the response text.
+- Phone and desktop: the row stacks on a phone (the button below the text) and sits beside the text from `site-md`.
+  Everything is a native link, so keyboard use needs nothing more than Tab and Enter.
+- Themes: Riviera's cream page needs the same overrides as the news page for `text-highlight` and `text-subtle`
+  and for the unclassed links of the introduction (`#press-kit` in `public/themes/theme-riviera.css`; Remuage has the
+  link rule in `remuage/surfaces.css`); the axe scan in `e2e/accessibility.spec.ts` covers every theme, with an
+  introduction that contains a link.
+- **Dashboard.** "Press kit" in the Content group (`PressKitManagement`) lists the downloads in order with the
+  "Unpublished" and "No file" badges, the NL/FR/EN translation badges, the file type and size, move up / down arrows
+  (one request with the complete order, like the FAQ), edit, a button that downloads the file to check it (it works
+  for unpublished items, through the admin-only route), the usual `PublishUnpublishButton` (disabled while there is no
+  file) and delete. The editor is a dialog: Dutch title (French and English optional), optional descriptions and the
+  file. A new download is an unpublished draft; the file is uploaded after the item is saved, and when the upload is
+  refused the item stays saved, the dialog keeps editing it and the translated reason is shown. Unpublished rows are
+  marked by the badge, not dimmed (`opacity-` on text fails the colour contrast check).
 
 ## Public interactions and accessibility
 
@@ -588,6 +620,7 @@ the interface never invents a variant ("Deactivate", a switch, a checkbox):
 | published | `published` (boolean) | Visitor-facing content that visitors can see. Reversible, and nothing is lost by unpublishing. | Publish / Unpublish (`PublishUnpublishButton`, a globe icon). A badge "Unpublished" shows the state in the row. |
 | published (text page) | `published` on `content_pages` (#1802) | History and Practical information are visible to visitors, in the menu and in the sitemap only while published, and only with Dutch text. Unpublishing keeps the text. | Publish / Unpublish on the page's row in "Pages"; the "Unpublished" badge shows the state. |
 | published (press mention) | `published` on `news_items` (#1805) | A press mention is on the "In the news" page, in the public API and in the menu's page link only while published. Unpublishing keeps it and its image. | Publish / Unpublish on the mention's row; the "Unpublished" badge shows the state. |
+| published (press kit download) | `published` on `press_kit_items` (#1806) | A download is on the press kit page, in the public API, in the menu's page link and **downloadable** only while published, and only with a file. Unpublishing keeps the item and its file. | Publish / Unpublish on the download's row (disabled until a file is uploaded); the "Unpublished" badge shows the state. |
 | published (edition) | `published` on editions (#1803) | Opts a previous edition into the public archive; visible only when it has also ended and is not current. | Publish / Unpublish on the edition's row; the "Unpublished" badge shows on previous editions. |
 | current | `is_current` on editions only, unique per edition type | The edition the site, the selector and the dashboard default to. Making one current supersedes the previous one of its type. | The "Current edition" checkbox in the edition editor; the card shows a "Current" / "Not current" badge. Ticking it replaces the current edition of the same type. |
 | revoked | `revoked_at` | A credential that was switched off for good. One-way; there is no restore, create a new one. | Revoke (destructive, asks). |
@@ -613,6 +646,7 @@ Rules that apply to every entity:
 | Organisation | archived | Allowed; it also removes the organisation from every edition lineup and deletes its logo. The dashboard offers it only while no edition lineup names the organisation. | Archive once the organisation appears in an edition lineup, so past editions keep their names and logos. |
 | Text page | published (`published`, #1802) | Not offered: the pages are fixed (History, Practical information) and cannot be created or deleted in the dashboard. | Unpublish to take a page down; the text is kept. |
 | Press mention | published (`published`, #1805) | Always allowed; it removes the mention and its image file. | Unpublish to take it off the page for a while. |
+| Press kit download | published (`published`, #1806) | Always allowed; it removes the item and its file. | Unpublish to take it off the page, and out of reach, for a while. |
 | FAQ item | published (`published`) | Always allowed; a question has no history to keep. | Unpublish to take it down for a while. |
 | Announcement | published (`published`, with a start/end window and `published_at`) | Always allowed. | Unpublish. The window schedules a published announcement; `published_at` records the last publication. Neither is a second flag. |
 | Signage channel, slide | published (`published`) | Allowed for admins. | Unpublish a channel or slide to take it off the screens without losing its content. |
