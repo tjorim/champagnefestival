@@ -43,7 +43,8 @@ services:
       - ./backend:/app
       - backend_venv:/app/.venv
       - ./VERSION:/app/VERSION:ro
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    # No proxy in front of this stack, so RATE_LIMIT_TRUSTED_PROXY_IP stays unset.
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --no-proxy-headers
 
   worker:
     build:

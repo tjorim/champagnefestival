@@ -12,10 +12,32 @@ longest exhausted window. A 429 is not cacheable and is raised before the route
 handler; it does not make an uncertain earlier write safe to retry. Reconcile
 writes after a timeout rather than automatically replaying them.
 
-Client keys validate `X-Real-IP` only behind the private immediate Caddy peer;
-malformed values fall back to the peer. IPv6 subscribers share a /64 bucket and
-IPv4-mapped addresses share the IPv4 bucket. Keep the API port private and Caddy's
-header replacement enabled; private-peer trust relies on that network boundary.
+IPv6 subscribers share a /64 bucket and IPv4-mapped addresses share the IPv4
+bucket.
+
+## Client address behind a proxy
+
+`RATE_LIMIT_TRUSTED_PROXY_IP` names the one reverse proxy that may say who the
+visitor is. `X-Real-IP` is used only when the immediate socket peer is exactly
+that address (an IPv4-mapped IPv6 peer compares as IPv4) and the request carries
+exactly one well-formed value. Any other peer, a repeated header, a malformed
+value or an empty setting keys the request on the socket peer;
+`X-Forwarded-For` is never read. A value that is not a private IP address stops
+the application at startup.
+
+- Uvicorn runs with `--no-proxy-headers` (the backend image's command), so the
+  application sees the socket peer rather than an address taken from forwarding
+  headers. Request scheme and host come from the connection and the `Host`
+  header; public URLs are built from `PUBLIC_URL`, `FRONTEND_URL` and
+  `MCP_RESOURCE_URL`.
+- The proxy must replace `X-Real-IP` on every request it forwards and connect
+  from a fixed address. In production the infra stack gives Caddy
+  `172.30.52.2` on a private network shared with the backends and sets the
+  variable to it (tjorim/apps#384).
+- Behind a proxy with the setting empty or wrong, every visitor shares the
+  proxy's bucket.
+
+## Rollout
 
 Counters are fixed-window and process-local; the current Docker command starts
 one worker. Restarting resets counters. Add shared storage before deploying
