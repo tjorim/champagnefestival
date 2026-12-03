@@ -1,7 +1,8 @@
 # Live backend rendering of the public pages (#992, #1801)
 
-Implemented in PR #1015. Infrastructure routing and the frontend mount shipped
-in `tjorim/apps#209`. The backend serves live metadata and crawler-visible content
+Implemented in PR #1015. The first infrastructure routes and the frontend mount
+shipped in `tjorim/apps#209`; today's routing is described under
+[Routing in `tjorim/apps`](#routing-in-tjorimapps). The backend serves live metadata and crawler-visible content
 from database state; React replaces the fallback content when it mounts.
 
 ## Shell and content
@@ -118,11 +119,6 @@ by level as plain escaped text (no JSON-LD: a finished edition offers nothing to
 comes from `frontend_i18n_snippets.py` (month names, edition type, section titles), kept equal to the
 frontend messages by `tests/services/test_jsonld_service.py`.
 
-Caddy must route `/edities`, `/edities/*`, `/en/editions`, `/en/editions/*`,
-`/fr/editions-precedentes` and `/fr/editions-precedentes/*` to the API, and also the slugs the other
-locales redirect (`/en/edities`, `/fr/editions` and so on, see the printed route list), with the usual
-static fallback on a 404.
-
 ## Managed text pages (#1802)
 
 Step 5 of #1670 registers one page per row of `content_pages` in `backend/app/services/public_page_content.py`
@@ -143,9 +139,6 @@ nofollow"`) under an escaped `<h1>`; the meta description is the first 160 chara
 notify the render cache in the same transaction. The slugs are fixed per key in code, so the navigation
 (`frontend/src/config/navigation.ts`), the router and this registry agree; a test compares them.
 
-Caddy must route `/geschiedenis`, `/praktisch`, `/en/history`, `/en/practical-information`, `/fr/histoire` and
-`/fr/pratique` to the API, and also the slugs the other locales redirect (`/en/geschiedenis`, `/fr/history` and so
-on, see the printed route list), with the usual static fallback on a 404 (routing is tracked in tjorim/apps#373).
 ## Producers and sponsors page (#1804)
 
 `backend/app/services/public_page_participants.py` registers one more page:
@@ -164,10 +157,6 @@ logo (a proposal waits in `organization_changes`), the website is returned only 
 address, and the contact person and contact details never leave the service. `lastmod` is the latest
 change of a listed edition or organisation, and updating, deleting or accepting a logo for an
 organisation notifies the render cache, as an edition write does.
-
-Caddy must route `/producenten`, `/en/producers` and `/fr/producteurs`, and the slugs the other locales
-redirect (`/en/producenten`, `/fr/producers` and so on), to the API, with the usual static fallback on a
-404. They are fixed paths, so no prefix matcher is needed. Tracked in tjorim/apps#373.
 
 ## In the news (#1805)
 
@@ -188,13 +177,8 @@ published mention. Every write notifies the render cache in its transaction, so 
 mention shows within the request, and the page and endpoint carry `Cache-Control: public, max-age=60`. The
 slugs equal `newsPageItem` in `frontend/src/config/navigation.ts`; a test compares them. The mention's
 optional image is a file-backed upload under `docs/file-storage-contract.md` (lock 1805,
-`docs/news-items.md`); the fragment does not show it.
-
-Caddy must route `/in-de-pers`, `/en/in-the-news` and `/fr/dans-la-presse`, and the slugs the other locales
-redirect (`/en/in-de-pers`, `/fr/in-the-news` and so on, see the printed route list), to the API, with the usual
-static fallback on a 404. They are fixed paths, so no prefix matcher is needed. Tracked in tjorim/apps#373.
-Uploaded images are served from `/uploads/news/`, which needs its own route, volume entry and backup lock
-(tjorim/apps#374, see `docs/news-items.md`).
+`docs/news-items.md`); the fragment does not show it. Caddy serves the images from `/uploads/news/`
+(`docs/news-items.md`, "In production").
 
 ## Press kit (#1806)
 
@@ -214,10 +198,9 @@ registration or booking text. `lastmod` is the latest `updated_at` of the intro 
 notifies the render cache in its transaction, and the page carries `Cache-Control: public, max-age=60`. The slugs
 equal `pressPageItem` in `frontend/src/config/navigation.ts` and `PRESS_PATHS` in the router; tests compare them.
 
-Caddy must route `/pers`, `/en/press` and `/fr/presse`, and the slugs the other locales redirect (`/en/pers`,
-`/fr/press` and so on), to the API, with the usual static fallback on a 404 (tjorim/apps#373). The files need **no**
-route: they sit in a private directory and are served by the API at `/api/press-kit/{id}/download` only while their
-item is published (`docs/press-kit.md`); the backup needs lock 1806 and the new directory (tjorim/apps#374).
+The files are **never** routed by Caddy: they sit in a private directory and are served by the API at
+`/api/press-kit/{id}/download` only while their item is published. The apps backup covers the directory under lock
+1806 (`docs/press-kit.md`).
 
 ## Photo albums (#1807)
 
@@ -239,46 +222,39 @@ notifies the render cache in its transaction and the pages carry `Cache-Control:
 `photosPageItem` in `frontend/src/config/navigation.ts` and `PHOTOS_PATHS`/`PHOTO_ALBUM_PATHS` in the router; tests compare
 them.
 
-Caddy must route `/fotos`, `/en/photos`, `/fr/photos`, **`/fotos/*`, `/en/photos/*`, `/fr/photos/*`** and the slugs the
-other locales redirect (`/en/fotos`, `/fr/fotos`, `/photos` and so on, with their `/*` below) to the API, with the usual
-static fallback on a 404 (tjorim/apps#373). The photos need **no** route: they sit in a private directory and are served
-by the API at `/api/album-photos/{id}/{width}.webp` (already under `/api/*`) only while their album is public
-(`docs/photo-albums.md`); the backup needs lock 1807 and the new directory (tjorim/apps#374).
+The photos are **never** routed by Caddy: they sit in a private directory and are served by the API at
+`/api/album-photos/{id}/{width}.webp` only while their album is public. The apps backup covers the directory under lock
+1807 (`docs/photo-albums.md`).
 
 ## Deployment
 
-The API needs a read-only mount of the same frontend build Caddy serves.
-Caddy must route every path the registry answers, and `/sitemap.xml`, to the API,
-with a fallback to its static file server on a backend 404; other frontend paths retain normal SPA routing.
-The production stack lives in the separate infrastructure repository.
+The API needs a read-only mount of the same frontend build Caddy serves. The production stack lives in the separate
+infrastructure repository, `tjorim/apps`.
 
-### Routing requirements for `tjorim/apps` (#1801)
+### Routing in `tjorim/apps`
 
-Today the registry answers `GET` on exactly these paths:
+Caddy offers every `GET` and `HEAD` path to the API first and falls back to its static file server when the API
+answers 404 (tjorim/apps#373, #375). Paths and query strings are forwarded unchanged. `/sitemap.xml` goes to the API
+the same way. Not offered to the API as pages:
 
-- `/`, `/en`, `/fr` (home) and `/privacy`, `/en/privacy`, `/fr/privacy` (unchanged from #1418)
-- `/sitemap.xml` (new: it was a static file served by Caddy)
+- other files (a last path segment with an extension, such as `/robots.txt` or `/sw.js`);
+- the SPA-only routes `/admin`, `/check-in`, `/me`, `/venue-plan`, `/pebble-pair`, `/email-consent` and
+  `/email-unsubscribe`, with everything below them;
+- the paths with their own handling, such as `/api*`, `/docs*`, `/mcp*`, `/.well-known/*`, `/uploads/*` and
+  `/assets/*`.
 
-Every page added later adds its own paths, each locale under its own prefix, and also the slugs
-of the other locales (they answer with a redirect). A dynamic page adds a pattern such as
-`/edities/*` (the previous editions pages, #1803). The text pages (#1802) are fixed paths. The list can be printed from the registry:
+So a new public page needs no infrastructure change: adding it to the registry is enough, as long as its slugs stay
+clear of the paths above. A new SPA-only route missing from the list still works; it only costs one backend request
+that answers 404 before the static fallback.
+
+The paths the registry answers, redirecting slugs included, can be printed:
 
 ```bash
 cd backend && uv run python -c "from app.routers.public_pages import PUBLIC_PAGES; from app.services.public_page_registry import page_routes; [print(r.pattern) for r in page_routes(PUBLIC_PAGES)]"
 ```
 
-Since the list grows with the site, route by exact path matcher for the fixed pages and by
-prefix (`/edities/*`, `/en/editions/*`, `/fr/editions/*`, and so on) for the dynamic ones, always with the
-static fallback on a 404. `/sitemap.xml` must go to the API before the static file handler. Deploy
-the routing first: while the API does not yet answer `/sitemap.xml`, the 404 fallback serves the
-old static file, whereas shipping this change before the routing leaves the sitemap pointing at a
-file that no longer exists. Verify on staging with `curl -i https://<host>/sitemap.xml` (an
-`application/xml` body with the six home and privacy URLs once the policy is published) and
-`curl -I https://<host>/en/privacy`.
-
-Deploy the additive routing in [tjorim/apps#296](https://github.com/tjorim/apps/issues/296)
-before releasing #1418’s path-based hreflang and sitemap. The sitemap lists
-all published documents with reciprocal language alternates.
+To check a deployment, `curl -i https://<host>/sitemap.xml` returns an `application/xml` body from the API (with the
+privacy URLs once the policy is published), and `curl -i https://<host>/en/privacy` returns the rendered page.
 
 ## Offline (#1808)
 

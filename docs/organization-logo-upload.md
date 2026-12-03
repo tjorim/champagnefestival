@@ -29,11 +29,10 @@ Configure `ORGANIZATION_LOGO_PUBLIC_ROOT` and `ORGANIZATION_LOGO_PENDING_ROOT`. 
 relative to the backend working directory are `./uploads/public/organizations`
 and `./uploads/pending/organizations`. Neither root may contain the other.
 The accepted URL is `/uploads/organizations/<uuid>-<sha256>.png`.
-The backend serves this route locally (Vite proxies `/uploads`); production
-Caddy should serve only the public root, with PNG content type and
-`X-Content-Type-Options: nosniff`. Keep the pending root outside any public web
-root. Persistent volumes, Caddy configuration and backups remain the separate
-`tjorim/apps#262` deployment prerequisite.
+The backend serves this route locally (Vite proxies `/uploads`); in production
+Caddy serves only the public root, with `X-Content-Type-Options: nosniff`. Keep
+the pending root outside any public web root. The persistent volumes, the Caddy
+route and the backups are part of the infra stack (`tjorim/apps#262`).
 
 Files are prepared before committing the new database reference. Obsolete
 files are removed only after commit; rollback/session close removes newly

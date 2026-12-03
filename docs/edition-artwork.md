@@ -36,11 +36,9 @@ the files they unreference.
 Configure `EDITION_ARTWORK_PUBLIC_ROOT` (default `./uploads/public/editions`).
 The backend serves `GET /uploads/editions/<name>.jpg` locally (Vite proxies
 `/uploads`) with `image/jpeg`, `nosniff` and an immutable one-year cache (names
-are content-addressed and never reused). In production Caddy should serve the same
-directory at `/uploads/editions/` with those headers. This is a **sibling
-directory in the same persistent public volume** as `/uploads/organizations/`
-(`tjorim/apps#262`): mount the volume so `public/editions` is writable by the API
-and add the route next to the logo one. No pending root is needed.
+are content-addressed and never reused). In production Caddy serves the same
+directory at `/uploads/editions/` from a persistent volume that the API writes to,
+next to the logo route (`tjorim/apps`). No pending root is needed.
 
 After a crash or a logged deletion failure, from `backend/`:
 

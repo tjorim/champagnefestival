@@ -80,19 +80,18 @@ uv run python -m app.services.news_images
 removes unreferenced files; it takes lock 1805, so it cannot race an upload. After a restore, run it with the
 other reconcilers (`file-storage-contract.md`, "After a restore").
 
-## What `tjorim/apps` has to do
+## In production
 
-The directory is new, and so is the lock, so the infra stack needs a change before the first image is
-uploaded (tracked in [tjorim/apps#374](https://github.com/tjorim/apps/issues/374)):
+The infra stack (`tjorim/apps`, deployed with tjorim/apps#374 and #376) provides what the images need:
 
-- mount `uploads/public/news` writable by the API in the persistent public volume, with
-  `NEWS_IMAGE_PUBLIC_ROOT=/app/uploads/public/news` (`infra/champagnefestival.env.example`);
-- route `/uploads/news/*` to that directory in Caddy with the headers of the artwork route
-  (`Cache-Control: public, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`) or to the API;
-- make `scripts/backup-vps.sh` take advisory lock **1805** together with 1194, 1224 and 1261 while it pins
-  its snapshot, hardlink the new directory like the other volumes and include it in the archives and the
-  restore check;
-- route the page paths to the API (tjorim/apps#373, `decisions/992-live-public-render.md`).
+- `uploads/public/news` is a persistent volume writable by the API, with
+  `NEWS_IMAGE_PUBLIC_ROOT=/app/uploads/public/news`;
+- Caddy serves `/uploads/news/*` from it, files only: a found file is
+  `Cache-Control: public, max-age=31536000, immutable`, every response carries `X-Content-Type-Options: nosniff`
+  and a sandboxing `Content-Security-Policy`, and a missing file is a 404;
+- the apps backup (`scripts/backup-vps.sh`) takes advisory lock **1805** with the other upload locks, archives the
+  directory with the database, and the restore verification checks it.
 
-Until that is done the page and the dashboard work without images; an upload would be written to a directory
-the backup does not know about, so do not upload images in production before the backup change is deployed.
+The directory and the lock key are part of the [storage contract](file-storage-contract.md): do not move the one or
+renumber the other without changing the backup. The page paths need no route of their own
+([`decisions/992-live-public-render.md`](decisions/992-live-public-render.md#routing-in-tjorimapps)).

@@ -51,8 +51,8 @@ or a different extension in the header), `Content-Type` of the sniffed type, `X-
 `Content-Security-Policy: default-src 'none'; sandbox`, and `Cache-Control: no-cache` with the content hash as
 `ETag`: a cache revalidates on every download (a `304` while published and unchanged, a `404` once unpublished).
 
-No change is needed in Caddy for downloads: `/api/*` already goes to the API. The page paths need the usual routing
-(tjorim/apps#373); the new private directory needs a backup change (tjorim/apps#374, below).
+Downloads need no Caddy route of their own: `/api/*` goes to the API. The private directory is in the apps backup
+(see "In production" below).
 
 ## What a file may be
 
@@ -112,19 +112,15 @@ uv run python -m app.services.press_kit_files
 removes unreferenced files; it takes lock 1806, so it cannot race an upload. After a restore, run it with the other
 reconcilers (`file-storage-contract.md`, "After a restore").
 
-## What `tjorim/apps` has to do
+## In production
 
-The directory is new, private and has its own lock, so the infra stack needs a change before the first file is
-uploaded (added to [tjorim/apps#374](https://github.com/tjorim/apps/issues/374), which already covers the news
-images):
+The infra stack (`tjorim/apps`, deployed with tjorim/apps#374 and #376) provides what the files need:
 
-- make `uploads/private/press-kit` writable by the API (nothing to mount if `/app/uploads` is one volume) with
-  `PRESS_KIT_ROOT=/app/uploads/private/press-kit` (`infra/champagnefestival.env.example`), and **do not route it in
-  Caddy**;
-- make `scripts/backup-vps.sh` take advisory lock **1806** together with 1194, 1224, 1261 and 1805 while it pins its
-  snapshot, hardlink the new directory like the other volumes and include it in the archives and the restore check;
-- route the three page paths (`/pers`, `/en/press`, `/fr/presse`) to the API (tjorim/apps#373,
-  `decisions/992-live-public-render.md`).
+- `uploads/private/press-kit` is a persistent volume writable by the API only, with
+  `PRESS_KIT_ROOT=/app/uploads/private/press-kit`. It has **no Caddy route or mount**, and must not get one;
+- the apps backup (`scripts/backup-vps.sh`) takes advisory lock **1806** with the other upload locks, archives the
+  directory with the database, and the restore verification checks it.
 
-Until the backup change is deployed, the page and the dashboard work without files; an upload would be written to a
-directory the backup does not know about, so do not upload files in production before then.
+The directory and the lock key are part of the [storage contract](file-storage-contract.md): do not move the one or
+renumber the other without changing the backup. The page paths need no route of their own
+([`decisions/992-live-public-render.md`](decisions/992-live-public-render.md#routing-in-tjorimapps)).

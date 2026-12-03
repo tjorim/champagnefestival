@@ -331,8 +331,8 @@ Performance of the new pages was reviewed at phone width (375 px). Checked in co
 `height`), the first images of a page are `loading="eager"` with `fetchpriority="high"` and the rest `lazy`, and the photo
 viewer is a fixed modal dialog with a photo that declares its size, so it moves nothing behind it. Not measured: LCP and CLS
 numbers. The sandbox this was written in cannot launch Chromium (missing system libraries) and a lab threshold would flake
-in CI, so run Lighthouse (mobile) on `/fotos/<album>`, `/in-de-pers` and `/edities` after deployment, with the Caddy routing
-of tjorim/apps#373 and #374 in place, and record the numbers here.
+in CI, so run Lighthouse (mobile) on `/fotos/<album>`, `/in-de-pers` and `/edities` after deployment (the Caddy routing of
+tjorim/apps#373 and #374 is deployed) and record the numbers here.
 
 ## Redact runtime (2026-11-09)
 
