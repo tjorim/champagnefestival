@@ -62,7 +62,7 @@ def reset_public_render_cache():
     """
     # `invalidate()` keeps the stale values as last-known-good, which a later test
     # with a missing shell would be served instead of its own 404.
-    public_render_cache._entries.clear()
+    public_render_cache.clear()
     public_page_document_module._shell_cache._content = None
     public_page_document_module._shell_cache._mtime = None
 

@@ -96,7 +96,9 @@ the same slugs; it is not changed by this issue (see #1799 and #1800).
 locale, each with reciprocal `xhtml:link` alternates, cached like a page. It replaces the static
 `frontend/public/sitemap.xml`; `robots.txt` still points at it. A renderer that raises
 `NotFoundError` now drops its cache entry instead of serving a stale copy, so unpublishing a page
-takes effect on the next request.
+takes effect on the next request. The not-found answer is itself remembered for 30 seconds, at most
+1024 of them (#1826), so repeated requests for an unknown id do not reach the database; an
+invalidation forgets them, and without one a newly published page can stay a 404 for those 30 seconds.
 
 ## Previous editions pages (#1803)
 

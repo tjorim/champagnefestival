@@ -107,6 +107,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 - Rename the release workflow to `release.yml` and give it the shared job graph used by every app (`validate`, the backend and frontend checks, `draft`), with a read-only default token that only the draft job can write with.
 - Report the built source commit alongside the app version in the health response; VPS builds receive the full commit from the shared deployment tooling (tjorim/apps#345).
 - Align tooling, CI and docs with the other apps: `oxlint.config.ts`, a fuller `tsconfig.node.json`, the CodeQL workflows named by language (`codeql-javascript.yml`, `codeql-python.yml`), `Frontend / Checks` and `Backend / Checks` CI jobs with the shared step order (now including `check-message-parity` and `uv sync --locked`), a `ty` environment block, the `no-console` lint rule, the highest shared dependency versions (pnpm, TanStack Query, SQLAlchemy, psycopg, `ty` …), no tracked Paraglide cache, and the shared `AGENTS.md`, `README.md` and `backend/README.md` section skeletons.
+- A request for a public page that does not exist, such as an unknown edition id, is answered from memory for 30 seconds instead of querying the database again; up to 1024 such answers are kept, and any change that refreshes the render cache forgets them (#1826).
 
 ## [2026.11.1] - 2026-11-10
 
