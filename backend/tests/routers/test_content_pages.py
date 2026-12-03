@@ -18,6 +18,7 @@ from app.services.content_page_defs import (
     PRESS,
 )
 from app.services.public_render_cache import public_render_cache
+from tests.frontend_page_helpers import assert_frontend_page_slugs
 from tests.helpers import ADMIN_HEADERS
 from tests.services.test_public_page_registry import _parse, assert_valid_sitemap
 
@@ -311,13 +312,10 @@ async def test_the_page_has_no_registration_call_to_action(client):
 
 
 def test_the_slugs_equal_the_navigation_items_and_the_router_paths_of_the_frontend():
-    frontend = Path(__file__).parents[3] / "frontend" / "src"
-    navigation = (frontend / "config" / "navigation.ts").read_text()
-    router = (frontend / "app" / "router.tsx").read_text()
+    router = (Path(__file__).parents[3] / "frontend" / "src" / "app" / "router.tsx").read_text()
     for definition in CONTENT_PAGE_DEFINITIONS:
         slugs = definition.slugs
-        assert f'id: "{definition.key}"' in navigation
-        assert f'slugs: {{ nl: "{slugs["nl"]}", en: "{slugs["en"]}", fr: "{slugs["fr"]}" }}' in navigation
+        assert_frontend_page_slugs(definition.key, slugs)
         for locale, prefix in (("nl", ""), ("en", "/en"), ("fr", "/fr")):
             assert f'"{prefix}/{slugs[locale]}"' in router
 
