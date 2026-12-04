@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.models import AuditEntry
 from app.services import album_photo_files, photo_albums_service
 from app.services.public_render_cache import public_render_cache
+from tests.frontend_page_helpers import assert_frontend_page_slugs
 from tests.helpers import ADMIN_HEADERS
 from tests.photo_album_helpers import (
     add_album,
@@ -602,11 +603,8 @@ async def test_deleting_an_edition_with_albums_removes_them(client, edition):
 
 
 def test_the_frontend_navigation_and_router_use_the_backend_slugs():
-    frontend = Path(__file__).parents[3] / "frontend" / "src"
-    navigation = (frontend / "config" / "navigation.ts").read_text(encoding="utf-8")
-    router = (frontend / "app" / "router.tsx").read_text(encoding="utf-8")
-    assert 'id: "photos"' in navigation
-    assert 'slugs: { nl: "fotos", en: "photos", fr: "photos" }' in navigation
+    router = (Path(__file__).parents[3] / "frontend" / "src" / "app" / "router.tsx").read_text(encoding="utf-8")
+    assert_frontend_page_slugs("photos", {"nl": "fotos", "en": "photos", "fr": "photos"})
     for path in (*PAGES, "/fotos/$albumId", "/en/photos/$albumId", "/fr/photos/$albumId"):
         assert f'"{path}"' in router, path
 

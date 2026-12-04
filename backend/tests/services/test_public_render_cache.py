@@ -7,6 +7,7 @@ import asyncio
 
 import pytest
 
+from app.services.errors import NotFoundError
 from app.services.public_render_cache import RenderCache
 
 
@@ -147,3 +148,87 @@ async def test_keys_are_independent():
 
     assert await cache.get_or_render("a", render_a) == "a-value"
     assert await cache.get_or_render("b", render_b) == "b-value"
+
+
+class _Missing:
+    """A renderer of a page that does not exist until `value` is set."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.value: str | None = None
+
+    async def __call__(self) -> str:
+        self.calls += 1
+        if self.value is None:
+            raise NotFoundError("no such page", code="page_not_found")
+        return self.value
+
+
+async def test_a_not_found_answer_is_remembered():
+    cache = RenderCache()
+    render = _Missing()
+
+    for _ in range(3):
+        with pytest.raises(NotFoundError, match="no such page") as caught:
+            await cache.get_or_render("key", render)
+        assert caught.value.code == "page_not_found"
+
+    assert render.calls == 1
+
+
+async def test_a_not_found_answer_expires():
+    cache = RenderCache(not_found_ttl_seconds=0.05)
+    render = _Missing()
+
+    with pytest.raises(NotFoundError):
+        await cache.get_or_render("key", render)
+    render.value = "published"
+    await asyncio.sleep(0.1)
+
+    assert await cache.get_or_render("key", render) == "published"
+    assert render.calls == 2
+
+
+async def test_invalidate_forgets_not_found_answers():
+    cache = RenderCache()
+    render = _Missing()
+
+    with pytest.raises(NotFoundError):
+        await cache.get_or_render("key", render)
+    render.value = "published"
+    cache.invalidate()
+
+    assert await cache.get_or_render("key", render) == "published"
+
+
+async def test_a_page_that_disappeared_is_not_served_stale_afterwards():
+    cache = RenderCache()
+    render = _Missing()
+    render.value = "published"
+    await cache.get_or_render("key", render)
+
+    render.value = None
+    cache.invalidate()
+
+    for _ in range(2):
+        with pytest.raises(NotFoundError):
+            await cache.get_or_render("key", render)
+    assert render.calls == 2
+
+
+async def test_the_number_of_remembered_not_found_answers_is_bounded():
+    cache = RenderCache(not_found_max_entries=2)
+    renders = {key: _Missing() for key in ("a", "b", "c")}
+
+    async def request(key: str) -> None:
+        with pytest.raises(NotFoundError):
+            await cache.get_or_render(key, renders[key])
+
+    for key in ("a", "b", "c"):
+        await request(key)
+    await request("c")
+    await request("b")
+    await request("a")  # the oldest was forgotten, so it renders again
+
+    assert {key: render.calls for key, render in renders.items()} == {"a": 2, "b": 1, "c": 1}
+    assert len(cache._misses) == 2

@@ -84,8 +84,8 @@ async def list_single_instance(_db: AsyncSession) -> Sequence[PageInstance]:
 @dataclass(frozen=True)
 class PublicPage:
     """One public page. A renderer raises `NotFoundError` for an unpublished or unknown
-    instance (a 404, never cached); a lister returns only published instances, so an
-    unpublished page is not in the sitemap."""
+    instance (a 404, remembered briefly by `app.services.public_render_cache`); a lister
+    returns only published instances, so an unpublished page is not in the sitemap."""
 
     key: str
     slugs: Mapping[Locale, str]

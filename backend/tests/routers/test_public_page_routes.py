@@ -34,6 +34,7 @@ class _Site:
         self.history_published = True
         self.albums = {"2025": "Winter 2025"}
         self.history_renders = 0
+        self.album_renders: list[str] = []
 
     def pages(self) -> list[PublicPage]:
         async def render_history(ctx):
@@ -52,6 +53,7 @@ class _Site:
             return [PageInstance()] if self.history_published else []
 
         async def render_album(ctx):
+            self.album_renders.append(ctx.params["album"])
             name = self.albums.get(ctx.params["album"])
             if name is None:
                 raise NotFoundError("no such album")
@@ -155,7 +157,29 @@ async def test_unpublishing_a_page_stops_serving_its_cached_render(site_client, 
     public_render_cache.invalidate()
     assert (await site_client.get("/geschiedenis")).status_code == 404
     site.history_published = True
+    public_render_cache.invalidate()
     assert (await site_client.get("/geschiedenis")).status_code == 200
+
+
+async def test_repeated_requests_for_an_unknown_id_run_a_single_render(site_client, site):
+    for _ in range(3):
+        r = await site_client.get("/fotos/1999")
+        assert (r.status_code, r.text) == (404, "Not Found")
+    assert site.album_renders == ["1999"]
+    # Another id and another locale are separate answers.
+    await site_client.get("/fotos/1998")
+    await site_client.get("/en/photos/1999")
+    assert site.album_renders == ["1999", "1998", "1999"]
+
+
+async def test_publishing_a_missing_page_ends_its_remembered_404(site_client, site):
+    assert (await site_client.get("/fotos/2026")).status_code == 404
+    site.albums["2026"] = "Summer 2026"
+    assert (await site_client.get("/fotos/2026")).status_code == 404
+    from app.services.public_render_cache import public_render_cache
+
+    public_render_cache.invalidate()
+    assert (await site_client.get("/fotos/2026")).status_code == 200
 
 
 async def test_a_page_is_rendered_once_per_locale_within_the_ttl(site_client, site):

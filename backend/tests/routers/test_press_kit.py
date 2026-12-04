@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.models import AuditEntry, ContentPage, PressKitItem
 from app.services import content_pages_service
 from app.services.public_render_cache import public_render_cache
+from tests.frontend_page_helpers import assert_frontend_page_slugs
 from tests.helpers import ADMIN_HEADERS
 from tests.press_kit_helpers import (
     add_item,
@@ -465,11 +466,8 @@ async def test_the_press_content_page_is_seeded_as_an_unpublished_draft(client, 
 
 
 def test_the_slugs_equal_the_navigation_item_and_the_router_paths_of_the_frontend():
-    frontend = Path(__file__).parents[3] / "frontend" / "src"
-    navigation = (frontend / "config" / "navigation.ts").read_text(encoding="utf-8")
-    router = (frontend / "app" / "router.tsx").read_text(encoding="utf-8")
-    assert 'id: "press"' in navigation
-    assert 'slugs: { nl: "pers", en: "press", fr: "presse" }' in navigation
+    router = (Path(__file__).parents[3] / "frontend" / "src" / "app" / "router.tsx").read_text(encoding="utf-8")
+    assert_frontend_page_slugs("press", {"nl": "pers", "en": "press", "fr": "presse"})
     for path in PAGES:
         assert f'"{path}"' in router
 
