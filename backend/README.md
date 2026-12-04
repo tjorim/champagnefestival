@@ -225,8 +225,9 @@ location /api/ {
 ```
 
 Set `RATE_LIMIT_TRUSTED_PROXY_IP` to the address the API sees nginx connect from, or every visitor shares one
-rate limit bucket: `127.0.0.1` with the systemd service (Option B), and the Docker network's gateway (as shown by
-`docker network inspect bridge`) when nginx on the host reaches the container of Option A.
+rate limit bucket and the API's redirects use `http`: `127.0.0.1` with the systemd service (Option B), and the Docker
+network's gateway (as shown by `docker network inspect bridge`) when nginx on the host reaches the container of
+Option A.
 
 ---
 
@@ -247,7 +248,7 @@ rate limit bucket: `127.0.0.1` with the systemd service (Option B), and the Dock
 | `TRUSTED_HOSTS`    | yes in production | `""`                                          | Comma-separated allowed `Host` header values; empty disables Host header validation |
 | `RATE_LIMIT_ENABLED` | no     | `true`                                                 | Toggles the general per-IP, per-route limiter; token-gated check-in uses its dedicated policy |
 | `RATE_LIMIT_DEFAULT` | no     | `60/minute`                                            | Default rate limit string (see [limits](https://limits.readthedocs.io/en/stable/quickstart.html#rate-limit-string-notation)) |
-| `RATE_LIMIT_TRUSTED_PROXY_IP` | behind a proxy | `""` | Private IP address of the one reverse proxy whose `X-Real-IP` header names the visitor; empty keys the limits on the socket peer. Run Uvicorn with `--no-proxy-headers` (the backend image does). See [REST rate limiting](docs/RATE_LIMITING.md#client-address-behind-a-proxy) |
+| `RATE_LIMIT_TRUSTED_PROXY_IP` | behind a proxy | `""` | Private IP address of the one reverse proxy whose `X-Real-IP` header names the visitor and whose `X-Forwarded-Proto` header sets the request scheme; empty keys the limits on the socket peer and keeps the connection's scheme. Run Uvicorn with `--no-proxy-headers` (the backend image does). See [REST rate limiting](docs/RATE_LIMITING.md#client-address-behind-a-proxy) |
 | `MIN_FORM_SECONDS` | no       | `3`                                                    | Anti-spam: min seconds to fill the form                              |
 | `GUEST_ACCESS_TOKEN_TTL_MINUTES` | no | `30` | TTL in minutes for short-lived guest access tokens used by `/api/registrations/my/request` and `/api/registrations/my/access` |
 | `METRICS_HMAC_SECRET` | no    | `""`                                                   | Shared secret for the `X-Metrics-Token` HMAC on `GET /api/metrics`; empty disables the endpoint |

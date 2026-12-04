@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
 from app.core.errors import handle_http_exception, handle_unhandled_exception, handle_validation_error
+from app.core.forwarded_proto import ForwardedProtoMiddleware
 from app.core.logging import LOG_FORMAT
 from app.core.request_limits import RateLimitHeadersMiddleware
 from app.db.session import create_tables
@@ -222,12 +223,16 @@ async def general_rate_limit_exceeded(request: Request, exc: GeneralRateLimitExc
 app.add_middleware(RequestIdMiddleware)
 
 # Sets Server-Timing and logs slow requests by route template (apps#246); it
-# wraps everything except the Host header validation below.
+# wraps everything except the two registrations below.
 app.add_middleware(RequestTimingMiddleware)
 
-# Host header validation is registered last so it is outermost and rejects
-# requests with an unrecognised Host before any other middleware runs.
+# Host header validation rejects requests with an unrecognised Host before any
+# middleware registered above runs.
 add_trusted_host_middleware(app, settings)
+
+# Registered last so it is outermost: redirects (the Host validation's included),
+# mounted apps and url_for all see the public scheme.
+app.add_middleware(ForwardedProtoMiddleware, trusted_proxy=settings.rate_limit_trusted_proxy_ip)
 
 
 # Postgres SQLSTATE codes worth naming, each with a stable ``code`` clients can translate. The catch-all used to
