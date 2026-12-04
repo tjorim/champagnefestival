@@ -84,7 +84,8 @@ A page is one `PublicPage` in `backend/app/services/public_page_defs.py`
 
 Adding a page to `PUBLIC_PAGES` is the whole change: routes, canonical URL, `hreflang`
 alternates (every locale plus `x-default`, the Dutch URL), the sitemap entry and the readable
-no-JavaScript fragment follow. Later pages (text pages #1802, editions #1803, news #1805,
+no-JavaScript fragment follow. Every page route and `/sitemap.xml` answer `GET` and `HEAD`
+(#1832). Later pages (text pages #1802, editions #1803, news #1805,
 photos #1807) only add their own definition. Registry validation (a slug per locale, the same
 placeholders in every locale, no two pages answering one path) runs at import and in tests.
 

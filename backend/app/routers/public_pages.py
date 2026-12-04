@@ -2,7 +2,8 @@
 
 The routes are built from `PUBLIC_PAGES` (`app.services.public_page_defs`) when this module is
 imported: each page answers its own slug in every locale and redirects the slugs of the other
-locales to it. Adding a page to the registry adds its routes; nothing here changes.
+locales to it. Adding a page to the registry adds its routes; nothing here changes. Every route
+answers `HEAD` like `GET`: the proxy sends both here, and the server drops the body of a `HEAD`.
 """
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ class XmlResponse(Response):
 
 HTML_CACHE_CONTROL = "public, max-age=60"
 REDIRECT_CACHE_CONTROL = "public, max-age=3600"
+#: FastAPI does not add `HEAD` to a `GET` route by itself.
+METHODS = ["GET", "HEAD"]
 
 
 def _handler(route: PageRoute):
@@ -66,7 +69,7 @@ def build_router(pages: Sequence[PublicPage]) -> APIRouter:
         built.add_api_route(
             route.pattern,
             _handler(route),
-            methods=["GET"],
+            methods=METHODS,
             response_class=HTMLResponse,
             include_in_schema=False,
             name=f"public_page_{route.page.key}_{route.locale}{'_redirect' if route.redirect else ''}",
@@ -79,7 +82,7 @@ def build_router(pages: Sequence[PublicPage]) -> APIRouter:
     built.add_api_route(
         "/sitemap.xml",
         get_sitemap,
-        methods=["GET"],
+        methods=METHODS,
         response_class=XmlResponse,
         include_in_schema=False,
         name="public_sitemap",

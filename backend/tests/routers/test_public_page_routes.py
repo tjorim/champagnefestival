@@ -199,3 +199,32 @@ async def test_the_real_sitemap_lists_privacy_only_once_it_is_published(client, 
     after = _parse((await client.get("/sitemap.xml")).text)
     assert_valid_sitemap(after)
     assert set(after) == base_urls | {f"{BASE}/privacy", f"{BASE}/en/privacy", f"{BASE}/fr/privacy"}
+
+
+@pytest.mark.parametrize(
+    "path,status",
+    [
+        ("/geschiedenis", 200),
+        ("/en/photos/2025", 200),
+        ("/en/geschiedenis", 301),  # a wrong-locale slug
+        ("/fotos/1999", 404),  # unpublished or unknown
+        ("/sitemap.xml", 200),
+    ],
+)
+async def test_head_answers_like_get(site_client, path, status):
+    """Caddy sends HEAD to the API too and only falls back to the static file on a 404 (#1832)."""
+    head = await site_client.head(path)
+    get = await site_client.get(path)
+
+    assert head.status_code == get.status_code == status
+    assert head.headers == get.headers
+
+
+@pytest.mark.parametrize("path,status", [("/", 200), ("/en/edities", 301), ("/en/privacy", 404), ("/sitemap.xml", 200)])
+async def test_the_real_public_routes_answer_head(client, path, status):
+    head = await client.head(path)
+    get = await client.get(path)
+
+    assert head.status_code == get.status_code == status
+    for name in ("content-type", "content-length", "cache-control", "location"):
+        assert head.headers.get(name) == get.headers.get(name), name
