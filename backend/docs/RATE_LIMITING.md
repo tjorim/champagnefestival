@@ -28,15 +28,25 @@ places.
 
 - Uvicorn runs with `--no-proxy-headers` (the backend image's command), so the
   application sees the socket peer rather than an address taken from forwarding
-  headers. Request scheme and host come from the connection and the `Host`
-  header; public URLs are built from `PUBLIC_URL`, `FRONTEND_URL` and
-  `MCP_RESOURCE_URL`.
+  headers.
 - The proxy must replace `X-Real-IP` on every request it forwards and connect
   from a fixed address. In production the infra stack gives Caddy
   `172.30.52.2` on a private network shared with the backends and sets the
   variable to it (tjorim/apps#384).
 - Behind a proxy with the setting empty or wrong, every visitor shares the
   proxy's bucket.
+
+## Request scheme behind a proxy
+
+The same proxy also decides the request scheme, whether or not rate limiting is
+enabled: its `X-Forwarded-Proto` header is applied when the immediate socket peer
+is exactly `RATE_LIMIT_TRUSTED_PROXY_IP` and the header occurs once with the value
+`http` or `https`. This covers slash redirects, the mounted `/mcp` app and any
+absolute URL built from the request. Other peers, and every peer while the
+setting is empty, keep the scheme of their connection. The client address is not
+changed and the host always comes from the `Host` header, so the proxy must pass
+it unchanged. Public, canonical, OAuth and MCP metadata URLs come from
+`PUBLIC_URL`, `FRONTEND_URL` and `MCP_RESOURCE_URL` and depend on neither header.
 
 ## Rollout
 

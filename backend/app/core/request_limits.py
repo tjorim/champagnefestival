@@ -61,6 +61,14 @@ def trusted_proxy_address(value: str) -> str:
     return str(address)
 
 
+def is_trusted_proxy(peer: str, trusted_proxy: str) -> bool:
+    """Whether the socket peer is exactly the proxy accepted by `trusted_proxy_address`."""
+    try:
+        return str(_address(peer)) == trusted_proxy
+    except ValueError:
+        return False
+
+
 def get_client_ip(request: Request, trusted_proxy: str = "") -> str:
     """The rate limit identity of a request.
 
@@ -75,7 +83,7 @@ def get_client_ip(request: Request, trusted_proxy: str = "") -> str:
         address = _address(peer)
     except ValueError:
         return peer
-    if str(address) == trusted_proxy:
+    if is_trusted_proxy(peer, trusted_proxy):
         forwarded = request.headers.getlist("x-real-ip")
         if len(forwarded) == 1:
             with contextlib.suppress(ValueError):

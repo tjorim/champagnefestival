@@ -127,10 +127,12 @@ class Settings(BaseSettings):
 
     rate_limit_trusted_proxy_ip: str = ""
     """Private IP address of the one reverse proxy whose ``X-Real-IP`` header names the
-    client, for the general and the purpose-specific limits. Empty (the default) keys
-    every request on its socket peer. Behind a proxy it must be set, or all visitors
-    share the proxy's bucket. The server must run without Uvicorn's proxy header
-    handling (``--no-proxy-headers``) so the peer is the proxy itself."""
+    client, for the general and the purpose-specific limits, and whose
+    ``X-Forwarded-Proto`` header sets the request scheme. Empty (the default) keys
+    every request on its socket peer and keeps the connection's scheme. Behind a proxy
+    it must be set, or all visitors share the proxy's bucket and redirects use ``http``.
+    The server must run without Uvicorn's proxy header handling (``--no-proxy-headers``)
+    so the peer is the proxy itself."""
 
     # --- Host header validation ---
     trusted_hosts: str = ""
@@ -569,7 +571,7 @@ class Settings(BaseSettings):
         )
         # Whether a proxy is trusted, not its address.
         logger.info(
-            f"Trusted proxy: {'configured' if self.rate_limit_trusted_proxy_ip else 'none (limits key on the socket peer)'}"
+            f"Trusted proxy: {'configured' if self.rate_limit_trusted_proxy_ip else 'none (forwarded headers are ignored)'}"
         )
         logger.info(
             f"Sentry:        {'configured' if self.sentry_dsn else 'not configured'}"

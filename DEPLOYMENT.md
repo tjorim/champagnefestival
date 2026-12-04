@@ -75,7 +75,7 @@ Key variables:
 | `OIDC_JWKS_URI` | JWKS endpoint override; leave empty to discover `jwks_uri` from OIDC metadata |
 | `OIDC_ALGORITHMS` | Accepted JWT algorithms, default `RS256` |
 | `CORS_ORIGINS` | Comma-separated allowed origins, e.g. `https://champagnefestival.be` |
-| `RATE_LIMIT_TRUSTED_PROXY_IP` | Caddy's fixed private address; only its `X-Real-IP` header names the visitor (see [REST rate limiting](backend/docs/RATE_LIMITING.md#client-address-behind-a-proxy)) |
+| `RATE_LIMIT_TRUSTED_PROXY_IP` | Caddy's fixed private address; only its `X-Real-IP` header names the visitor and its `X-Forwarded-Proto` header sets the request scheme (see [REST rate limiting](backend/docs/RATE_LIMITING.md#client-address-behind-a-proxy)) |
 | `SMTP_*` | Optional — reservation confirmation emails |
 
 > **Note:** In `production` mode the server validates these at startup and **refuses to start**
