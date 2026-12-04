@@ -171,18 +171,19 @@ photos as a grid with the "Cover" and "No alt text" badges, move earlier/later (
 dialog for the alt texts and captions in three languages, and delete. Thumbnails are read through the admin route with the
 session and loaded when they come near the viewport. Unpublished rows are marked by badges, not dimmed.
 
-## What `tjorim/apps` has to do
+## In production
 
-The directory is new, private and has its own lock, so the infra stack needs a change before the first photo is uploaded
-(added to [tjorim/apps#374](https://github.com/tjorim/apps/issues/374)):
+The infra stack (`tjorim/apps`, deployed with tjorim/apps#374 and #376) provides what the photos need:
 
-- make `uploads/private/photo-albums` writable by the API with `PHOTO_ALBUM_ROOT=/app/uploads/private/photo-albums`
-  (`infra/champagnefestival.env.example`), and **do not route it in Caddy**;
-- make `scripts/backup-vps.sh` take advisory lock **1807** together with 1194, 1224, 1261, 1805 and 1806, hardlink and
-  archive the directory like the others and include it in the restore check;
-- route the page paths `/fotos`, `/en/photos`, `/fr/photos` and the album pages below them (`/fotos/*`, `/en/photos/*`,
-  `/fr/photos/*`, plus the slugs the other locales redirect) to the API (tjorim/apps#373,
-  `decisions/992-live-public-render.md`). The photos themselves are under `/api/*`, which is already routed.
+- `uploads/private/photo-albums` is a persistent volume writable by the API only, with
+  `PHOTO_ALBUM_ROOT=/app/uploads/private/photo-albums`. It has **no Caddy route or mount**, and must not get one;
+- the apps backup (`scripts/backup-vps.sh`) takes advisory lock **1807** with the other upload locks, archives the
+  directory with the database, and the restore verification checks it.
 
-Until the backup change is deployed, the pages and the dashboard work without photos; an upload would be written to a
-directory the backup does not know about, so do not upload photos in production before then.
+The directory and the lock key are part of the [storage contract](file-storage-contract.md): do not move the one or
+renumber the other without changing the backup. The pages need no route of their own
+([`decisions/992-live-public-render.md`](decisions/992-live-public-render.md#routing-in-tjorimapps)), and the photos
+are served under `/api/*`.
+
+Publishing the privacy policy paragraph before the first album is published is still required (see "Privacy and
+takedown").
