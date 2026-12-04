@@ -39,10 +39,6 @@ def test_the_trusted_proxy_can_report_plain_http():
     assert seen_by_app([("X-Forwarded-Proto", "http")], url="https://localhost")["scheme"] == "http"
 
 
-def test_a_proxy_on_the_same_host_is_trusted_when_configured():
-    assert seen_by_app(HTTPS, peer="127.0.0.1", trusted_proxy="127.0.0.1")["scheme"] == "https"
-
-
 @pytest.mark.parametrize("peer", ["172.30.52.3", "172.30.52.200", "127.0.0.1", "8.8.8.8", "testclient"])
 def test_another_peer_cannot_choose_the_scheme(peer):
     assert seen_by_app(HTTPS, peer=peer)["scheme"] == "http"
@@ -115,7 +111,7 @@ def test_the_mcp_origin_guard_compares_with_the_public_scheme():
     assert status("172.30.52.200", f"https://{host}") == 403
 
 
-@pytest.mark.parametrize("configured", [PROXY, "127.0.0.1", ""])
+@pytest.mark.parametrize("configured", [PROXY, "192.168.1.10", ""])
 def test_the_setting_reaches_the_application(configured):
     # Settings, the MCP mount and the middleware are built at import, so read them in a fresh interpreter.
     script = f"""

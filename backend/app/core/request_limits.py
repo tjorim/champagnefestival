@@ -49,15 +49,15 @@ def _client_key(address: IPv4Address | IPv6Address) -> str:
 def trusted_proxy_address(value: str) -> str:
     """Normalise a configured proxy address; empty means no proxy is trusted.
 
-    Raises `ValueError` for anything but one private IP address, so a typo or a
-    public address stops the application at startup.
+    Raises `ValueError` for anything but one private, non-loopback IP address, so a
+    typo, a public address or a loopback address stops the application at startup.
     """
     value = value.strip()
     if not value:
         return ""
     address = _named_address(value)
-    if address.is_unspecified or not address.is_private:
-        raise ValueError(f"Expected the private IP address of the reverse proxy, got {value!r}")
+    if address.is_unspecified or address.is_loopback or not address.is_private:
+        raise ValueError(f"Expected the private, non-loopback IP address of the reverse proxy, got {value!r}")
     return str(address)
 
 
