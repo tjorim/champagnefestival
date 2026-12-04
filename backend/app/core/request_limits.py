@@ -30,6 +30,16 @@ def _address(value: str) -> IPv4Address | IPv6Address:
     return address
 
 
+def _named_address(value: str) -> IPv4Address | IPv6Address:
+    """Parse an address from the setting or the proxy's header, refusing a zone (``%eth0``).
+
+    The zone is checked on the raw value: unmapping an IPv4-mapped address drops it.
+    """
+    if "%" in value:
+        raise ValueError(f"Scoped IP addresses are unsupported: {value!r}")
+    return _address(value)
+
+
 def _client_key(address: IPv4Address | IPv6Address) -> str:
     if isinstance(address, IPv6Address):
         return str(ip_network(f"{address}/64", strict=False).network_address)
@@ -45,9 +55,8 @@ def trusted_proxy_address(value: str) -> str:
     value = value.strip()
     if not value:
         return ""
-    address = _address(value)
-    scoped = isinstance(address, IPv6Address) and address.scope_id is not None
-    if scoped or address.is_unspecified or not address.is_private:
+    address = _named_address(value)
+    if address.is_unspecified or not address.is_private:
         raise ValueError(f"Expected the private IP address of the reverse proxy, got {value!r}")
     return str(address)
 
@@ -70,7 +79,7 @@ def get_client_ip(request: Request, trusted_proxy: str = "") -> str:
         forwarded = request.headers.getlist("x-real-ip")
         if len(forwarded) == 1:
             with contextlib.suppress(ValueError):
-                return _client_key(_address(forwarded[0].strip()))
+                return _client_key(_named_address(forwarded[0].strip()))
     return _client_key(address)
 
 

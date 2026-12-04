@@ -179,7 +179,17 @@ def test_another_peer_cannot_name_the_client(address):
 
 @pytest.mark.parametrize(
     "forwarded",
-    [(), ("",), ("not an IP",), ("1.1.1.1, 8.8.8.8",), ("1.1.1.1", "8.8.8.8"), ("1.1.1.1", "1.1.1.1")],
+    [
+        (),
+        ("",),
+        ("not an IP",),
+        ("1.1.1.1, 8.8.8.8",),
+        ("1.1.1.1", "8.8.8.8"),
+        ("1.1.1.1", "1.1.1.1"),
+        # A zone, which unmapping an IPv4-mapped address would silently drop.
+        ("2001:db8::1%eth0",),
+        ("::ffff:203.0.113.9%eth0",),
+    ],
 )
 def test_a_missing_repeated_or_malformed_value_keys_on_the_proxy(forwarded):
     assert get_client_ip(peer(PROXY, *forwarded), PROXY) == PROXY
@@ -210,7 +220,17 @@ def test_the_configured_proxy_address_is_normalised(value, expected):
 
 @pytest.mark.parametrize(
     "value",
-    ["caddy", "172.30.52.0/24", f"{PROXY},10.0.0.1", "8.8.8.8", "::ffff:8.8.8.8", "0.0.0.0", "::", "fe80::1%eth0"],
+    [
+        "caddy",
+        "172.30.52.0/24",
+        f"{PROXY},10.0.0.1",
+        "8.8.8.8",
+        "::ffff:8.8.8.8",
+        "0.0.0.0",
+        "::",
+        "fe80::1%eth0",
+        f"::ffff:{PROXY}%eth0",
+    ],
 )
 def test_anything_but_one_private_proxy_address_fails_at_startup(value):
     with pytest.raises(ValueError):

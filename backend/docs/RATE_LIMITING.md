@@ -22,8 +22,9 @@ visitor is. `X-Real-IP` is used only when the immediate socket peer is exactly
 that address (an IPv4-mapped IPv6 peer compares as IPv4) and the request carries
 exactly one well-formed value. Any other peer, a repeated header, a malformed
 value or an empty setting keys the request on the socket peer;
-`X-Forwarded-For` is never read. A value that is not a private IP address stops
-the application at startup.
+`X-Forwarded-For` is never read. A setting that is not a private IP address stops
+the application at startup. An address with a zone (`%eth0`) is refused in both
+places.
 
 - Uvicorn runs with `--no-proxy-headers` (the backend image's command), so the
   application sees the socket peer rather than an address taken from forwarding
