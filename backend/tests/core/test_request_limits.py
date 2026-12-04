@@ -212,7 +212,7 @@ def test_ipv6_clients_share_a_64_bucket_forwarded_or_direct():
 
 @pytest.mark.parametrize(
     "value,expected",
-    [("", ""), ("  ", ""), (f" {PROXY} ", PROXY), (f"::ffff:{PROXY}", PROXY), ("127.0.0.1", "127.0.0.1")],
+    [("", ""), ("  ", ""), (f" {PROXY} ", PROXY), (f"::ffff:{PROXY}", PROXY), ("fd00::1", "fd00::1")],
 )
 def test_the_configured_proxy_address_is_normalised(value, expected):
     assert trusted_proxy_address(value) == expected
@@ -228,11 +228,17 @@ def test_the_configured_proxy_address_is_normalised(value, expected):
         "::ffff:8.8.8.8",
         "0.0.0.0",
         "::",
+        "127.0.0.1",
+        " 127.0.0.1 ",
+        "127.255.255.254",
+        "::1",
+        "::ffff:127.0.0.1",
+        "::ffff:7f00:2",
         "fe80::1%eth0",
         f"::ffff:{PROXY}%eth0",
     ],
 )
-def test_anything_but_one_private_proxy_address_fails_at_startup(value):
+def test_anything_but_one_private_non_loopback_proxy_address_fails_at_startup(value):
     with pytest.raises(ValueError):
         trusted_proxy_address(value)
     with pytest.raises(ValidationError, match="RATE_LIMIT_TRUSTED_PROXY_IP"):

@@ -126,8 +126,8 @@ class Settings(BaseSettings):
     for the accepted syntax."""
 
     rate_limit_trusted_proxy_ip: str = ""
-    """Private IP address of the one reverse proxy whose ``X-Real-IP`` header names the
-    client, for the general and the purpose-specific limits, and whose
+    """Private, non-loopback IP address of the one reverse proxy whose ``X-Real-IP``
+    header names the client, for the general and the purpose-specific limits, and whose
     ``X-Forwarded-Proto`` header sets the request scheme. Empty (the default) keys
     every request on its socket peer and keeps the connection's scheme. Behind a proxy
     it must be set, or all visitors share the proxy's bucket and redirects use ``http``.
@@ -388,7 +388,9 @@ class Settings(BaseSettings):
         try:
             return trusted_proxy_address(v)
         except ValueError as exc:
-            raise ValueError(f"RATE_LIMIT_TRUSTED_PROXY_IP must be empty or a private IP address: {exc}") from exc
+            raise ValueError(
+                f"RATE_LIMIT_TRUSTED_PROXY_IP must be empty or a private, non-loopback IP address: {exc}"
+            ) from exc
 
     @field_validator("guest_access_token_ttl_minutes")
     @classmethod
