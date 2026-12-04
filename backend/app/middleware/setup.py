@@ -57,7 +57,12 @@ def add_cors_middleware(app: FastAPI, settings: Settings, *, mcp_enabled: bool =
 
 class GeneralRateLimiter(RequestRateLimiter):
     def __init__(self, settings: Settings, *, exempt_routes: Iterable[Callable[..., Any]] = ()) -> None:
-        super().__init__(settings.rate_limit_default, enabled=settings.rate_limit_enabled, exempt_routes=exempt_routes)
+        super().__init__(
+            settings.rate_limit_default,
+            enabled=settings.rate_limit_enabled,
+            exempt_routes=exempt_routes,
+            trusted_proxy=settings.rate_limit_trusted_proxy_ip,
+        )
 
     async def __call__(self, request: Request) -> None:
         self.check(request)

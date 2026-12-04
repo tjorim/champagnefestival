@@ -5,20 +5,25 @@ from uuid import UUID
 import pytest
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from starlette.applications import Starlette
 from starlette.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from starlette.routing import Route
 
+from app.core.config import Settings, settings
+from app.core.ratelimit import get_client_ip as purpose_client_ip
 from app.core.request_limits import (
     RateLimitExceeded,
     RateLimitHeadersMiddleware,
     RequestRateLimiter,
     get_client_ip,
+    trusted_proxy_address,
 )
+from app.middleware.setup import GeneralRateLimiter
 
 
-def build_app(limit="2/minute"):
-    limiter = RequestRateLimiter(limit)
+def build_app(limit="2/minute", *, trusted_proxy=""):
+    limiter = RequestRateLimiter(limit, trusted_proxy=trusted_proxy)
 
     async def enforce(request: Request):
         limiter.check(request)
@@ -148,21 +153,120 @@ def test_greedy_path_and_uuid_converters_have_stable_buckets():
     assert client.get("/other/uuids/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb").status_code == 429
 
 
-def peer(address, forwarded=None):
+PROXY = "172.30.52.2"
+
+
+def peer(address, *forwarded):
     return Request(
         {
             "type": "http",
             "client": (address, 1),
-            "headers": [] if forwarded is None else [(b"x-real-ip", forwarded.encode())],
+            "headers": [(b"x-real-ip", value.encode()) for value in forwarded],
         }
     )
 
 
-def test_client_keys_validate_forwarded_addresses_and_bound_ipv6_rotation():
-    assert get_client_ip(peer("8.8.8.8", "1.1.1.1")) == "8.8.8.8"
-    assert get_client_ip(peer("10.0.0.1", "not an IP")) == "10.0.0.1"
-    assert get_client_ip(peer("10.0.0.1", "::ffff:1.1.1.1")) == "1.1.1.1"
-    assert get_client_ip(peer("10.0.0.1", "2001:db8:1:2::1")) == get_client_ip(peer("10.0.0.1", "2001:db8:1:2::ffff"))
+@pytest.mark.parametrize("address", [PROXY, f"::ffff:{PROXY}"])
+def test_the_configured_proxy_names_the_client(address):
+    assert get_client_ip(peer(address, "1.1.1.1"), PROXY) == "1.1.1.1"
+    assert get_client_ip(peer(address, " ::ffff:1.1.1.1 "), PROXY) == "1.1.1.1"
+
+
+@pytest.mark.parametrize("address", ["172.30.52.3", "10.0.0.1", "127.0.0.1", "8.8.8.8"])
+def test_another_peer_cannot_name_the_client(address):
+    assert get_client_ip(peer(address, "1.1.1.1"), PROXY) == address
+
+
+@pytest.mark.parametrize(
+    "forwarded",
+    [
+        (),
+        ("",),
+        ("not an IP",),
+        ("1.1.1.1, 8.8.8.8",),
+        ("1.1.1.1", "8.8.8.8"),
+        ("1.1.1.1", "1.1.1.1"),
+        # A zone, which unmapping an IPv4-mapped address would silently drop.
+        ("2001:db8::1%eth0",),
+        ("::ffff:203.0.113.9%eth0",),
+    ],
+)
+def test_a_missing_repeated_or_malformed_value_keys_on_the_proxy(forwarded):
+    assert get_client_ip(peer(PROXY, *forwarded), PROXY) == PROXY
+
+
+@pytest.mark.parametrize("address", [PROXY, "10.0.0.1", "127.0.0.1"])
+def test_without_a_configured_proxy_the_peer_is_the_client(address):
+    assert get_client_ip(peer(address, "1.1.1.1")) == address
+    assert get_client_ip(peer(address, "1.1.1.1"), "") == address
+
+
+def test_ipv6_clients_share_a_64_bucket_forwarded_or_direct():
+    for first, second in [
+        (peer(PROXY, "2001:db8:1:2::1"), peer(PROXY, "2001:db8:1:2::ffff")),
+        (peer("2001:db8:1:2::1"), peer("2001:db8:1:2::ffff")),
+    ]:
+        assert get_client_ip(first, PROXY) == get_client_ip(second, PROXY) == "2001:db8:1:2::"
+    assert get_client_ip(peer("::ffff:8.8.8.8"), PROXY) == "8.8.8.8"
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [("", ""), ("  ", ""), (f" {PROXY} ", PROXY), (f"::ffff:{PROXY}", PROXY), ("127.0.0.1", "127.0.0.1")],
+)
+def test_the_configured_proxy_address_is_normalised(value, expected):
+    assert trusted_proxy_address(value) == expected
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "caddy",
+        "172.30.52.0/24",
+        f"{PROXY},10.0.0.1",
+        "8.8.8.8",
+        "::ffff:8.8.8.8",
+        "0.0.0.0",
+        "::",
+        "fe80::1%eth0",
+        f"::ffff:{PROXY}%eth0",
+    ],
+)
+def test_anything_but_one_private_proxy_address_fails_at_startup(value):
+    with pytest.raises(ValueError):
+        trusted_proxy_address(value)
+    with pytest.raises(ValidationError, match="RATE_LIMIT_TRUSTED_PROXY_IP"):
+        Settings(rate_limit_trusted_proxy_ip=value)
+    with pytest.raises(ValueError):
+        RequestRateLimiter("1/minute", trusted_proxy=value)
+
+
+def test_the_setting_is_read_from_the_environment(monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_TRUSTED_PROXY_IP", f"::ffff:{PROXY}")
+    assert Settings().rate_limit_trusted_proxy_ip == PROXY
+
+
+def test_clients_behind_the_configured_proxy_have_separate_buckets():
+    app, _ = build_app("1/minute", trusted_proxy=PROXY)
+    proxy = TestClient(app, client=(PROXY, 1))
+    assert proxy.get("/other/raw", headers={"X-Real-IP": "1.1.1.1"}).status_code == 200
+    assert proxy.get("/other/raw", headers={"X-Real-IP": "1.1.1.1"}).status_code == 429
+    assert proxy.get("/other/raw", headers={"X-Real-IP": "8.8.8.8"}).status_code == 200
+
+
+def test_a_neighbour_cannot_pick_a_bucket_by_header():
+    app, _ = build_app("1/minute", trusted_proxy=PROXY)
+    neighbour = TestClient(app, client=("172.30.52.200", 1))
+    assert neighbour.get("/other/raw", headers={"X-Real-IP": "1.1.1.1"}).status_code == 200
+    assert neighbour.get("/other/raw", headers={"X-Real-IP": "8.8.8.8"}).status_code == 429
+
+
+def test_the_general_and_purpose_specific_limits_read_the_setting(monkeypatch):
+    configured = Settings(rate_limit_trusted_proxy_ip=PROXY)
+    assert GeneralRateLimiter(configured).trusted_proxy == PROXY
+    assert purpose_client_ip(peer(PROXY, "1.1.1.1")) == PROXY
+    monkeypatch.setattr(settings, "rate_limit_trusted_proxy_ip", PROXY)
+    assert purpose_client_ip(peer(PROXY, "1.1.1.1")) == "1.1.1.1"
 
 
 def test_clients_have_separate_buckets():

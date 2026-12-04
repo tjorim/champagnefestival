@@ -13,10 +13,12 @@ from __future__ import annotations
 import collections
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import select
 from starlette.requests import Request
 
 import app.core.ratelimit as ratelimit_module
+from app.core.config import settings
 from app.core.ratelimit import (
     check_check_in_rate_limit,
     check_rate_limit,
@@ -36,14 +38,19 @@ def _make_request(headers: dict[str, str], client_host: str | None = "10.0.0.1")
     return Request(scope)
 
 
+@pytest.fixture(autouse=True)
+def trusted_proxy(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "rate_limit_trusted_proxy_ip", "10.0.0.1")
+
+
 def test_get_client_ip_prefers_x_real_ip_from_trusted_proxy_peer() -> None:
     request = _make_request({"X-Real-IP": "203.0.113.5"}, client_host="10.0.0.1")
     assert get_client_ip(request) == "203.0.113.5"
 
 
 def test_get_client_ip_ignores_x_real_ip_from_untrusted_peer() -> None:
-    request = _make_request({"X-Real-IP": "203.0.113.5"}, client_host="8.8.8.8")
-    assert get_client_ip(request) == "8.8.8.8"
+    request = _make_request({"X-Real-IP": "203.0.113.5"}, client_host="10.0.0.2")
+    assert get_client_ip(request) == "10.0.0.2"
 
 
 def test_get_client_ip_ignores_x_forwarded_for() -> None:

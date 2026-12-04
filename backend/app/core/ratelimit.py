@@ -18,6 +18,7 @@ from fastapi import Request
 from sqlalchemy import DateTime, bindparam, delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.request_limits import get_client_ip as request_client_ip
 from app.models import RateLimitBucket
 
@@ -92,7 +93,7 @@ def _evict_expired_or_oldest_bucket(now: datetime) -> None:
 
 
 def get_client_ip(request: Request) -> str:
-    return request_client_ip(request)
+    return request_client_ip(request, settings.rate_limit_trusted_proxy_ip)
 
 
 def check_rate_limit(

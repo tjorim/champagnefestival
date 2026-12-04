@@ -43,7 +43,9 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# --no-proxy-headers keeps the socket peer as the client address: only the application decides
+# whose X-Real-IP to believe (RATE_LIMIT_TRUSTED_PROXY_IP).
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]
 
 # ── worker target ─────────────────────────────────────────────────────────────
 # Runs the durable outbox worker. It exposes no HTTP server, so liveness is

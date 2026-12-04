@@ -9,6 +9,8 @@ from limits import parse as parse_rate_limit_string
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.request_limits import trusted_proxy_address
+
 logger = logging.getLogger(__name__)
 
 GUEST_ACCESS_TOKEN_TTL_MAX_MINUTES = 60
@@ -122,6 +124,13 @@ class Settings(BaseSettings):
     """Default rate limit applied per client IP and route, e.g. "60/minute".
     See https://limits.readthedocs.io/en/stable/quickstart.html#rate-limit-string-notation
     for the accepted syntax."""
+
+    rate_limit_trusted_proxy_ip: str = ""
+    """Private IP address of the one reverse proxy whose ``X-Real-IP`` header names the
+    client, for the general and the purpose-specific limits. Empty (the default) keys
+    every request on its socket peer. Behind a proxy it must be set, or all visitors
+    share the proxy's bucket. The server must run without Uvicorn's proxy header
+    handling (``--no-proxy-headers``) so the peer is the proxy itself."""
 
     # --- Host header validation ---
     trusted_hosts: str = ""
@@ -371,6 +380,14 @@ class Settings(BaseSettings):
             raise ValueError(f"RATE_LIMIT_DEFAULT is not a valid rate limit string: {v!r} ({exc})") from exc
         return v
 
+    @field_validator("rate_limit_trusted_proxy_ip")
+    @classmethod
+    def validate_rate_limit_trusted_proxy_ip(cls, v: str) -> str:
+        try:
+            return trusted_proxy_address(v)
+        except ValueError as exc:
+            raise ValueError(f"RATE_LIMIT_TRUSTED_PROXY_IP must be empty or a private IP address: {exc}") from exc
+
     @field_validator("guest_access_token_ttl_minutes")
     @classmethod
     def validate_guest_access_token_ttl_minutes(cls, v: int) -> int:
@@ -549,6 +566,10 @@ class Settings(BaseSettings):
 
         logger.info(
             f"Rate limiting: {'enabled' if self.rate_limit_enabled else 'disabled'} ({self.rate_limit_default})"
+        )
+        # Whether a proxy is trusted, not its address.
+        logger.info(
+            f"Trusted proxy: {'configured' if self.rate_limit_trusted_proxy_ip else 'none (limits key on the socket peer)'}"
         )
         logger.info(
             f"Sentry:        {'configured' if self.sentry_dsn else 'not configured'}"
