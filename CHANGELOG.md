@@ -63,6 +63,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Internal
 
+- **Android:** the Hilt annotation processor reads Kotlin metadata with the library version that matches our Kotlin version, so a new Kotlin release no longer has to wait for a Dagger release.
 - `RATE_LIMIT_TRUSTED_PROXY_IP` no longer accepts a loopback address (`127.0.0.0/8`, `::1` and the IPv4-mapped forms): **a deployment configured with `127.0.0.1` now fails at startup**. With nginx and the systemd service on one host, let the API listen on a private address of that host, point `proxy_pass` and the setting at the same address and close the port to other machines (`backend/README.md`, "The address between nginx and the API").
 - Behind the proxy, the API's slash redirects use `https` instead of `http`: the request scheme comes from `X-Forwarded-Proto`, only when the request comes from the proxy address in `RATE_LIMIT_TRUSTED_PROXY_IP` (#1834).
 - Rate limits believe `X-Real-IP` only from the reverse proxy named in the new `RATE_LIMIT_TRUSTED_PROXY_IP` setting, and only as exactly one well-formed value; every other request is keyed on its socket peer, so another container on a shared network can no longer choose its bucket. A value that is not a private IP address stops the API at startup, and the backend image runs Uvicorn with `--no-proxy-headers`. A deployment behind a proxy must set the variable, or all visitors share the proxy's bucket (#1828).
