@@ -416,3 +416,15 @@ focus-return tests passed during this audit; their stored focus targets remain
 areas to recheck when rendering or dependencies change.
 
 See [Redact compatibility checks](redact-compatibility.md) for repeatable runtime/browser commands, recorded results and unresolved coverage.
+
+## TanStack DB rc.1.7 budget review (2026-12-09, #1847)
+
+`@tanstack/db` 1.0.0-rc.1.7 and `@tanstack/query-db-collection` 1.5.4 load on-demand and persisted Query sync through
+dynamic imports. The collection code is now split into `query-retention`, `query-sync` and `ordered-source-loader`
+chunks, and each file compresses on its own. Against the same `origin/main` build, total JavaScript went from
+2,869.4 to 2,850.9 kB raw (-18.6 kB) and from 942.40 to 944.25 kB gzip (+1.85 kB), above the 943.50 kB limit. The
+main entry grew 0.25 kB gzip to 183.68 kB and stays inside its 184.00 kB limit. No application code changed.
+
+The dashboard downloads less than before: `query-sync` and `ordered-source-loader` are dynamic imports for on-demand
+sync, which no collection here selects. Raise total gzip 943.50 → 954.00 kB, leaving about 10 kB of headroom. The
+raw total, main entry and AdminDashboard limits are unchanged.
