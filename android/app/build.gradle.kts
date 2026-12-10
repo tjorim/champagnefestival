@@ -288,6 +288,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
+    constraints {
+        // Lets Hilt read metadata from our Kotlin version before Dagger itself catches up:
+        // https://github.com/google/dagger/issues/5415
+        ksp(libs.kotlin.metadata.jvm)
+    }
 
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
