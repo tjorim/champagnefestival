@@ -271,13 +271,13 @@ importers:
         specifier: ^4.14.1
         version: 4.14.1(playwright-core@1.65.2)
       '@inlang/paraglide-js':
-        specifier: ^3.2.2
+        specifier: ^3.5.0
         version: 3.5.0(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@inlang/plugin-m-function-matcher':
-        specifier: ^2.4.4
+        specifier: ^2.4.5
         version: 2.4.6
       '@inlang/plugin-message-format':
-        specifier: ^4.6.2
+        specifier: ^4.6.3
         version: 4.6.4
       '@playwright/test':
         specifier: ^1.65.2
