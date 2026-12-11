@@ -328,7 +328,7 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
       fake-indexeddb:
-        specifier: ^6.2.8
+        specifier: ^6.2.9
         version: 6.2.9
       happy-dom:
         specifier: ^21.0.4
