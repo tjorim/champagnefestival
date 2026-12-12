@@ -159,11 +159,15 @@ export function LayoutEditorView({
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [layer, setLayer] = useState<"seating" | "areas">("seating");
+  // Set by a pick on the plan. A pick in the locator scrolls the page to the table instead.
+  const revealInspectorRef = useRef(false);
   useEffect(() => {
+    const reveal = revealInspectorRef.current;
+    revealInspectorRef.current = false;
     const inspector = inspectorRef.current;
     if (!inspector || (!selectedTable && !selectedArea)) return;
     inspector.scrollTop = 0;
-    if (window.matchMedia("(max-width: 1199px), (max-height: 599px)").matches) {
+    if (reveal && window.matchMedia("(max-width: 1199px), (max-height: 599px)").matches) {
       inspector.scrollIntoView?.({ block: "nearest" });
     }
   }, [selectedTable, selectedArea]);
@@ -571,8 +575,14 @@ export function LayoutEditorView({
                   layer={layer}
                   selectedTable={selectedTable}
                   selectedArea={selectedArea}
-                  onSelectTable={setSelectedTable}
-                  onSelectArea={setSelectedArea}
+                  onSelectTable={(tableId) => {
+                    if (tableId) revealInspectorRef.current = true;
+                    setSelectedTable(tableId);
+                  }}
+                  onSelectArea={(areaId) => {
+                    if (areaId) revealInspectorRef.current = true;
+                    setSelectedArea(areaId);
+                  }}
                   onMoveTable={onMoveTable}
                   onMoveArea={onMoveArea}
                 />

@@ -821,6 +821,11 @@ describe("LayoutEditor", () => {
 });
 
 describe("table locator", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   it("filters without clearing the selected table and uses existing write handlers", async () => {
     const { callbacks } = renderLayoutEditor(realisticFixture());
     const inspector = screen.getByRole("complementary", { name: "admin_layout_inspector" });
@@ -840,5 +845,22 @@ describe("table locator", () => {
     expect(callbacks.onSaveAllocations).not.toHaveBeenCalled();
     expect(callbacks.onMoveTable).not.toHaveBeenCalled();
     expect(callbacks.onRotateTable).not.toHaveBeenCalled();
+  });
+
+  it("reveals the inspector for a pick on the plan, not for one in the locator", () => {
+    // Under the plan the two compete: scrolling to the inspector would hide the located table.
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true })),
+    );
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    renderLayoutEditor(realisticFixture());
+    const inspector = screen.getByRole("complementary", { name: "admin_layout_inspector" });
+
+    fireEvent.click(within(inspector).getByRole("button", { name: "Table B" }));
+    expect(scrolled.mock.contexts).not.toContain(inspector);
+
+    fireEvent.click(document.querySelector('[data-plan-table="table-1"]')!);
+    expect(scrolled.mock.contexts).toContain(inspector);
   });
 });
