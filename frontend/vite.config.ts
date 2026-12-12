@@ -29,10 +29,11 @@ export default defineConfig(({ command, mode, isPreview }) => {
       paraglideVitePlugin({
         project: "./project.inlang",
         outdir: "./src/paraglide",
-        // Dev and build share outdir, so they must write the same messages.js. Paraglide's
-        // default differs per command: a build running beside the dev server would leave it
-        // importing virtual modules the dev server does not provide.
-        outputStructure: "virtual-modules",
+        // Dev and build share outdir, so both write real files: Paraglide's virtual modules
+        // only resolve in the process that wrote them. Dev groups messages because one module
+        // per message makes page loads several times slower.
+        outputStructure: "message-modules",
+        messageModuleSize: command === "serve" ? 100 : 1,
         strategy: ["custom-localePath", "localStorage", "preferredLanguage", "baseLocale"],
       }),
       redact({
