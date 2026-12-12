@@ -58,6 +58,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Fixed
 
+- Floor plans on a small screen: picking a table in the inspector's table search keeps that table in view. The page no longer jumps on to the top of the inspector and hides it.
 - Booking again with a retyped or reformatted phone number no longer creates a second person in the directory: a public booking reuses the person with the same email address and name (#1655).
 - Admin registration counters use one server response and label check-in totals as guests. Booking details show the saved payment figures separately from the estimated total after edits (#1668).
 

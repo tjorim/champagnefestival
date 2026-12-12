@@ -163,6 +163,8 @@ for (const [width, height, zoom] of [
         };
       });
       await page.goto("/admin");
+      // Scroll at once: an animated scroll still running would make every position check a race.
+      await page.addStyleTag({ content: "html { scroll-behavior: auto !important; }" });
       await worker.evaluate(
         `new Promise(resolve => chrome.tabs.query({}, tabs => chrome.tabs.setZoom(tabs.find(tab => tab.url?.includes('/admin')).id, ${zoom}, resolve)))`,
       );
@@ -173,14 +175,21 @@ for (const [width, height, zoom] of [
       const search = inspector.getByRole("searchbox");
       await search.fill("Table 24");
       const result = inspector.getByRole("button", { name: "Table 24", exact: true });
+      const map = page.getByRole("region", { name: "Preparation hall", exact: true });
+      const located = map.locator('[data-plan-table="dense-23"]');
+      // The locator just inside the window and the plan above it: picking a table must not
+      // scroll on to the inspector and take the table out of view.
+      await result.evaluate((node) => node.scrollIntoView({ block: "end" }));
       await result.focus();
       await page.keyboard.press("Enter");
       await expect(result).toHaveAttribute("aria-pressed", "true");
       await expect(inspector.getByRole("textbox", { name: en.admin_table_name })).toBeVisible();
-      const map = page.getByRole("region", { name: "Preparation hall", exact: true });
-      await expect(map.locator('[data-plan-table="dense-23"]')).toBeVisible();
-      // Selecting from the locator must scroll the table into view, not just render it.
-      await expect(map.locator('[data-plan-table="dense-23"]')).toBeInViewport();
+      await expect(located).toBeInViewport();
+      // Scrolled past the plan, picking it again must bring the table back.
+      await result.evaluate((node) => node.scrollIntoView({ block: "start" }));
+      if (width / zoom < 1200 || height / zoom < 600) await expect(located).not.toBeInViewport();
+      await page.keyboard.press("Enter");
+      await expect(located).toBeInViewport();
       await search.fill("no match");
       await expect(inspector.getByRole("textbox", { name: en.admin_table_name })).toBeVisible();
       await page.screenshot({ path: test.info().outputPath("selected-table.png") });
