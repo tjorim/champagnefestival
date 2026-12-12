@@ -40,12 +40,21 @@ jobs:
               - 'backend/**'
               - 'frontend/openapi.json'
               - 'frontend/src/api-schema/**'
+              # Backend tests also read these files outside backend/; list any new one here.
+              - 'frontend/messages/**'
+              - 'frontend/src/app/router.tsx'
+              - 'frontend/src/config/**'
+              - 'docs/file-storage-contract.md'
+              - 'docs/fixtures/**'
+              - 'AGENTS.md'
               - 'VERSION'
               - '.github/workflows/backend-ci.yml'
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'
               - 'backend/app/openapi_export.py'
+              # A frontend test imports the contract fixture it shares with the backend.
+              - 'docs/fixtures/**'
               - 'VERSION'
               - '.github/workflows/frontend-ci.yml'
               - '.github/workflows/ci.yml'
