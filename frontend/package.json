@@ -72,7 +72,7 @@
     "@inlang/paraglide-js": "^3.5.0",
     "@inlang/plugin-m-function-matcher": "^2.4.5",
     "@inlang/plugin-message-format": "^4.6.3",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@shadcn/lint": "^0.2.5",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/redact": "0.3.1",
