@@ -210,8 +210,8 @@ importers:
         specifier: 1.0.0-rc.1.7
         version: 1.0.0-rc.1.7(react@19.3.1)(typescript@7.0.2)
       '@tanstack/react-form':
-        specifier: 2.0.0-alpha.3
-        version: 2.0.0-alpha.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 2.0.0-alpha.4
+        version: 2.0.0-alpha.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -2199,17 +2199,13 @@ packages:
       typescript:
         optional: true
 
-  '@tanstack/form-core@2.0.0-alpha.3':
-    resolution: {integrity: sha512-TbwZhIJpK7MWxzA40JuPtTOEJ32d1NPd2ksk8mlGzzx24tN+tGI2v+xOssJvlu3CFvj4BluV1x6unaqd4VWiPQ==}
+  '@tanstack/form-core@2.0.0-alpha.4':
+    resolution: {integrity: sha512-g8WEQAwqcVULbh/zDExpUvJG4PCLg4qfarzT3YZfEn+RPJ4Ju5SUK/7/FRtcGEgW311YP4gwOc5jxLjsZgHnZQ==}
     engines: {node: '>=18'}
 
   '@tanstack/history@1.162.5':
     resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
     engines: {node: '>=20.19'}
-
-  '@tanstack/pacer-lite@0.2.2':
-    resolution: {integrity: sha512-eQ1MyLKCHyXiH7NbdmB80W77OhiMgGBUb+qDx/8WMGbwg5Lf/NlfD0TfNYAqY77i8V3AxoDoYdICrQE5ADw4Yw==}
-    engines: {node: '>=18'}
 
   '@tanstack/pacer-lite@0.3.0':
     resolution: {integrity: sha512-+YeHKWX5Zd1Irga2smwAolGtzOcf8VVYhM2QI5XEA5TN58iKKufTjhvrbTCEgLLglR1ynHMGVT/l4m5PkwOdaw==}
@@ -2236,8 +2232,8 @@ packages:
     peerDependencies:
       react: '>=18.0.0'
 
-  '@tanstack/react-form@2.0.0-alpha.3':
-    resolution: {integrity: sha512-n3ocTax6Dlb26j6/WVRmDmRS1Hllgr83XscB5XjO109ZnWNRQ/jZyad8IctFZp2CdyqoUwqpO5niFvHevgSp3A==}
+  '@tanstack/react-form@2.0.0-alpha.4':
+    resolution: {integrity: sha512-gvVC1Ka7b4JkRIoYivLF8jFw1SE+u5Se6geyQ5AYX2j4Rv+1BcwnGXOk9JTwrQbmVUx4CEliJUkstyCwPX7Msw==}
     engines: {node: '>=18'}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
@@ -5801,14 +5797,11 @@ snapshots:
     optionalDependencies:
       typescript: 7.0.2
 
-  '@tanstack/form-core@2.0.0-alpha.3':
+  '@tanstack/form-core@2.0.0-alpha.4':
     dependencies:
-      '@tanstack/pacer-lite': 0.2.2
       '@tanstack/store': 0.11.3
 
   '@tanstack/history@1.162.5': {}
-
-  '@tanstack/pacer-lite@0.2.2': {}
 
   '@tanstack/pacer-lite@0.3.0': {}
 
@@ -5833,9 +5826,9 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@tanstack/react-form@2.0.0-alpha.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@tanstack/react-form@2.0.0-alpha.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@tanstack/form-core': 2.0.0-alpha.3
+      '@tanstack/form-core': 2.0.0-alpha.4
       '@tanstack/react-store': 0.11.4(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
     transitivePeerDependencies:
