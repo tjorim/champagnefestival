@@ -26,7 +26,7 @@ dependencies = [
   "pyjwt[crypto]==2.15.1",
   "python-dotenv==1.2.4",
   "python-multipart==0.0.34",
-  "qrcode[pil]==8.2",
+  "qrcode[pil]==8.3",
   "pillow==13.0.0",
   "sqlalchemy[asyncio]==2.1.10",
   "uvicorn[standard]==0.56.0",
