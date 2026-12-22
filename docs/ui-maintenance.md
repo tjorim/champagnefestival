@@ -329,10 +329,11 @@ offline message and the separate error-code chunk, which are lazy; every other l
 Performance of the new pages was reviewed at phone width (375 px). Checked in code and covered by
 `e2e/public-pages-performance.spec.ts` and the unit tests: images reserve their box (aspect-ratio class or `width` and
 `height`), the first images of a page are `loading="eager"` with `fetchpriority="high"` and the rest `lazy`, and the photo
-viewer is a fixed modal dialog with a photo that declares its size, so it moves nothing behind it. Not measured: LCP and CLS
-numbers. The sandbox this was written in cannot launch Chromium (missing system libraries) and a lab threshold would flake
-in CI, so run Lighthouse (mobile) on `/fotos/<album>`, `/in-de-pers` and `/edities` after deployment (the Caddy routing of
-tjorim/apps#373 and #374 is deployed) and record the numbers here.
+viewer is a fixed modal dialog with a photo that declares its size, so it moves nothing behind it.
+
+Production routing was verified on 2026-12-22 (#1670). The sitemap listed only home and privacy, and
+`/fotos`, `/in-de-pers` and `/edities` returned the app shell. Once content is published, run mobile Lighthouse
+on a public `/fotos/<album>`, `/in-de-pers` and `/edities` and record LCP and CLS here.
 
 ## Redact runtime (2026-11-09)
 
