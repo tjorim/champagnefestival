@@ -150,9 +150,9 @@ export default function PersonFormModal({
 
   const nameValue = useSelector(form.atom, (s) => s.values.name);
   const isSubmitting = useSelector(form.atom, (s) => s.isSubmitting);
-  const values = useSelector(form.atom, (s) => s.values);
+  const dirty = useSelector(form.atom, (s) => isDraftDirty(s.values, defaultValues));
   const { requestClose, confirmDialog } = useDirtyDismiss({
-    dirty: isDraftDirty(values, defaultValues),
+    dirty,
     busy: isSubmitting,
     onDismiss: onHide,
   });
@@ -191,16 +191,19 @@ export default function PersonFormModal({
         >
           <DialogBody>
             {!isEdit && show && onReuse && (
-              <PersonDirectoryMatches
-                name={values.name}
-                email={values.email}
-
-                onReuse={(existing) => {
-                  setError(null);
-                  fieldErrors.clear();
-                  onReuse(existing);
-                }}
-              />
+              <form.Subscribe selector={(s) => [s.values.name, s.values.email] as const}>
+                {([name, email]) => (
+                  <PersonDirectoryMatches
+                    name={name}
+                    email={email}
+                    onReuse={(existing) => {
+                      setError(null);
+                      fieldErrors.clear();
+                      onReuse(existing);
+                    }}
+                  />
+                )}
+              </form.Subscribe>
             )}
             {error && (
               <Alert variant="danger" className="py-2 text-sm" onClose={() => setError(null)}>

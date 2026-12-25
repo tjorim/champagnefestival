@@ -164,9 +164,9 @@ export default function VolunteerFormModal({
   const nameValue = useSelector(form.atom, (s) => s.values.name);
   const help_periods = useSelector(form.atom, (s) => s.values.help_periods);
   const isSubmitting = useSelector(form.atom, (s) => s.isSubmitting);
-  const values = useSelector(form.atom, (s) => s.values);
+  const dirty = useSelector(form.atom, (s) => isDraftDirty(s.values, defaultValues));
   const { requestClose, confirmDialog } = useDirtyDismiss({
-    dirty: isDraftDirty(values, defaultValues),
+    dirty,
     busy: isSubmitting,
     onDismiss: onHide,
   });

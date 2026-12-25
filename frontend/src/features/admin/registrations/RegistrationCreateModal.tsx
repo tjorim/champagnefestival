@@ -248,7 +248,7 @@ export default function RegistrationCreateModal({
   const watchedPersonOption = useSelector(form.atom, (state) => state.values.personOption);
   const watchedGuestCount = useSelector(form.atom, (state) => state.values.guestCount);
   const isSubmitting = useSelector(form.atom, (state) => state.isSubmitting);
-  const values = useSelector(form.atom, (state) => state.values);
+  const formDirty = useSelector(form.atom, (state) => isDraftDirty(state.values, BLANK_FORM));
   const selectedEvent = events.find((event) => event.id === watchedEventId);
   const products = (selectedEvent?.products ?? []).filter((product) => product.purchasable);
   const quantities = resolveQuantities(products, quantityOverrides, watchedGuestCount);
@@ -278,7 +278,7 @@ export default function RegistrationCreateModal({
   const { requestClose, confirmDialog } = useDirtyDismiss({
     dirty:
       created === null &&
-      (isDraftDirty(values, BLANK_FORM) ||
+      (formDirty ||
         Object.keys(quantityOverrides).length > 0 ||
         orderAnswers.length > 0 ||
         addingPerson),
@@ -316,7 +316,7 @@ export default function RegistrationCreateModal({
                 <div className="flex items-center gap-2">
                   <Icon icon={CircleCheckIcon} />
                   {m.admin_registration_created_summary({
-                    person: created.person?.name ?? values.personOption?.name ?? "",
+                    person: created.person?.name ?? watchedPersonOption?.name ?? "",
                     event: created.event?.title ?? selectedEvent?.title ?? "",
                     guests: created.guest_count,
                   })}
