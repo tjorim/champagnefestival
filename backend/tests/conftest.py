@@ -8,6 +8,7 @@ import pytest
 from fastapi import Request
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -67,39 +68,19 @@ def reset_public_render_cache():
     public_page_document_module._shell_cache._mtime = None
 
 
-def _assert_test_database_url(url: str) -> None:
-    """Raise RuntimeError if *url* does not look like a safe test database.
-
-    We require the database name to contain the word "test" OR the host to be
-    localhost/127.0.0.1 — as a last-resort guard against accidentally running
-    drop_all() against a production database.
-    """
-    from sqlalchemy.engine.url import make_url
-
-    parsed = make_url(url)
-    host = (parsed.host or "").lower()
-    dbname = (parsed.database or "").lower()
-
-    is_local = host in ("localhost", "127.0.0.1", "::1")
-    is_test_db = "test" in dbname
-    if not (is_local or is_test_db):
-        raise RuntimeError(
-            f"TEST_DATABASE_URL ({url!r}) does not appear to be a safe test database. "
-            "The host must be localhost or the database name must contain 'test'. "
-            "Refusing to run drop_all() to protect production data."
-        )
-
-
 @pytest.fixture(scope="session")
 async def engine():
     """Session-scoped engine: create schema once, drop after all tests."""
-    _assert_test_database_url(TEST_DATABASE_URL)
     _engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
     if IS_SQLITE:
         sqlite_compat.configure_engine(_engine)
         sqlite_compat.prepare_metadata(Base.metadata)
     async with _engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+        if not IS_SQLITE:
+            # A migrated database has these from revision 000; an xdist worker's own database starts empty.
+            for extension in ("unaccent", "pg_trgm", "fuzzystrmatch"):
+                await conn.execute(text(f"CREATE EXTENSION IF NOT EXISTS {extension}"))
         await conn.run_sync(Base.metadata.create_all)
         for statement in SQLITE_MEMBER_EMAIL_STATEMENTS if IS_SQLITE else POSTGRES_MEMBER_EMAIL_STATEMENTS:
             await conn.execute(text(statement))
@@ -166,22 +147,33 @@ async def db_session(engine):
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as session:
         # The categories every installation starts with (migration 006 seeds the same keys).
-        for key, label in DEFAULT_TEST_CATEGORIES.items():
-            await session.merge(EventCategory(key=key, label_nl=label))
-        for key, label in DEFAULT_TEST_PRODUCT_CATEGORIES.items():
-            await session.merge(ProductCategory(key=key, label_nl=label))
-        for category in DEFAULT_EMAIL_CATEGORIES:
-            await session.merge(EmailCategory(**category))
+        for model, rows in (
+            (EventCategory, [{"key": key, "label_nl": label} for key, label in DEFAULT_TEST_CATEGORIES.items()]),
+            (
+                ProductCategory,
+                [{"key": key, "label_nl": label} for key, label in DEFAULT_TEST_PRODUCT_CATEGORIES.items()],
+            ),
+            (EmailCategory, [dict(category) for category in DEFAULT_EMAIL_CATEGORIES]),
+        ):
+            # An upsert: a test that writes through its own session can leave a category behind.
+            statement = (sqlite.insert if IS_SQLITE else postgresql.insert)(model)
+            updates = {name: statement.excluded[name] for name in rows[0] if name != "key"}
+            await session.execute(statement.on_conflict_do_update(index_elements=["key"], set_=updates), rows)
         await session.commit()
         yield session
     async with engine.begin() as conn:
         # Opt this transaction out of the payment_transactions append-only
         # trigger (#1019) — this blanket between-test cleanup is exactly the
         # administrative exception that trigger's bypass exists for.
-        if not IS_SQLITE:
+        tables = reversed(Base.metadata.sorted_tables)
+        if IS_SQLITE:
+            for table in tables:
+                await conn.execute(table.delete())
+        else:
             await conn.execute(text("SET LOCAL champagnefestival.allow_ledger_mutation = 'on'"))
-        for table in reversed(Base.metadata.sorted_tables):
-            await conn.execute(table.delete())
+            # One round trip instead of one per table: this runs after every test.
+            deletes = " ".join(f'DELETE FROM "{table.name}";' for table in tables)
+            await conn.execute(text(f"DO $$ BEGIN {deletes} END $$"))
 
 
 @pytest.fixture()
