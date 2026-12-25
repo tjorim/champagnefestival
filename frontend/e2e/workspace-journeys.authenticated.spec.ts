@@ -24,11 +24,9 @@ for (const roles of [
     await page.goto("/check-in");
     await expect(page.locator("#check-in")).toBeVisible();
     await page.evaluate(async () => {
-      const browserPath = "/src/mocks/browser.ts";
-      const httpPath = "/node_modules/msw/lib/http/index.js";
-      const { worker } = await import(/* @vite-ignore */ browserPath);
-      const { http, HttpResponse }: typeof import("msw/http") = await import(
-        /* @vite-ignore */ httpPath
+      const path = "/e2e/mocks.js";
+      const { worker, http, HttpResponse }: typeof import("./mocks") = await import(
+        /* @vite-ignore */ path
       );
       worker.use(
         http.get("/api/me/membership", () =>

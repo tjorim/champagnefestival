@@ -9,7 +9,7 @@ for (const preference of ["light", "dark"] as const) {
         (variant) => localStorage.setItem("champagnefestival:visualTheme", variant),
         theme.value,
       );
-      await page.route("**/src/main.tsx", (route) => route.abort());
+      await page.route("**/assets/index-*.js", (route) => route.abort());
       await page.goto("/");
       const mode = theme.colorMode === "system" ? preference : theme.colorMode;
       await expect(page.locator("html")).toHaveAttribute("data-visual-theme", theme.value);

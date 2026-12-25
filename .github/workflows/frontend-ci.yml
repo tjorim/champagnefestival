@@ -65,12 +65,11 @@ jobs:
       - name: Validate UI maintenance inventory
         run: pnpm run ui:test && pnpm run ui:check
 
-  # E2E runs as four shards (one worker each, because concurrent cold Vite loads cause
-  # contention), the production signage suite in parallel, and an aggregate job. The
-  # aggregate is named `Frontend / E2E Tests (Chromium)`. See
-  # frontend/e2e/README.md ("CI sharding") for the measurements behind these numbers.
+  # E2E runs as two shards of four workers against a build of the app, the production signage
+  # suite in parallel, and an aggregate job. The aggregate is named `Frontend / E2E Tests
+  # (Chromium)`. See frontend/e2e/README.md ("CI sharding").
   e2e-shard:
-    name: E2E shard ${{ matrix.shard }}/4
+    name: E2E shard ${{ matrix.shard }}/2
     runs-on: ubuntu-latest
     # A stuck or systematically failing run (retries double it) must not occupy a runner for hours.
     timeout-minutes: 30
@@ -81,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2]
 
     steps:
       - name: Checkout
@@ -105,8 +104,28 @@ jobs:
       - name: Compile Paraglide messages
         run: pnpm run paraglide:compile
 
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-chromium-${{ steps.playwright.outputs.version }}
+
+      # The browser zoom tests load an extension, which needs the full Chromium next to the headless shell.
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install chromium --with-deps
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium
+
+      # The runner image has these libraries already; apt only runs once one goes missing.
+      - name: Install missing Chromium system dependencies
+        run: |
+          browsers=$(find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \))
+          test -n "$browsers"
+          if ldd $browsers | grep 'not found'; then pnpm exec playwright install-deps chromium; fi
 
       # Pull requests and pushes to main run the default theme only (every width and colour
       # scheme of it); the other eight themes repeat the same specs and are temporary until one
@@ -117,9 +136,9 @@ jobs:
           E2E_SKIP_THEMES: classic|riviera|cuvee|remuage|millesime|rose|affiche|billet
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            pnpm exec playwright test --shard=${{ matrix.shard }}/4 --reporter=github,html
+            pnpm exec playwright test --shard=${{ matrix.shard }}/2 --reporter=github,html
           else
-            pnpm exec playwright test --grep-invert "$E2E_SKIP_THEMES" --shard=${{ matrix.shard }}/4 --reporter=github,html
+            pnpm exec playwright test --grep-invert "$E2E_SKIP_THEMES" --shard=${{ matrix.shard }}/2 --reporter=github,html
           fi
 
       - name: Upload Playwright report
@@ -160,8 +179,28 @@ jobs:
       - name: Compile Paraglide messages
         run: pnpm run paraglide:compile
 
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-chromium-${{ steps.playwright.outputs.version }}
+
+      # The browser zoom tests load an extension, which needs the full Chromium next to the headless shell.
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install chromium --with-deps
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium
+
+      # The runner image has these libraries already; apt only runs once one goes missing.
+      - name: Install missing Chromium system dependencies
+        run: |
+          browsers=$(find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \))
+          test -n "$browsers"
+          if ldd $browsers | grep 'not found'; then pnpm exec playwright install-deps chromium; fi
 
       - name: Run signage E2E tests
         run: pnpm exec playwright test --config playwright.signage.config.ts --reporter=github,html

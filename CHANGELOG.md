@@ -65,6 +65,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 ### Internal
 
 - CI and release checks take the backend's Python from `actions/setup-python`, so a new Python patch release no longer depends on uv knowing it.
+- The Playwright suite runs against a build of the app instead of the dev server, in two CI shards of four workers; CI caches Playwright's Chromium.
 - CI runs the backend checks when a file outside `backend/` that the backend tests read changes (`frontend/messages/`, `frontend/src/config/`, the frontend router, `docs/fixtures/`, `docs/file-storage-contract.md`, `AGENTS.md`), and the frontend checks when `docs/fixtures/` changes (#1833).
 - Write Paraglide messages as real files in both the dev server and the build, so a Vite build running beside the dev server no longer breaks it.
 - **Android:** the Hilt annotation processor reads Kotlin metadata with the library version that matches our Kotlin version, so a new Kotlin release no longer has to wait for a Dagger release.

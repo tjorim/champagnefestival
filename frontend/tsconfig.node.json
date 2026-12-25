@@ -28,6 +28,7 @@
     "playwright*.config.ts",
     "scripts/**/*.ts",
     "vite.config.ts",
+    "vite.e2e.config.ts",
     "vite.sw.config.ts",
     "vitest.config.ts"
   ]

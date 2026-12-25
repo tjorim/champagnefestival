@@ -33,5 +33,6 @@ export default defineConfig({
     command: `pnpm exec vite ${process.env.COMPATIBILITY_NATIVE_REACT ? "-c vite.compatibility.config.ts" : ""} --no-open --port 4191 --strictPort`,
     url: baseURL,
     reuseExistingServer: false,
+    env: { VITE_MSW: "true" },
   },
 });
