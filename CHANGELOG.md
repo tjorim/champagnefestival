@@ -65,7 +65,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 ### Internal
 
 - CI and release checks take the backend's Python from `actions/setup-python`, so a new Python patch release no longer depends on uv knowing it.
-- CI runs the backend tests with one worker per CPU (`pytest -n auto`), each worker on its own test database, and the cleanup between tests is one PostgreSQL round trip instead of one per table.
+- CI runs the backend tests with one worker per CPU (`pytest -n auto`), each worker on its own test database, the SQLite run has its own job, and the cleanup between tests is one PostgreSQL round trip instead of one per table.
 - CI runs the backend checks when a file outside `backend/` that the backend tests read changes (`frontend/messages/`, `frontend/src/config/`, the frontend router, `docs/fixtures/`, `docs/file-storage-contract.md`, `AGENTS.md`), and the frontend checks when `docs/fixtures/` changes (#1833).
 - Write Paraglide messages as real files in both the dev server and the build, so a Vite build running beside the dev server no longer breaks it.
 - **Android:** the Hilt annotation processor reads Kotlin metadata with the library version that matches our Kotlin version, so a new Kotlin release no longer has to wait for a Dagger release.

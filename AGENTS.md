@@ -241,8 +241,8 @@ them while the default setup is on, because GitHub rejects advanced-workflow upl
 The frontend job runs, in order: `pnpm install --frozen-lockfile`, `typecheck`, `lint`, `format:check`,
 `format:repo:check`, `test --coverage`, `build`, `bundle:test` and `bundle:check`, `locale:audit`, `check-message-parity` and
 `ui:test` with `ui:check`. The backend job runs `uv sync --locked`, `ruff check`, `ruff format --check`, `ty check`,
-the migration checks and `pytest -n auto` (PostgreSQL with `--cov` and its floor, then SQLite), where every worker has its
-own database.
+the migration checks and `pytest -n auto --cov` on PostgreSQL with the coverage floor; `Backend / Tests on SQLite` runs
+`pytest -n auto` on SQLite at the same time. Every worker has its own database.
 
 Future workflow additions should follow these conventions:
 - Event-day Android APK/manual workflows stay separate from normal frontend/backend CI.

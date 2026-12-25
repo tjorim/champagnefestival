@@ -72,9 +72,33 @@ jobs:
       - name: Test (PostgreSQL, with coverage floor)
         run: uv run pytest -n auto --cov
 
-      # The default for local development; keeps it working. Fast, so it costs little.
+  # The default for local development; keeps it working. On its own runner, so nobody waits for it.
+  backend-sqlite:
+    name: Tests on SQLite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # uv only installs interpreters released before it, so a new Python patch can be unknown to it.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: backend/.python-version
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+
+      - name: Install dependencies
+        run: uv sync --locked
+
       - name: Test (SQLite)
         env:
           TEST_DATABASE_URL: sqlite+aiosqlite:///${{ runner.temp }}/test_champagne.db
-          DATABASE_URL: sqlite+aiosqlite:///${{ runner.temp }}/test_champagne.db
         run: uv run pytest -n auto

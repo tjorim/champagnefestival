@@ -7,7 +7,7 @@ import os
 import pytest
 from fastapi import Request
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import insert, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -170,12 +170,11 @@ async def db_session(engine):
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as session:
         # The categories every installation starts with (migration 006 seeds the same keys).
-        for key, label in DEFAULT_TEST_CATEGORIES.items():
-            await session.merge(EventCategory(key=key, label_nl=label))
-        for key, label in DEFAULT_TEST_PRODUCT_CATEGORIES.items():
-            await session.merge(ProductCategory(key=key, label_nl=label))
-        for category in DEFAULT_EMAIL_CATEGORIES:
-            await session.merge(EmailCategory(**category))
+        event_categories = [{"key": key, "label_nl": label} for key, label in DEFAULT_TEST_CATEGORIES.items()]
+        product_categories = [{"key": key, "label_nl": label} for key, label in DEFAULT_TEST_PRODUCT_CATEGORIES.items()]
+        await session.execute(insert(EventCategory), event_categories)
+        await session.execute(insert(ProductCategory), product_categories)
+        await session.execute(insert(EmailCategory), [dict(category) for category in DEFAULT_EMAIL_CATEGORIES])
         await session.commit()
         yield session
     async with engine.begin() as conn:
