@@ -215,6 +215,9 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
 - `pnpm bundle:test` and `pnpm bundle:check` guard the bundle budgets (`frontend/bundle-budget.json`, `docs/bundle-budgets.md`);
   `pnpm ui:test` and `pnpm ui:check` guard the UI dependency inventory; `pnpm locale:audit` and `pnpm check-message-parity`
   guard interface strings and catalogues.
+- A `.test.ts` file belongs to Vitest's `logic` project: plain Node, no simulated browser, no mock server, and files share a
+  worker, so it must leave no global state behind. A `.test.tsx` file belongs to `browser`. List a `.test.ts` file that needs the DOM,
+  the mocked API or its own globals in `browserTests` in `frontend/vitest.config.ts`. `pnpm test --project logic` takes seconds.
 - Backend tests: `uv run pytest` (SQLite by default, PostgreSQL via `TEST_DATABASE_URL`; `requires_postgres` tests skip on
   SQLite). `test_openapi_snapshot` and `tests/test_response_models.py` enforce the API contract.
 - API fixtures must follow the fixture-contract rules in "API contract".
