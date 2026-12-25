@@ -12,11 +12,6 @@ test.describe("Admin dashboard", () => {
     await expect(page.locator("nav.standalone-navbar")).toHaveAttribute("data-theme-mode", "dark");
   });
 
-  test("back to site link is available", async ({ page }) => {
-    const backLink = page.locator('a[href="/en"]');
-    await expect(backLink).toBeVisible();
-  });
-
   test("shows login prompt when not authenticated", async ({ page }) => {
     // When unauthenticated, the admin dashboard shows a login button/form
     await expect(

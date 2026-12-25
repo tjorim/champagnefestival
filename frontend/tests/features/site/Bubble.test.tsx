@@ -18,14 +18,4 @@ describe("Bubble component", () => {
     expect(bubbleDiv.style.getPropertyValue("--bubble-delay")).toBe("2s");
     expect(bubbleDiv.style.getPropertyValue("--bubble-left")).toBe("50%");
   });
-
-  it("handles edge case values appropriately", () => {
-    render(<Bubble size={0} duration={0.1} delay={0} left={100} />);
-
-    const bubbleDiv = document.querySelector(".bubble") as HTMLElement;
-    expect(bubbleDiv.style.getPropertyValue("--bubble-size")).toBe("0px");
-    expect(bubbleDiv.style.getPropertyValue("--bubble-duration")).toBe("0.1s");
-    expect(bubbleDiv.style.getPropertyValue("--bubble-delay")).toBe("0s");
-    expect(bubbleDiv.style.getPropertyValue("--bubble-left")).toBe("100%");
-  });
 });

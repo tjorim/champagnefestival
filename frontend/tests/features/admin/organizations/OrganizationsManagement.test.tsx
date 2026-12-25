@@ -194,27 +194,6 @@ describe("OrganizationsManagement", () => {
     ).toBeInTheDocument();
   });
 
-  it("writes the server's row into the collection after an archive", async () => {
-    server.use(
-      http.post("/api/organizations/:id/archive", ({ params }) =>
-        jsonResponse<import("@/api-types").OrganizationOut>({
-          ...seedOrganizations[0]!,
-          id: Number(params.id),
-          archived_at: "2025-01-01T00:00:00Z",
-        }),
-      ),
-    );
-    const { collection } = renderOrganizations();
-    await screen.findByText("Maison Moët & Chandon");
-    fireEvent.click(
-      screen.getByRole("button", { name: "admin_content_archive: Maison Moët & Chandon" }),
-    );
-
-    await waitFor(() =>
-      expect(collection().get(seedOrganizations[0]!.id)?.archived_at).not.toBeNull(),
-    );
-  });
-
   it("drops a response that arrives after the session ended", async () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {

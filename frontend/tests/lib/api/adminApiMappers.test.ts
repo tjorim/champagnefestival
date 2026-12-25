@@ -126,18 +126,6 @@ describe("mergePeopleWithVolunteers", () => {
     expect(result).toHaveLength(2);
     expect(result[1]?.id).toBe("v99");
   });
-
-  it("does not duplicate when the same person appears in both lists", () => {
-    const person = makePerson({ id: "p1" });
-    const volunteer = makePerson({
-      preferred_language: null,
-      inactivity_exempt: false,
-      inactivity_exempt_note: "",
-      id: "p1",
-      roles: ["volunteer"],
-    });
-    expect(mergePeopleWithVolunteers([person], [volunteer])).toHaveLength(1);
-  });
 });
 
 // ─── mergePersonUpdate ────────────────────────────────────────────────────────

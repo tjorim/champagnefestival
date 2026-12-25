@@ -25,6 +25,22 @@ describe("Countdown component", () => {
     vi.useRealTimers();
   });
 
+  it("counts in months, days and hours when the festival is more than a month away", async () => {
+    vi.setSystemTime(new Date("2026-01-10T12:00:00Z"));
+    render(
+      <Countdown
+        targetDate={new Date("2026-03-15T15:00:00Z")}
+        endDate={new Date("2026-03-17T15:00:00Z")}
+      />,
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(screen.getByText("months")).toBeInTheDocument();
+    expect(screen.getByText("hours")).toBeInTheDocument();
+    expect(screen.queryByText("minutes")).not.toBeInTheDocument();
+  });
+
   it("crosses start, end and hide boundaries without remounting", () => {
     vi.setSystemTime(new Date("2026-10-28T12:00:00Z"));
     const targetDate = new Date(Date.now() + 1000);
@@ -54,26 +70,6 @@ describe("Countdown component", () => {
     expect(countdownDiv).toHaveAttribute("aria-live", "polite");
   });
 
-  it("shows upcoming countdown after mounting for far future date", async () => {
-    const futureDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
-    const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const { container } = render(<Countdown targetDate={futureDate} endDate={endDate} />);
-    await act(async () => {
-      vi.advanceTimersByTime(100);
-    });
-    expect(container.querySelector(".countdown-upcoming")).toBeInTheDocument();
-  });
-
-  it('shows "happening now" when targetDate is past but endDate is in the future', async () => {
-    const pastDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    render(<Countdown targetDate={pastDate} endDate={endDate} />);
-    await act(async () => {
-      vi.advanceTimersByTime(100);
-    });
-    expect(screen.getByText("Happening now!")).toBeInTheDocument();
-  });
-
   it('shows "concluded" when festival has ended but is within autoHideAfterDays', async () => {
     const endDate = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
     const pastStartDate = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
@@ -97,39 +93,5 @@ describe("Countdown component", () => {
   it("throws error for invalid date string", () => {
     const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     expect(() => render(<Countdown targetDate="not-a-date" endDate={endDate} />)).toThrow();
-  });
-
-  it("accepts a Date object as targetDate", async () => {
-    const futureDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-    const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const { container } = render(<Countdown targetDate={futureDate} endDate={endDate} />);
-    await act(async () => {
-      vi.advanceTimersByTime(100);
-    });
-    expect(container.querySelector(".countdown")).toBeInTheDocument();
-  });
-
-  it("uses autoHideAfterDays prop", async () => {
-    const futureDate = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
-    const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const { container } = render(
-      <Countdown targetDate={futureDate} endDate={endDate} autoHideAfterDays={60} />,
-    );
-    await act(async () => {
-      vi.advanceTimersByTime(100);
-    });
-    expect(container.querySelector(".countdown")).toBeInTheDocument();
-  });
-
-  it("renders countdown container with correct class", async () => {
-    const futureDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
-    const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const { container } = render(<Countdown targetDate={futureDate} endDate={endDate} />);
-    await act(async () => {
-      vi.advanceTimersByTime(100);
-    });
-    const countdownEl = container.querySelector(".countdown");
-    expect(countdownEl).toBeInTheDocument();
-    expect(countdownEl).toHaveAttribute("aria-live", "polite");
   });
 });

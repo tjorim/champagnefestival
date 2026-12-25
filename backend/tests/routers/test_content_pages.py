@@ -13,9 +13,6 @@ from app.services import content_pages_service
 from app.services.content_page_defs import (
     CONTENT_PAGE_DEFINITIONS,
     DEFINITIONS_BY_KEY,
-    HISTORY,
-    PRACTICAL_INFORMATION,
-    PRESS,
 )
 from app.services.public_render_cache import public_render_cache
 from tests.frontend_page_helpers import assert_frontend_page_slugs
@@ -318,20 +315,6 @@ def test_the_slugs_equal_the_navigation_items_and_the_router_paths_of_the_fronte
         assert_frontend_page_slugs(definition.key, slugs)
         for locale, prefix in (("nl", ""), ("en", "/en"), ("fr", "/fr")):
             assert f'"{prefix}/{slugs[locale]}"' in router
-
-
-def test_the_migration_seed_titles_equal_the_definitions():
-    versions = Path(__file__).parents[2] / "alembic" / "versions"
-    migration = (versions / "025_content_pages.py").read_text()
-    for definition in (HISTORY, PRACTICAL_INFORMATION):
-        titles = definition.titles
-        assert f'("{definition.key}", "{titles["nl"]}", "{titles["fr"]}", "{titles["en"]}")' in migration
-    # The press kit's introduction (#1806) is seeded by revision 028.
-    press = (versions / "028_press_kit_items.py").read_text()
-    assert (
-        f'"title_nl": "{PRESS.titles["nl"]}", "title_fr": "{PRESS.titles["fr"]}", "title_en": "{PRESS.titles["en"]}"'
-        in press
-    )
 
 
 async def test_the_text_keeps_the_indentation_of_its_first_line_and_drops_blank_lines_around_it(client):

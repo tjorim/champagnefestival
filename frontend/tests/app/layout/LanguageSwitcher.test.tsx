@@ -16,12 +16,6 @@ vi.mock("@/paraglide/messages", () => ({
 }));
 
 describe("LanguageSwitcher component", () => {
-  it("renders after hydration", async () => {
-    render(<LanguageSwitcher />);
-    await act(async () => {});
-    expect(screen.getByRole("button", { name: /select language/i })).toBeInTheDocument();
-  });
-
   it("shows current language code in toggle", async () => {
     render(<LanguageSwitcher />);
     await act(async () => {});

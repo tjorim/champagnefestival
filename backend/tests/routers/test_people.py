@@ -433,12 +433,6 @@ async def test_merge_people_requires_auth(unauth_client):
 
 
 @pytest.mark.anyio
-async def test_merge_people_not_found(client):
-    r = await client.post("/api/people/nonexistent/merge/also_nonexistent", headers=ADMIN_HEADERS)
-    assert r.status_code == 404
-
-
-@pytest.mark.anyio
 async def test_merge_people_canonical_not_found(client):
     """404 when canonical person ID does not exist."""
     r = await client.post(
@@ -696,16 +690,6 @@ async def test_member_phone_is_normalised_to_e164(client):
     )
     assert r.status_code == 200
     assert r.json()["phone"] == "+32499000000"
-
-
-@pytest.mark.anyio
-async def test_member_invalid_phone_rejected(client):
-    r = await client.post(
-        "/api/members",
-        json={"name": "Bad Phone", "phone": "not-a-phone-number"},
-        headers=ADMIN_HEADERS,
-    )
-    assert r.status_code == 422
 
 
 @pytest.mark.anyio

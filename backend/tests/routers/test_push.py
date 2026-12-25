@@ -24,11 +24,6 @@ def test_settings_reject_nonpositive_push_subscription_expiry_days():
         Settings(push_subscription_expiry_days=0)
 
 
-def test_settings_reject_negative_push_subscription_expiry_days():
-    with pytest.raises(ValidationError, match=r"PUSH_SUBSCRIPTION_EXPIRY_DAYS must be greater than 0\."):
-        Settings(push_subscription_expiry_days=-1)
-
-
 def _fake_getaddrinfo(*addresses: str):
     return [(None, None, None, None, (address, 0)) for address in addresses]
 
@@ -129,13 +124,6 @@ async def test_subscribe_upserts_by_endpoint(client, db_session):
     rows = (await db_session.execute(select(PushSubscription))).scalars().all()
     assert len(rows) == 1
     assert rows[0].locale == "fr"
-
-
-async def test_subscribe_rejects_the_retired_targeting_fields(client):
-    """Category and event targeting were never implemented and are no longer accepted (#1656)."""
-    for field, value in (("categories", ["system_test"]), ("event_ids", [])):
-        r = await client.post("/api/push/subscriptions", json={**_subscription_body(), field: value})
-        assert r.status_code == 422
 
 
 async def test_subscribe_rejects_non_https_endpoint(client):

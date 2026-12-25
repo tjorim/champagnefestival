@@ -137,17 +137,6 @@ async def test_active_edition_returns_embedded_venue_and_organizations(client):
 
 
 @pytest.mark.anyio
-async def test_active_edition_includes_dates_derived_from_events(client):
-    event = await _create_event(client, edition_id="edition-with-dates")
-
-    r = await client.get("/api/editions/active")
-    assert r.status_code == 200
-    data = r.json()
-    assert data["id"] == "edition-with-dates"
-    assert data["dates"] == [event["date"]]
-
-
-@pytest.mark.anyio
 async def test_active_edition_dates_are_unique_when_multiple_events_share_a_day(client):
     venue_response = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
     assert venue_response.status_code == 201

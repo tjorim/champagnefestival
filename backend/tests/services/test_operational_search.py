@@ -52,6 +52,14 @@ def test_table_reference_normalization_never_fuzzy_matches_nearby_number():
     assert rank_table_reference("12", table_id="tbl-312", table_name="Table 312") is None
 
 
+def test_part_of_a_table_name_ranks_below_the_whole_name():
+    whole = rank_table_reference("terrace", table_id="tbl-12", table_name="Terrace")
+    part = rank_table_reference("terr", table_id="tbl-12", table_name="Terrace")
+    assert whole is not None and part is not None
+    assert (whole.kind, part.kind) == ("exact", "substring")
+    assert whole.rank < part.rank
+
+
 def test_registration_lookup_supports_order_product_without_fuzzy_identifiers():
     match = best_registration_match(
         "Brut Reserve",

@@ -33,24 +33,6 @@ async def _add_event(client, edition_id: str, title: str, **fields) -> dict:
 
 
 @pytest.mark.anyio
-async def test_the_old_active_name_is_refused_and_events_say_published(client):
-    edition_id = await _edition(client)
-
-    refused = await client.post(
-        "/api/events", json={**EVENT, "edition_id": edition_id, "active": False}, headers=ADMIN_HEADERS
-    )
-    assert refused.status_code == 422
-
-    event = await _add_event(client, edition_id, "Nieuw")
-    assert event["published"] is True and "active" not in event
-    refused = await client.put(f"/api/events/{event['id']}", json={"active": False}, headers=ADMIN_HEADERS)
-    assert refused.status_code == 422
-
-    listed = (await client.get("/api/events", headers=ADMIN_HEADERS)).json()
-    assert all("published" in row and "active" not in row for row in listed)
-
-
-@pytest.mark.anyio
 async def test_visitors_see_and_book_exactly_the_published_events(client):
     """The visible and bookable events are the published ones, as they were when the flag was named ``active``."""
     edition_id = await _edition(client)

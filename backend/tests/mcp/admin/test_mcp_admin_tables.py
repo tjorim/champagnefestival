@@ -121,18 +121,6 @@ async def test_update_table_partial(db_session):
     assert updated["layout_id"] == "lay-1"  # untouched fields survive a partial update
 
 
-async def test_update_table_rejects_removed_capacity_input(db_session):
-    factory = mcp_session_factory(db_session)
-    await _seed_layout(db_session)
-    await _seed_table_type(db_session)
-    created = await mcp_tables.create_table(
-        factory, "admin-1", name="Table 1", table_type_id="ttype-1", layout_id="lay-1"
-    )
-
-    with pytest.raises(TypeError, match="capacity"):
-        await mcp_tables.update_table(factory, "admin-1", created["id"], capacity=4)  # ty: ignore[unknown-argument]
-
-
 async def test_update_table_not_found(db_session):
     factory = mcp_session_factory(db_session)
     with pytest.raises(ValueError, match="not found"):

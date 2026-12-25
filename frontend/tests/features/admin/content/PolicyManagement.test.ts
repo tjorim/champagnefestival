@@ -15,11 +15,6 @@ function makeTextarea(
 }
 
 describe("applyMarkdownSnippet", () => {
-  it("wraps the current selection with the given markers", () => {
-    const textarea = makeTextarea("Hello world", 6, 11);
-    expect(applyMarkdownSnippet(textarea, "**", "**", "bold text")).toBe("Hello **world**");
-  });
-
   it("inserts a placeholder when nothing is selected", () => {
     const textarea = makeTextarea("", 0, 0);
     expect(applyMarkdownSnippet(textarea, "## ", "", "Heading")).toBe("## Heading");

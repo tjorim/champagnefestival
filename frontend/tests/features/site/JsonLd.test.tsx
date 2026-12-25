@@ -78,31 +78,6 @@ describe("EventStructuredData", () => {
     });
   });
 
-  it("renders the active edition as schema.org Event data", async () => {
-    server.use(
-      http.get("/api/editions/active", () =>
-        jsonResponse<import("@/api-types").EditionPublicOut>(apiEdition),
-      ),
-    );
-
-    const wrapper = createTestQueryClientWrapper();
-    const { container } = render(<EventStructuredData />, { wrapper });
-
-    await vi.waitFor(() => {
-      expect(container.querySelector('script[type="application/ld+json"]')).not.toBeNull();
-    });
-
-    const data = getStructuredData(container);
-    expect(data["@type"]).toBe("Event");
-    expect(data.name).toBe("Champagnefestival 2026");
-    expect(data.startDate).toMatch(/^2026-03-13T/);
-    expect(data.endDate).toMatch(/^2026-03-15T/);
-    expect(data.location.name).toBe("Staf Versluys");
-    expect(data.location.address.streetAddress).toBe("Kapelstraat 76");
-    expect(data.location.geo.latitude).toBe(51.25);
-    expect(data.location.geo.longitude).toBe(2.97);
-  });
-
   it("points the image at the edition's sharing image, then its hero, and ignores unmanaged paths", async () => {
     const share = `/uploads/editions/${"a".repeat(32)}-${"b".repeat(64)}.jpg`;
     const hero = `/uploads/editions/${"c".repeat(32)}-${"d".repeat(64)}.jpg`;

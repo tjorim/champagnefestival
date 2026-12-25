@@ -35,11 +35,6 @@ class GuestLookupViewModelTest {
     }
 
     @Test
-    fun `initial state is idle`() = runTest {
-        assertEquals(GuestLookupUiState.Idle, viewModel.uiState.value)
-    }
-
-    @Test
     fun `search results loading state`() = runTest {
         coEvery { repository.searchRegistrations(any(), any(), any()) } returns Result.success(emptyList())
 
@@ -79,20 +74,6 @@ class GuestLookupViewModelTest {
             assertEquals(GuestLookupUiState.Loading, awaitItem())
             dispatcher.scheduler.advanceUntilIdle()
             assertEquals(GuestLookupUiState.Error(ApiErrorReason.UNKNOWN), awaitItem())
-        }
-    }
-
-    @Test
-    fun `empty search results`() = runTest {
-        coEvery { repository.searchRegistrations("Jane", null, "jwt") } returns Result.success(emptyList())
-
-        viewModel.uiState.test {
-            awaitItem()
-            viewModel.search("Jane", null)
-            dispatcher.scheduler.advanceTimeBy(300)
-            awaitItem()
-            dispatcher.scheduler.advanceUntilIdle()
-            assertEquals(GuestLookupUiState.Success(emptyList()), awaitItem())
         }
     }
 

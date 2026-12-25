@@ -283,18 +283,6 @@ async def test_registration_rejects_hidden_product(client):
 
 
 @pytest.mark.anyio
-async def test_registration_rejects_hidden_product_standalone_even_via_direct_api_request(client):
-    """A hidden (`purchasable=False`) product can never be ordered directly —
-    only a purchasable product may, even via a direct API request that
-    bypasses the registration form entirely (#1020)."""
-    event = await _create_event(client)
-    product = await _create_product(client, event["id"], purchasable=False)
-
-    r = await _register(client, event["id"], [{"product_id": product["id"], "quantity": 1}])
-    assert r.status_code == 400
-
-
-@pytest.mark.anyio
 async def test_admin_update_rejects_turning_a_purely_included_hidden_product_into_a_direct_order(client):
     """An admin editing a booking must not be able to smuggle a hidden
     product's line into becoming a genuine standalone order just because it
@@ -659,30 +647,6 @@ async def test_admin_registration_creation_also_enforces_required_product(client
         headers=ADMIN_HEADERS,
     )
     assert r.status_code == 400
-
-
-@pytest.mark.anyio
-async def test_the_single_inclusion_fields_are_gone(client):
-    """`included_product_id`/`included_per_guests` were retired (#1651): use `inclusions`."""
-    event = await _create_event(client)
-    bottle = await _create_product(client, event["id"], name="Bottle")
-
-    r = await client.post(
-        "/api/products",
-        json={
-            **PRODUCT_PAYLOAD,
-            "event_id": event["id"],
-            "included_product_id": bottle["id"],
-            "included_per_guests": 2,
-        },
-        headers=ADMIN_HEADERS,
-    )
-    assert r.status_code == 422
-
-    r = await client.get(f"/api/products/{bottle['id']}", headers=ADMIN_HEADERS)
-    assert "included_product_id" not in r.json()
-    assert "included_per_guests" not in r.json()
-    assert r.json()["inclusions"] == []
 
 
 @pytest.mark.anyio

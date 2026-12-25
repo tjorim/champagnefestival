@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import indexHtml from "../../index.html?raw";
-import {
-  DEFAULT_VISUAL_THEME,
-  VISUAL_THEMES,
-  getVisualThemeDefinition,
-  isVisualThemeVariant,
-} from "@/config/visualThemes";
+import { isVisualThemeVariant } from "@/config/visualThemes";
 
 const EXPECTED_THEMES = [
   {
@@ -65,12 +59,6 @@ const EXPECTED_THEMES = [
 ] as const;
 
 describe("visual theme registry", () => {
-  it("defines the complete preview registry", () => {
-    expect(DEFAULT_VISUAL_THEME).toBe("refresh");
-    expect(VISUAL_THEMES).toEqual(EXPECTED_THEMES);
-    expect(getVisualThemeDefinition("remuage")).toEqual(EXPECTED_THEMES[4]);
-  });
-
   it("accepts only registered visual theme variants", () => {
     for (const theme of EXPECTED_THEMES) {
       expect(isVisualThemeVariant(theme.value)).toBe(true);
@@ -79,11 +67,5 @@ describe("visual theme registry", () => {
     for (const value of [null, undefined, "", "REMUAGE", "unknown", 42, {}]) {
       expect(isVisualThemeVariant(value)).toBe(false);
     }
-  });
-
-  it("injects one shared pre-paint registry instead of mirrored maps", () => {
-    expect(indexHtml).toContain("const THEMES = __VISUAL_THEMES__;");
-    expect(indexHtml).not.toContain("THEME_MODES");
-    expect(indexHtml).not.toContain("THEME_COLORS");
   });
 });

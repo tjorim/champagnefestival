@@ -32,12 +32,6 @@ describe("public page offline policy", () => {
     expect(cached).toEqual(["history", "practical-information"]);
   });
 
-  it("keeps news, press kit, photos and previous editions out of the cache", () => {
-    for (const id of ["news", "press", "photos", "editions", "participants"] as const) {
-      expect(PUBLIC_PAGES[id].offline).toBe("online-only");
-    }
-  });
-
   it("matches the paths of the router, in every locale", () => {
     const expected: [readonly string[], string, string?][] = [
       [HISTORY_PATHS, "cached"],

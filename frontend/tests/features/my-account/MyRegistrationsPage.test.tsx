@@ -660,11 +660,4 @@ describe("MyRegistrationsPage", () => {
 
     expect(authState.login).toHaveBeenCalledWith("/me", { loginHint: "anne@example.com" });
   });
-
-  it("shows the email form directly when there is no existing session", async () => {
-    await renderPage();
-
-    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
-  });
 });

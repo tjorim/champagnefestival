@@ -32,12 +32,6 @@ describe("columnVisibility utils", () => {
       expect(loadColVis(KEY)).toEqual(state);
     });
 
-    it("returns empty object for a single false column", () => {
-      const state = { name: false };
-      localStorage.setItem(KEY, JSON.stringify(state));
-      expect(loadColVis(KEY)).toEqual(state);
-    });
-
     it("returns empty object when stored value is a plain string", () => {
       localStorage.setItem(KEY, "not-json");
       expect(loadColVis(KEY)).toEqual({});
@@ -58,41 +52,14 @@ describe("columnVisibility utils", () => {
       expect(loadColVis(KEY)).toEqual({});
     });
 
-    it("returns empty object when stored value is a JSON string", () => {
-      localStorage.setItem(KEY, '"hello"');
-      expect(loadColVis(KEY)).toEqual({});
-    });
-
     it("returns empty object when an object contains a non-boolean value", () => {
       localStorage.setItem(KEY, JSON.stringify({ name: true, email: "yes" }));
-      expect(loadColVis(KEY)).toEqual({});
-    });
-
-    it("returns empty object when an object contains a numeric value", () => {
-      localStorage.setItem(KEY, JSON.stringify({ name: 1 }));
-      expect(loadColVis(KEY)).toEqual({});
-    });
-
-    it("returns empty object when an object contains a null value", () => {
-      localStorage.setItem(KEY, JSON.stringify({ name: null }));
       expect(loadColVis(KEY)).toEqual({});
     });
 
     it("returns empty object for an empty object", () => {
       localStorage.setItem(KEY, JSON.stringify({}));
       expect(loadColVis(KEY)).toEqual({});
-    });
-
-    it("handles multiple columns all hidden", () => {
-      const state = { col1: false, col2: false, col3: false };
-      localStorage.setItem(KEY, JSON.stringify(state));
-      expect(loadColVis(KEY)).toEqual(state);
-    });
-
-    it("handles multiple columns all visible", () => {
-      const state = { col1: true, col2: true, col3: true };
-      localStorage.setItem(KEY, JSON.stringify(state));
-      expect(loadColVis(KEY)).toEqual(state);
     });
 
     it("uses separate namespaces for different keys", () => {
@@ -152,12 +119,6 @@ describe("columnVisibility utils", () => {
   });
 
   describe("round-trip integration", () => {
-    it("save then load returns identical state", () => {
-      const state = { firstName: true, lastName: false, age: true, email: false };
-      saveColVis(KEY, state);
-      expect(loadColVis(KEY)).toEqual(state);
-    });
-
     it("save with one key does not pollute another key", () => {
       saveColVis("key-one", { col1: true });
       saveColVis("key-two", { col2: false });

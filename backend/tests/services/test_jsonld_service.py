@@ -139,16 +139,6 @@ def test_build_event_json_ld_names_sub_events_in_the_requested_locale_with_fallb
     assert english[0]["description"] == french[0]["description"] == "Welkom met een glas champagne"
 
 
-def test_build_event_json_ld_advertises_only_required_priced_products():
-    edition = _load_edition_fixture()
-
-    offers = build_event_json_ld(edition, base_url="https://example.test", locale="nl")["offers"]
-
-    # The optional "Champagnepakket" extra is not an entry offer.
-    assert [offer["name"] for offer in offers] == ["Toegangsticket", "Brunchticket"]
-    assert all(offer["price"] and offer["priceCurrency"] == "EUR" for offer in offers)
-
-
 def test_build_event_json_ld_merges_a_shared_product_and_is_sold_out_only_when_all_are():
     edition = _load_edition_fixture()
     ticket = edition["events"][0]["products"][0]

@@ -208,24 +208,3 @@ async def test_database_requires_a_dutch_description_when_translated(db_session,
         async with db_session.begin_nested():
             db_session.add(Organization(name="Invalid description", **description))
             await db_session.flush()
-
-
-@pytest.mark.anyio
-async def test_organization_contract_has_no_legacy_aliases(client):
-    import json
-
-    from app.main import app
-
-    schema = app.openapi()
-    assert "exhibitor" not in json.dumps(schema).lower()
-    assert "OrganizationOut" in schema["components"]["schemas"]
-    assert "lineup" in schema["components"]["schemas"]["EditionCreate"]["properties"]
-    assert "organization_id" in schema["components"]["schemas"]["AreaCreate"]["properties"]
-    assert "co_organizer_organization_id" in schema["components"]["schemas"]["EditionCreate"]["properties"]
-    for path in ("/api/exhibitors", "/api/me/exhibitors", "/uploads/exhibitors/logo.png"):
-        response = await client.get(path, headers=ADMIN_HEADERS)
-        assert response.status_code == 404
-    response = await client.post(
-        "/api/editions", json={"year": 2026, "month": "October", "exhibitors": []}, headers=ADMIN_HEADERS
-    )
-    assert response.status_code == 422

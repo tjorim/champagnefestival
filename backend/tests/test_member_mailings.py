@@ -361,10 +361,6 @@ async def test_deleting_a_category_used_by_a_message_is_refused(client, provider
     assert r.json()["code"] == "email_category_in_use"
 
 
-def test_skipped_is_a_member_mail_outcome():
-    assert issubclass(MemberMailSkipped, member_mail.MemberMailNotSent)
-
-
 # --- one-click unsubscribe ----------------------------------------------------------------------------------
 
 

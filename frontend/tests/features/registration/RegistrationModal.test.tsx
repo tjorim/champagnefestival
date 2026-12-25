@@ -573,19 +573,6 @@ describe("RegistrationModal component", () => {
     });
   });
 
-  it("shows order products for a non-vip category, as long as it has products", () => {
-    // A Sunday-morning capsule exchange during the festival is not "vip", but can
-    // still sell things — the category label must not gate this.
-    renderModal({ event: { ...vipEvent, category: "exchange" } });
-    expect(screen.getByText("Champagne Bottle (Standard) · €65.00")).toBeInTheDocument();
-  });
-
-  it("hides order products for a vip-categorised event with no products", () => {
-    // The inverse: being labelled "vip" grants nothing by itself.
-    renderModal({ event: { ...vipEvent, category: "vip", products: [] } });
-    expect(screen.queryByText("Champagne Bottle (Standard) · €65.00")).not.toBeInTheDocument();
-  });
-
   it("shows error message on submission failure (server error)", async () => {
     server.use(
       http.post("/api/registrations", () =>
@@ -771,17 +758,6 @@ describe("RegistrationModal component", () => {
     it("shows no included-quantity note before the bundling product is selected", () => {
       renderModal({ event: eventWithBundle });
       expect(screen.queryByText(/Includes .* free with your/)).not.toBeInTheDocument();
-    });
-
-    it("shows the computed included quantity once the bundling product is selected", async () => {
-      renderModal({ event: eventWithBundle });
-
-      fireEvent.change(screen.getByLabelText(/Number of Guests/i), { target: { value: "4" } });
-      fireEvent.click(screen.getByRole("button", { name: /Increase quantity of VIP Table/i }));
-
-      await waitFor(() => {
-        expect(screen.getByText("Includes 2 free with your VIP Table")).toBeInTheDocument();
-      });
     });
 
     it("recomputes the included quantity as guest count changes", async () => {

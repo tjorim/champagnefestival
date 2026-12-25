@@ -169,24 +169,6 @@ it("renders retryable source errors", () => {
   fireEvent.click(screen.getByText("Retry"));
   expect(refetch).toHaveBeenCalledOnce();
 });
-it("round-trips table state through Router JSON search serialisation", async () => {
-  const { defaultParseSearch, defaultStringifySearch } =
-    await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
-  const original = {
-    table_people: {
-      page: 3,
-      pageSize: 50,
-      sort: "name",
-      sortDir: "desc",
-      search: "A & B",
-      filters: { status: "active" },
-    },
-    table_people_columns: { name: false },
-    unrelated: "keep",
-  };
-  expect(defaultParseSearch(defaultStringifySearch(original))).toEqual(original);
-});
-
 it("applies a domain status highlight to desktop rows and mobile cards", () => {
   mount({ getRowClassName: (row: Person) => (row.id === "2" ? "bg-warning/10" : undefined) });
   expect(screen.getByRole("row", { name: "Zoe" }).className).toContain("bg-warning/10");

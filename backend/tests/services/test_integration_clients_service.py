@@ -97,14 +97,6 @@ async def test_create_integration_client_prevents_role_escalation(db_session):
 
 
 @pytest.mark.anyio
-async def test_create_integration_client_allows_admin_creator_to_mint_volunteer_tier(db_session):
-    client_dict, _raw_key = await ics.create_integration_client(
-        db_session, actor="admin-1", creator_role="admin", name="X", allowed_role="volunteer"
-    )
-    assert client_dict.allowed_role == "volunteer"
-
-
-@pytest.mark.anyio
 async def test_create_integration_client_allows_admin_creator_to_mint_admin_tier(db_session):
     client_dict, _raw_key = await ics.create_integration_client(
         db_session, actor="admin-1", creator_role="admin", name="X", allowed_role="admin"

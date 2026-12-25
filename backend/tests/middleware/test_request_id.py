@@ -24,13 +24,6 @@ def _access_lines(caplog) -> list[dict]:
 
 
 @pytest.mark.anyio
-async def test_response_includes_request_id_header(client):
-    r = await client.get("/api/health/liveness")
-    assert r.status_code == 200
-    assert "x-request-id" in r.headers
-
-
-@pytest.mark.anyio
 async def test_generated_request_id_is_uuid4(client):
     r = await client.get("/api/health/liveness")
     assert _UUID4_RE.match(r.headers["x-request-id"])

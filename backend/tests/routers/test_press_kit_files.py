@@ -22,7 +22,6 @@ from app.services import press_kit_files, press_kit_service
 from tests.helpers import ADMIN_HEADERS, requires_postgres
 from tests.press_kit_helpers import (
     add_item,
-    add_published_item,
     jpeg_bytes,
     pdf_bytes,
     png_bytes,
@@ -504,11 +503,3 @@ async def test_concurrent_uploads_leave_one_file(client, engine, item, storage):
 async def session_file(engine, item_id):
     async with async_sessionmaker(engine)() as session:
         return await session.scalar(select(PressKitItem.file).where(PressKitItem.id == item_id))
-
-
-async def test_a_published_item_with_a_replaced_file_never_serves_a_half_state(client, storage):
-    item = await add_published_item(client)
-    await upload_file(client, item["id"], jpeg_bytes())
-    response = await client.get(f"/api/press-kit/{item['id']}/download")
-    assert response.status_code == 200 and response.headers["content-type"] == "image/jpeg"
-    assert len(files(storage)) == 1

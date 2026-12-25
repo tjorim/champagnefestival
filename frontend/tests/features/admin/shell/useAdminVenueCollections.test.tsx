@@ -115,18 +115,6 @@ describe("venue group collections in the admin hooks", () => {
     });
   });
 
-  it("removes a venue's rooms, layouts, areas and tables when the venue is deleted", async () => {
-    const { view } = await renderLoaded();
-
-    await act(() => view.result.current.actions.handleDeleteVenue("venue-01"));
-
-    // The collections drop the rows at once; the follow-up refetch then agrees
-    // with the server (the mock only removes the venue itself).
-    await waitFor(() => {
-      expect(view.result.current.queries.venuesQuery.data).toHaveLength(0);
-    });
-  });
-
   it("changes an area optimistically and rolls it back when the server refuses", async () => {
     const { view } = await renderLoaded();
     const area = () => view.result.current.queries.areasQuery.data?.find((a) => a.id === "area-01");

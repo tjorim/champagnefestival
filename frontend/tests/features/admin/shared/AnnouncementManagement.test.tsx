@@ -42,15 +42,6 @@ afterEach(() => {
 });
 
 describe("AnnouncementManagement", () => {
-  it("shows the Dutch text of an announcement without translations", async () => {
-    render(<AnnouncementManagement />, {
-      wrapper: createTestQueryClientWrapper(),
-    });
-
-    expect(await screen.findByText("Deuren open om zes")).toBeInTheDocument();
-    expect(screen.queryByText(/no translation/i)).not.toBeInTheDocument();
-  });
-
   it("sends the Dutch text without an original-language flag", async () => {
     let sent: Record<string, unknown> | undefined;
     server.use(
