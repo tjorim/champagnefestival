@@ -65,6 +65,8 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 - Remove tests that could not fail, repeated another test or the type checker, or checked that a removed feature is still gone, and check fewer repeats of the same page per language.
 - Render the public pages from a registry (#1801, step 3 of #1670): `backend/app/services/public_page_defs.py` lists each page's translated slug per locale, metadata, readable fallback fragment and published instances, and the routes, wrong-locale slug redirects (301), canonical and hreflang links and `/sitemap.xml` are generated from it. `/` and `/privacy` render as before. The static `frontend/public/sitemap.xml` and its template are gone: the backend serves the sitemap, so `tjorim/apps` must route `/sitemap.xml` to the API before this is deployed (see `docs/decisions/992-live-public-render.md`). An unpublished page now 404s instead of serving its last render.
+- `uv run pytest` runs the full backend suite in parallel, as CI already did; a selection of tests still runs serially.
+- Every backend test run gets a SQLite file of its own, so runs in two worktrees at the same time no longer share one.
 - Browser tests get a port of their own per checkout and always start their own server, so a local run no longer tests the app of another worktree.
 - CI and release checks take the backend's Python from `actions/setup-python`, so a new Python patch release no longer depends on uv knowing it.
 - The Playwright suite runs against a build of the app instead of the dev server, in two CI shards of four workers; CI caches Playwright's Chromium.
