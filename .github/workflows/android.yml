@@ -31,17 +31,10 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Static analysis
-        run: ./gradlew ktlintCheck detekt
-
-      - name: Lint
-        run: ./gradlew lintDebug
-
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
-
-      - name: Assemble debug APK
-        run: ./gradlew assembleDebug
+      # One invocation, so Gradle starts once, runs independent tasks side by side and compiles shared inputs once.
+      # `--continue` still reports every failing check.
+      - name: Static analysis, lint, unit tests and debug build
+        run: ./gradlew --continue ktlintCheck detekt lintDebug testDebugUnitTest assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
