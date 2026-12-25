@@ -109,6 +109,10 @@ async function editors(page: Page) {
     exact: true,
   });
   await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  // The dialog takes focus back one frame after the clicked Save button is gone; focus the checkbox after that.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
   await confirm.focus();
   await page.keyboard.press("Space");
   await expect(confirm).toBeChecked();
