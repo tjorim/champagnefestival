@@ -64,6 +64,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Internal
 
+- CI runs the frontend unit tests in two parallel jobs and the browser tests in three; the coverage floors are checked on the merged result.
 - Browser tests get a port of their own per checkout and always start their own server, so a local run no longer tests the app of another worktree.
 - CI and release checks take the backend's Python from `actions/setup-python`, so a new Python patch release no longer depends on uv knowing it.
 - The Playwright suite runs against a build of the app instead of the dev server, in two CI shards of four workers; CI caches Playwright's Chromium.
