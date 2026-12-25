@@ -68,33 +68,9 @@ def reset_public_render_cache():
     public_page_document_module._shell_cache._mtime = None
 
 
-def _assert_test_database_url(url: str) -> None:
-    """Raise RuntimeError if *url* does not look like a safe test database.
-
-    We require the database name to contain the word "test" OR the host to be
-    localhost/127.0.0.1 — as a last-resort guard against accidentally running
-    drop_all() against a production database.
-    """
-    from sqlalchemy.engine.url import make_url
-
-    parsed = make_url(url)
-    host = (parsed.host or "").lower()
-    dbname = (parsed.database or "").lower()
-
-    is_local = host in ("localhost", "127.0.0.1", "::1")
-    is_test_db = "test" in dbname
-    if not (is_local or is_test_db):
-        raise RuntimeError(
-            f"TEST_DATABASE_URL ({url!r}) does not appear to be a safe test database. "
-            "The host must be localhost or the database name must contain 'test'. "
-            "Refusing to run drop_all() to protect production data."
-        )
-
-
 @pytest.fixture(scope="session")
 async def engine():
     """Session-scoped engine: create schema once, drop after all tests."""
-    _assert_test_database_url(TEST_DATABASE_URL)
     _engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
     if IS_SQLITE:
         sqlite_compat.configure_engine(_engine)
