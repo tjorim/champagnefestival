@@ -293,11 +293,13 @@ export default function EditionModal({
 
   const allOrganizations = organizations;
   const isEdit = !!record;
-  const values = useSelector(form.atom, (s) => s.values);
+  const dirty = useSelector(form.atom, (s) =>
+    isDraftDirty(draftOf(s.values), draftOf(defaultValues)),
+  );
   const { requestClose, confirmDialog } = useDirtyDismiss({
     // Compare the lineup by id, role and level: loading the organization list enriches the
     // entries (archived) without the user changing anything.
-    dirty: isDraftDirty(draftOf(values), draftOf(defaultValues)),
+    dirty,
     busy: saveEditionMutation.isPending,
     onDismiss: onHide,
   });

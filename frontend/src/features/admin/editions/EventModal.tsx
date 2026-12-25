@@ -212,9 +212,9 @@ export default function EventModal({
   const effectiveDate = isFestival ? dateValue : dateValue || derivedStandaloneDate;
 
   const isEdit = !!record;
-  const values = useSelector(form.atom, (s) => s.values);
+  const dirty = useSelector(form.atom, (s) => isDraftDirty(s.values, defaultValues));
   const { requestClose, confirmDialog } = useDirtyDismiss({
-    dirty: isDraftDirty(values, defaultValues),
+    dirty,
     busy: saving,
     onDismiss: onHide,
   });
@@ -481,8 +481,10 @@ export default function EventModal({
                         />
                       )}
                     </form.Field>
-                    <form.Subscribe selector={(state) => state.values}>
-                      {(values) => (
+                    <form.Subscribe
+                      selector={(state) => [state.values.title_nl, state.values[title]] as const}
+                    >
+                      {([sourceText, targetText]) => (
                         <OrganizationTranslationSuggestion
                           key={`${show}-${initial?.id ?? "new"}-title-${language}`}
                           url="/api/events/translation"
@@ -490,8 +492,8 @@ export default function EventModal({
                           maxLength={EVENT_TRANSLATION_LIMIT}
                           source="nl"
                           target={language}
-                          text={values.title_nl}
-                          targetText={values[title]}
+                          text={sourceText}
+                          targetText={targetText}
                           onDraft={(text) => form.setFieldValue(title, text.slice(0, 200))}
                         />
                       )}
@@ -514,8 +516,12 @@ export default function EventModal({
                         />
                       )}
                     </form.Field>
-                    <form.Subscribe selector={(state) => state.values}>
-                      {(values) => (
+                    <form.Subscribe
+                      selector={(state) =>
+                        [state.values.description_nl, state.values[description]] as const
+                      }
+                    >
+                      {([sourceText, targetText]) => (
                         <OrganizationTranslationSuggestion
                           key={`${show}-${initial?.id ?? "new"}-description-${language}`}
                           url="/api/events/translation"
@@ -523,8 +529,8 @@ export default function EventModal({
                           maxLength={EVENT_TRANSLATION_LIMIT}
                           source="nl"
                           target={language}
-                          text={values.description_nl}
-                          targetText={values[description]}
+                          text={sourceText}
+                          targetText={targetText}
                           onDraft={(text) => form.setFieldValue(description, text)}
                         />
                       )}

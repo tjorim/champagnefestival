@@ -128,9 +128,9 @@ export default function OrganizationModal({
       setDebouncedPersonQuery("");
     }
   }
-  const values = useSelector(form.atom, (s) => s.values);
+  const dirty = useSelector(form.atom, (s) => isDraftDirty(s.values, defaultValues));
   const { requestClose, confirmDialog } = useDirtyDismiss({
-    dirty: isDraftDirty(values, defaultValues),
+    dirty,
     busy: saving,
     onDismiss: onHide,
   });
@@ -394,16 +394,23 @@ export default function OrganizationModal({
                         />
                       )}
                     </form.Field>
-                    <form.Subscribe selector={(state) => state.values}>
-                      {(values) => (
+                    <form.Subscribe
+                      selector={(state) =>
+                        [
+                          state.values.description_nl,
+                          state.values[`description_${language}`],
+                        ] as const
+                      }
+                    >
+                      {([sourceText, targetText]) => (
                         <OrganizationTranslationSuggestion
                           key={`${show}-${initial?.id ?? "new"}-${language}`}
                           url="/api/organizations/translation"
 
                           source="nl"
                           target={language}
-                          text={values.description_nl}
-                          targetText={values[`description_${language}`]}
+                          text={sourceText}
+                          targetText={targetText}
                           onDraft={(text) => form.setFieldValue(`description_${language}`, text)}
                           admin
                         />
