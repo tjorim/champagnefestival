@@ -10,6 +10,52 @@ import { defineConfig } from "vitest/config";
 // resolves there during tests. Remove this when the mocks no longer need it.
 const paraglideTestDir = resolve(import.meta.dirname, ".vitest/paraglide");
 
+// Tests in a `.test.ts` file run in plain Node: no simulated browser, no mock server, and files share a worker. These
+// need one of the three, because they touch the DOM, call the mocked API or change global state.
+const browserTests = [
+  "tests/app/searchParams.test.ts",
+  "tests/config/localePath.pages.test.ts",
+  "tests/config/localePath.test.ts",
+  "tests/config/oidc.test.ts",
+  "tests/config/publicPages.test.ts",
+  "tests/features/admin/content/PolicyManagement.test.ts",
+  "tests/features/admin/registrations/useRegistrationListQuery.test.ts",
+  "tests/features/admin/shared/AnnouncementManagement.test.ts",
+  "tests/features/admin/shared/adminRegistrationApi.test.ts",
+  "tests/features/admin/shared/columnVisibility.test.ts",
+  "tests/features/admin/shared/csvExport.test.ts",
+  "tests/features/admin/shell/useAdminQueries.test.ts",
+  "tests/features/admin/shell/useAdminRegistrationActions.test.ts",
+  "tests/features/admin/shell/useAdminSessionRecovery.test.ts",
+  "tests/features/admin/venue/adminVenueCollections.test.ts",
+  "tests/features/signage/export.test.ts",
+  "tests/hooks/useActiveEdition.scope.test.ts",
+  "tests/hooks/useActiveEdition.test.ts",
+  "tests/hooks/usePushSubscription.test.ts",
+  "tests/hooks/useTodayKey.test.ts",
+  "tests/lib/api/adminApi.test.ts",
+  "tests/lib/api/adminFetch.people.test.ts",
+  "tests/lib/api/adminFetch.registrations.test.ts",
+  "tests/lib/api/apiErrors.test.ts",
+  "tests/lib/api/apiErrors.volunteerConflict.test.ts",
+  "tests/lib/api/editionsApi.test.ts",
+  "tests/lib/api/eventWire.test.ts",
+  "tests/lib/api/generatedResponses.test.ts",
+  "tests/lib/api/myVolunteerApi.test.ts",
+  "tests/lib/api/publicOffline.test.ts",
+  "tests/lib/collections/adminOrganizationsCollection.test.ts",
+  "tests/lib/collections/adminRegistrationsCollection.liveEvents.test.ts",
+  "tests/lib/collections/adminRegistrationsCollection.test.ts",
+  "tests/lib/collections/adminTablesCollection.test.ts",
+  "tests/lib/editions/editionArtwork.test.ts",
+  "tests/lib/editions/pastEditionName.test.ts",
+  "tests/lib/press-kit/pressKitFile.test.ts",
+  "tests/mocks/mswFixtures.test.ts",
+  "tests/mocks/publicHandlers.test.ts",
+  "tests/sw/public.test.ts",
+  "tests/sw/signage.test.ts",
+];
+
 export default defineConfig({
   plugins: [
     // oxlint-disable-next-line @typescript-eslint/no-explicit-any -- paraglide plugin types don't match vitest's plugin type
@@ -28,15 +74,35 @@ export default defineConfig({
     ],
   },
   test: {
-    environment: "happy-dom",
-    environmentOptions: {
-      happyDOM: {
-        settings: { device: { prefersColorScheme: "dark" } },
-      },
-    },
     globals: true,
-    setupFiles: ["./tests/setup.ts"],
-    exclude: ["**/node_modules/**", "**/dist/**", "**/e2e/**"],
+    // A worker per CPU in CI, where nothing else runs. Vitest's default leaves one idle.
+    maxWorkers: process.env.CI ? "100%" : undefined,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "logic",
+          include: ["tests/**/*.test.ts", "scripts/**/*.test.{ts,mjs}"],
+          exclude: browserTests,
+          environment: "node",
+          isolate: false,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "browser",
+          include: ["tests/**/*.test.tsx", ...browserTests],
+          environment: "happy-dom",
+          environmentOptions: {
+            happyDOM: {
+              settings: { device: { prefersColorScheme: "dark" } },
+            },
+          },
+          setupFiles: ["./tests/setup.ts"],
+        },
+      },
+    ],
     coverage: {
       provider: "v8",
       include: ["src/**"],
