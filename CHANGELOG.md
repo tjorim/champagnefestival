@@ -64,6 +64,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Internal
 
+- CI runs the frontend unit tests in two parallel jobs and the browser tests in three; the coverage floors are checked on the merged result.
 - `uv run pytest` runs the full backend suite in parallel, as CI already did; a selection of tests still runs serially.
 - Every backend test run gets a SQLite file of its own, so runs in two worktrees at the same time no longer share one.
 - Browser tests get a port of their own per checkout and always start their own server, so a local run no longer tests the app of another worktree.

@@ -21,7 +21,7 @@ section should open `/admin?section=...`; `/admin` intentionally opens My tasks.
 
 ## CI sharding
 
-`Frontend CI` splits the Playwright run over two runners (`--shard=N/2`, four workers each) and
+`Frontend CI` splits the Playwright run over three runners (`--shard=N/3`, four workers each) and
 runs the production signage suite (`playwright.signage.config.ts`) on its own runner at the same
 time. Several workers share a runner well because a build loads as a handful of static files; the
 dev server sent every module separately and was the bottleneck.
@@ -32,7 +32,7 @@ and fails if any shard or the signage run failed, was cancelled or did not run.
 Each shard uploads its own HTML report (`playwright-report-N`, with traces for retried
 tests) and the signage run uploads `playwright-report-signage`. There is no merged report: a
 failing shard's job names the report to open. Changing the shard count means editing the
-matrix, the `--shard=N/2` flags and the job name in `.github/workflows/frontend-ci.yml`.
+matrix, the `--shard=N/3` flags and the job name in `.github/workflows/frontend-ci.yml`.
 
 Pull requests and pushes to `main` run the default theme only; the other themes are
 temporary and only manual runs (`workflow_dispatch`) cover all of them (553 tests, about
