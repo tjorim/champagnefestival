@@ -42,17 +42,6 @@ vi.mock("leaflet", () => ({
 const validCoordinates = { lat: 51.252562, lng: 2.974563 };
 
 describe("MapComponent", () => {
-  it("renders map container with valid coordinates", () => {
-    render(
-      <MapComponent
-        address="Kapelstraat 76"
-        location="Event Center"
-        coordinates={validCoordinates}
-      />,
-    );
-    expect(screen.getByTestId("map-container")).toBeInTheDocument();
-  });
-
   it("renders tile layer and marker", () => {
     render(
       <MapComponent

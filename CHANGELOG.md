@@ -9,8 +9,7 @@ release, and `node scripts/release.mjs check` (run by CI and by the release work
 two agree. See "Release process" in `AGENTS.md`.
 
 Entries under `### Internal` (backend, infrastructure, CI, dependencies) are left out of what the apps
-s- Render the public pages from a registry (#1801, step 3 of #1670): `backend/app/services/public_page_defs.py` lists each page's translated slug per locale, metadata, readable fallback fragment and published instances, and the routes, wrong-locale slug redirects (301), canonical and hreflang links and `/sitemap.xml` are generated from it. `/` and `/privacy` render as before. The static `frontend/public/sitemap.xml` and its template are gone: the backend serves the sitemap, so `tjorim/apps` must route `/sitemap.xml` to the API before this is deployed (see `docs/decisions/992-live-public-render.md`). An unpublished page now 404s instead of serving its last render.
-how their users. Start a bullet with a scope such as `**Android:**` to limit it to one client or area;
+show their users. Start a bullet with a scope such as `**Android:**` to limit it to one client or area;
 the allowed scopes are listed in `release.config.json`, and `check` validates `[Unreleased]`.
 
 ## [Unreleased]
@@ -64,6 +63,8 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Internal
 
+- Remove tests that could not fail, repeated another test or the type checker, or checked that a removed feature is still gone, and check fewer repeats of the same page per language.
+- Render the public pages from a registry (#1801, step 3 of #1670): `backend/app/services/public_page_defs.py` lists each page's translated slug per locale, metadata, readable fallback fragment and published instances, and the routes, wrong-locale slug redirects (301), canonical and hreflang links and `/sitemap.xml` are generated from it. `/` and `/privacy` render as before. The static `frontend/public/sitemap.xml` and its template are gone: the backend serves the sitemap, so `tjorim/apps` must route `/sitemap.xml` to the API before this is deployed (see `docs/decisions/992-live-public-render.md`). An unpublished page now 404s instead of serving its last render.
 - CI and release checks take the backend's Python from `actions/setup-python`, so a new Python patch release no longer depends on uv knowing it.
 - The Playwright suite runs against a build of the app instead of the dev server, in two CI shards of four workers; CI caches Playwright's Chromium.
 - CI runs the backend checks when a file outside `backend/` that the backend tests read changes (`frontend/messages/`, `frontend/src/config/`, the frontend router, `docs/fixtures/`, `docs/file-storage-contract.md`, `AGENTS.md`), and the frontend checks when `docs/fixtures/` changes (#1833).

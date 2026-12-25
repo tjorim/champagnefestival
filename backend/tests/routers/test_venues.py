@@ -36,26 +36,9 @@ async def test_venue_crud(client):
 
 
 @pytest.mark.anyio
-async def test_venue_is_created_unarchived_and_the_flag_is_not_a_request_field(client):
-    """A venue starts offered; archiving is its own operation (#1797), not a create/update field."""
-    r = await client.post("/api/venues", json={**VENUE_PAYLOAD, "active": False}, headers=ADMIN_HEADERS)
-    assert r.status_code == 422
-    r = await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)
-    assert r.status_code == 201
-    assert r.json()["archived_at"] is None
-    assert "active" not in r.json()
-
-
-@pytest.mark.anyio
 async def test_venue_requires_admin(unauth_client):
     r = await unauth_client.post("/api/venues", json=VENUE_PAYLOAD)
     assert r.status_code == 401
-
-
-@pytest.mark.anyio
-async def test_venue_get_not_found(client):
-    r = await client.get("/api/venues/nonexistent", headers=ADMIN_HEADERS)
-    assert r.status_code == 404
 
 
 @pytest.mark.anyio

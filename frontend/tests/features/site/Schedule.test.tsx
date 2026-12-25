@@ -149,12 +149,6 @@ describe("Schedule component", () => {
     expect(screen.getByText("No events")).toBeInTheDocument();
   });
 
-  it("renders day tabs", () => {
-    renderSchedule(<Schedule events={mockEvents} />);
-    expect(screen.getByText("vrijdag")).toBeInTheDocument();
-    expect(screen.getByText("zaterdag")).toBeInTheDocument();
-  });
-
   it("renders events for the default active day (Friday)", () => {
     renderSchedule(<Schedule events={mockEvents} />);
     expect(screen.getByRole("heading", { name: "Winery Tour" })).toBeInTheDocument();

@@ -16,10 +16,4 @@ describe("apiErrorMessage", () => {
       "These details conflict with an existing record.",
     );
   });
-
-  it("uses the translated fallback for an unknown code", () => {
-    const error = new ApiError("boom", { status: 500, code: "something_new" });
-
-    expect(apiErrorMessage(error, "fallback")).toBe("fallback");
-  });
 });

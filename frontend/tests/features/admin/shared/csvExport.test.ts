@@ -86,11 +86,6 @@ describe("exportToCsv", () => {
       exportToCsv("export.csv", [{ name: "Alice" }]);
       expect(capturedFilename()).toBe("export.csv");
     });
-
-    it("preserves filenames with spaces", () => {
-      exportToCsv("my export file.csv", [{ name: "Bob" }]);
-      expect(capturedFilename()).toBe("my export file.csv");
-    });
   });
 
   describe("UTF-8 BOM", () => {

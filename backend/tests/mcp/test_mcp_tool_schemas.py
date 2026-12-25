@@ -39,13 +39,6 @@ class TestTableTypeEnums:
         assert _optional_variants(props["shape"])[0]["enum"] == ["rectangle", "round"]
         assert _optional_variants(props["height_type"])[0]["enum"] == ["low", "high"]
 
-    async def test_create_rejects_arbitrary_string_via_schema(self, tool_schemas):
-        """Guards against #835's 'seated'/'standing' failing only at runtime:
-        the enum list itself is the client-visible contract now."""
-        props = tool_schemas["create_table_type"]["properties"]
-        assert "seated" not in props["height_type"]["enum"]
-        assert "standing" not in props["height_type"]["enum"]
-
 
 class TestEditionTypeEnum:
     async def test_create_edition_exposes_edition_type_enum(self, tool_schemas):

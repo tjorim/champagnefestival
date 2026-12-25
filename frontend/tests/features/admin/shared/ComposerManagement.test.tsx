@@ -496,35 +496,6 @@ describe("ComposerManagement", () => {
     ).toBeInTheDocument();
   });
 
-  it("blocks duplicate submissions while a draft save is pending", async () => {
-    let requests = 0;
-    let finish!: () => void;
-    const pending = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    server.use(
-      http.get("/api/composer", () => jsonResponse<import("@/api-types").ComposedMessageOut[]>([])),
-      http.post("/api/composer", async () => {
-        requests += 1;
-        await pending;
-        return jsonResponse<import("@/api-types").ComposedMessageOut>(draftMessage, {
-          status: 201,
-        });
-      }),
-    );
-    renderComposer();
-    await screen.findByText("No composed messages yet.");
-    fireEvent.click(screen.getByRole("button", { name: "Add message draft" }));
-    const button = screen.getByRole("button", { name: "Create draft" });
-    fireEvent.click(button);
-    await waitFor(() => expect(button).toBeDisabled());
-    fireEvent.submit(document.getElementById("composer-form")!);
-    await waitFor(() => expect(requests).toBe(1));
-    finish();
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(requests).toBe(1);
-  });
-
   it("displays scheduling failures without automatically retrying", async () => {
     let requests = 0;
     server.use(

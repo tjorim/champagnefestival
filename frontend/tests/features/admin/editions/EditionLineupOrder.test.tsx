@@ -1,4 +1,3 @@
-import { editionOut } from "@/mocks/data/builders";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -83,20 +82,5 @@ describe("EditionLineupOrder", () => {
   it("renders nothing for an empty lineup", () => {
     const { container } = render(<EditionLineupOrder entries={[]} {...handlers()} />);
     expect(container).toBeEmptyDOMElement();
-  });
-});
-
-describe("edition lineup wire shape", () => {
-  it("reads the lineup entries, preserving generated sponsor levels", () => {
-    const edition = editionOut({
-      id: "e",
-      lineup: [
-        { organization_id: 5, role: "producer", sponsor_tier: null, position: 0 },
-        { organization_id: 3, role: "sponsor", sponsor_tier: "partner", position: 1 },
-      ],
-    });
-
-    expect(edition.lineup.map((entry) => entry.organization_id)).toEqual([5, 3]);
-    expect(edition.lineup.map((entry) => entry.sponsor_tier)).toEqual([null, "partner"]);
   });
 });

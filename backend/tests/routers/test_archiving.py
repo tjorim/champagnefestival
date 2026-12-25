@@ -114,16 +114,6 @@ async def test_updating_an_archived_row_keeps_it_archived(client):
 
 
 @pytest.mark.anyio
-async def test_the_active_flag_is_no_longer_accepted(client):
-    organization = await _organization(client)
-    for body in ({"active": False}, {"archived_at": None}):
-        r = await client.put(f"/api/organizations/{organization['id']}", json=body, headers=ADMIN_HEADERS)
-        assert r.status_code == 422
-    r = await client.post("/api/stamp-cards/types", json={**STAMP_TYPE, "active": False}, headers=ADMIN_HEADERS)
-    assert r.status_code == 422
-
-
-@pytest.mark.anyio
 async def test_an_archived_stamp_card_type_cannot_be_selected_for_new_cards(client):
     card_type = await _stamp_type(client)
     await client.post(f"/api/stamp-cards/types/{card_type['id']}/archive", headers=ADMIN_HEADERS)

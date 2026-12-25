@@ -50,13 +50,6 @@ class CheckInViewModelTest {
     }
 
     @Test
-    fun `initial state is loading when registration is requested`() = runTest {
-        viewModel.uiState.test {
-            assertEquals(CheckInUiState.Loading, awaitItem())
-        }
-    }
-
-    @Test
     fun `success state on successful lookup`() = runTest {
         val registration = sampleRegistration()
         coEvery { repository.lookupRegistration("reg-1", "token") } returns Result.success(registration)

@@ -240,17 +240,6 @@ async def test_stamp_merge_preserves_card_snapshots(client):
     assert (await client.get(f"/api/registrations/{first['id']}")).json()["person_id"] == canonical["id"]
 
 
-def test_stamp_openapi_contract():
-    from app.main import app
-
-    schema = app.openapi()
-    assert schema["paths"]["/api/stamp-cards/types"]["post"]["responses"]["201"]["content"]["application/json"][
-        "schema"
-    ]["$ref"].endswith("/StampCardTypeOut")
-    assert "stamp_progress" in schema["components"]["schemas"]["CheckInOut"]["properties"]
-    assert "stamp_progress" in schema["components"]["schemas"]["RegistrationOut"]["properties"]
-
-
 @pytest.mark.anyio
 async def test_reward_due_filter_counts_and_export(client):
     _, _, registration = await setup_card(client, boxes=1)

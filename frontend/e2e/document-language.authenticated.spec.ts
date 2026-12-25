@@ -1,18 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-const ROUTES = ["/admin", "/me", "/check-in", "/venue-plan"] as const;
-const LOCALES = ["nl", "fr", "en"] as const;
-
-for (const locale of LOCALES) {
-  for (const path of ROUTES) {
-    test(`document language is ${locale} on ${path}`, async ({ page }) => {
-      await page.addInitScript((value) => localStorage.setItem("PARAGLIDE_LOCALE", value), locale);
-      await page.goto(path);
-      await expect(page.locator("html")).toHaveAttribute("lang", locale);
-    });
-  }
-}
-
 test("language menu changes the document language on /admin", async ({ page }) => {
   await page.addInitScript(() => {
     // Seed only the first load, so the locale the menu stores survives its reload.

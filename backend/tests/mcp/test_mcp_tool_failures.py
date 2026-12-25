@@ -447,14 +447,6 @@ class TestOverTheProtocol:
 
 
 class TestSearchCatalog:
-    async def test_entry_tools_are_listed_without_searching(self):
-        mcp = create_mcp_server(session_factory=MagicMock())
-
-        listed = {tool.name for tool in await mcp.list_tools()}
-
-        assert listed == {*ALWAYS_VISIBLE_TOOLS, "search_tools", "call_tool"}
-        assert "get_current_edition" in listed
-
     async def test_every_tool_is_found_by_its_own_name(self):
         # Hidden tools are only reachable through search; a tool whose name does not
         # retrieve it is effectively undiscoverable. Ranked over the full catalog
@@ -470,30 +462,6 @@ class TestSearchCatalog:
                 missing.append(tool.name)
 
         assert not missing, f"not retrievable by their own name: {missing}"
-
-    async def test_repeated_searches_follow_the_current_catalog(self):
-        # FastMCP 4.1 caches the search index; a tool registered after the first
-        # search must still be found, and an unchanged catalog must answer identically.
-        def book_table() -> str:
-            return "ok"
-
-        def cancel_booking() -> str:
-            return "ok"
-
-        mcp = _server_with_proxy(book_table=book_table)
-
-        async def names(query: str) -> list[str]:
-            return [
-                item["name"] for item in _structured(await mcp.call_tool("search_tools", {"query": query}))["result"]
-            ]
-
-        first = await names("booking")
-        assert await names("booking") == first
-        assert "cancel_booking" not in first
-
-        mcp.tool(cancel_booking)
-
-        assert "cancel_booking" in await names("cancel booking")
 
     async def test_search_results_stay_small_enough_to_return_ten(self):
         # max_results is 10 because the schemas are small; revisit it (Travel uses 5)

@@ -175,14 +175,6 @@ describe("CheckInPage", () => {
     });
   });
 
-  it("loads a QR credential from the fragment", async () => {
-    await renderPage(`/check-in?id=${SEED_REG_ID}#token=${encodeURIComponent(SEED_REG_TOKEN)}`);
-
-    await waitFor(() => {
-      expect(screen.getByText(SEED_REG_NAME)).toBeInTheDocument();
-    });
-  });
-
   it("does not accept a check-in credential from the query string", async () => {
     await renderPage(`/check-in?id=${SEED_REG_ID}&token=${SEED_REG_TOKEN}`);
 

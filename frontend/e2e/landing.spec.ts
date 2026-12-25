@@ -40,10 +40,6 @@ test.describe("Public landing page", () => {
   test("faq section exists on page", async ({ page }) => {
     await expect(page.locator("#faq")).toBeVisible();
   });
-
-  test("footer is rendered", async ({ page }) => {
-    await expect(page.locator("footer")).toBeVisible();
-  });
 });
 
 test.describe("Language links", () => {

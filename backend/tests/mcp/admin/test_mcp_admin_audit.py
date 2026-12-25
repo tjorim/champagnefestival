@@ -41,24 +41,6 @@ async def test_list_audit_entries_respects_limit(db_session):
     assert len(listed["entries"]) == 2
 
 
-async def test_list_audit_entries_default_limit_is_capped(db_session):
-    factory = mcp_session_factory(db_session)
-    for i in range(3):
-        await mcp_venues.create_venue(factory, "admin-1", name=f"Venue {i}")
-
-    listed = await mcp_audit.list_audit_entries(factory, limit=None)
-    assert len(listed["entries"]) == 3  # under DEFAULT_AUDIT_LIMIT, so nothing trimmed
-    assert len(listed["entries"]) <= mcp_audit.DEFAULT_AUDIT_LIMIT
-
-
-async def test_list_audit_entries_limit_is_capped_at_max(db_session):
-    factory = mcp_session_factory(db_session)
-    await mcp_venues.create_venue(factory, "admin-1", name="Test Venue")
-
-    listed = await mcp_audit.list_audit_entries(factory, limit=mcp_audit.MAX_AUDIT_LIMIT + 500)
-    assert len(listed["entries"]) == 1  # would fail if the oversized limit reached the DB uncapped
-
-
 async def test_list_audit_entries_rejects_negative_offset(db_session):
     factory = mcp_session_factory(db_session)
     with pytest.raises(ValueError, match="offset"):

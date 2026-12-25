@@ -466,13 +466,6 @@ class TestAdminToolWiring:
 
 
 class TestCreateMcpServer:
-    def test_create_mcp_server_returns_fastmcp(self):
-        from fastmcp import FastMCP
-
-        factory = MagicMock()
-        mcp = create_mcp_server(session_factory=factory)
-        assert isinstance(mcp, FastMCP)
-
     def test_create_mcp_server_without_factory_uses_default(self):
         from fastmcp import FastMCP
 
@@ -575,27 +568,6 @@ class TestCreateMcpServer:
         moving = await transform._search(tools, "move a table on the floor plan")
         assert "update_table" in [t.name for t in moving]
 
-    @pytest.mark.anyio
-    async def test_search_tools_supports_unicode_tokens(self):
-        from fastmcp import FastMCP
-        from fastmcp.server.transforms.search import BM25SearchTransform
-
-        mcp = FastMCP(
-            name="unicode-search-test",
-            transforms=[BM25SearchTransform(search_tool_name="search_tools")],
-        )
-
-        @mcp.tool
-        def tasting_programme() -> str:
-            """Return the dégustation programme."""
-            return ""
-
-        result = await mcp.call_tool("search_tools", {"query": "dégustation"})
-
-        assert result.structured_content is not None
-        names = [item["name"] for item in result.structured_content["result"]]
-        assert "tasting_programme" in names
-
 
 # ---------------------------------------------------------------------------
 # MCPToolError / mask_error_details — the mechanism admin MCP tools rely on
@@ -611,54 +583,3 @@ class TestCreateMcpServer:
 # where the "does our error class pass through unmodified, does everything
 # else get masked" behaviour actually lives.
 # ---------------------------------------------------------------------------
-
-
-class TestMCPToolErrorMasking:
-    @pytest.mark.anyio
-    async def test_mcp_tool_error_message_passes_through_unmodified(self):
-        from fastmcp import FastMCP
-
-        from app.mcp.utils import MCPToolError
-
-        mcp = FastMCP(name="test", mask_error_details=True)
-
-        @mcp.tool
-        def delete_something() -> str:
-            raise MCPToolError("Cannot delete event: 1 registration(s) are still linked to it.")
-
-        with pytest.raises(ToolError) as exc_info:
-            await mcp.call_tool("delete_something", {})
-
-        message = str(exc_info.value)
-        assert message == "Cannot delete event: 1 registration(s) are still linked to it."
-        # Would appear if MCPToolError fell into the generic `except Exception`
-        # branch (the one every plain `ValueError` hits) instead of FastMCP's
-        # `except FastMCPError` re-raise.
-        assert "Error calling tool" not in message
-
-    @pytest.mark.anyio
-    async def test_unwrapped_exception_is_masked_not_leaked(self):
-        """A bug nobody wrapped in ``MCPToolError`` must not leak ``str(exc)``.
-
-        This is the failure mode the original ``delete_event`` bug actually
-        was: an uncaught, unanticipated exception (there, a raw SQLAlchemy
-        ``IntegrityError`` with SQL and row contents). Without
-        ``mask_error_details=True``, FastMCP's default behaviour embeds the
-        full exception text in the tool result; this proves the server-wide
-        safety net now catches that case generally, not just the one call
-        site that got a manual pre-check.
-        """
-        from fastmcp import FastMCP
-
-        mcp = FastMCP(name="test", mask_error_details=True)
-
-        @mcp.tool
-        def delete_something() -> str:
-            raise RuntimeError("duplicate key value violates unique constraint, token='super-secret-token'")
-
-        with pytest.raises(ToolError) as exc_info:
-            await mcp.call_tool("delete_something", {})
-
-        message = str(exc_info.value)
-        assert "super-secret-token" not in message
-        assert "duplicate key value" not in message

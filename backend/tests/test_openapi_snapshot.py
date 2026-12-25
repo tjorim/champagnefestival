@@ -14,9 +14,5 @@ def test_the_committed_openapi_snapshot_matches_the_application() -> None:
     )
 
 
-def test_the_snapshot_is_the_same_on_every_export() -> None:
-    assert openapi_export.document() == openapi_export.document()
-
-
 def test_the_snapshot_does_not_carry_the_release_version() -> None:
     assert json.loads(openapi_export.document())["info"]["version"] == "snapshot"

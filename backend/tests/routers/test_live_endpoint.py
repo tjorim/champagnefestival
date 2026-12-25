@@ -15,7 +15,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.core.auth import require_volunteer
 from app.main import app
-from app.routers.live import _SSE_HEADERS, _sse_generator, get_heartbeat_interval
+from app.routers.live import _sse_generator, get_heartbeat_interval
 from app.services.live import live_bus
 from app.services.live.mapping import check_in_changed, seating_changed
 
@@ -62,18 +62,6 @@ async def test_live_stream_403_without_volunteer_role():
 # ---------------------------------------------------------------------------
 # Header tests (unit — check the dict that StreamingResponse receives)
 # ---------------------------------------------------------------------------
-
-
-def test_sse_headers_cache_control():
-    assert _SSE_HEADERS["Cache-Control"] == "no-cache"
-
-
-def test_sse_headers_x_accel_buffering():
-    assert _SSE_HEADERS["X-Accel-Buffering"] == "no"
-
-
-def test_sse_headers_connection():
-    assert _SSE_HEADERS["Connection"] == "keep-alive"
 
 
 # ---------------------------------------------------------------------------

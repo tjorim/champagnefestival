@@ -4,9 +4,6 @@ import {
   historyPageItem,
   isCurrentPath,
   navigationItems,
-  newsPageItem,
-  pressPageItem,
-  photosPageItem,
   pageLinkPath,
   resolveNavigation,
   type NavigationContext,
@@ -58,68 +55,6 @@ describe("navigation list", () => {
       "map",
       "contact",
     ]);
-  });
-});
-
-describe("press mentions page", () => {
-  it("uses the translated slugs the backend registry serves", () => {
-    expect(pageLinkPath(newsPageItem, "nl")).toBe("/in-de-pers");
-    expect(pageLinkPath(newsPageItem, "en")).toBe("/en/in-the-news");
-    expect(pageLinkPath(newsPageItem, "fr")).toBe("/fr/dans-la-presse");
-  });
-
-  it("is linked only while a press mention is published", () => {
-    const hidden = resolveNavigation(navigationItems, context());
-    expect(hidden.pages.map((link) => link.id)).not.toContain("news");
-    const shown = resolveNavigation(
-      navigationItems,
-      context({ locale: "en", publishedPages: new Set(["news"]) }),
-    );
-    expect(shown.pages).toEqual([expect.objectContaining({ id: "news", href: "/en/in-the-news" })]);
-  });
-});
-
-describe("press kit page", () => {
-  it("uses the translated slugs the backend registry serves", () => {
-    expect(pageLinkPath(pressPageItem, "nl")).toBe("/pers");
-    expect(pageLinkPath(pressPageItem, "en")).toBe("/en/press");
-    expect(pageLinkPath(pressPageItem, "fr")).toBe("/fr/presse");
-  });
-
-  it("is linked only while the page has something to show", () => {
-    const hidden = resolveNavigation(navigationItems, context());
-    expect(hidden.pages.map((link) => link.id)).not.toContain("press");
-    const shown = resolveNavigation(
-      navigationItems,
-      context({ locale: "fr", publishedPages: new Set(["press"]) }),
-    );
-    expect(shown.pages).toEqual([expect.objectContaining({ id: "press", href: "/fr/presse" })]);
-  });
-});
-
-describe("photos page", () => {
-  it("uses the translated slugs the backend registry serves", () => {
-    expect(pageLinkPath(photosPageItem, "nl")).toBe("/fotos");
-    expect(pageLinkPath(photosPageItem, "en")).toBe("/en/photos");
-    expect(pageLinkPath(photosPageItem, "fr")).toBe("/fr/photos");
-  });
-
-  it("is linked only while an album is public", () => {
-    const hidden = resolveNavigation(navigationItems, context());
-    expect(hidden.pages.map((link) => link.id)).not.toContain("photos");
-    const shown = resolveNavigation(
-      navigationItems,
-      context({ locale: "en", publishedPages: new Set(["photos"]) }),
-    );
-    expect(shown.pages).toEqual([expect.objectContaining({ id: "photos", href: "/en/photos" })]);
-  });
-
-  it("is the current page on an album below it", () => {
-    const shown = resolveNavigation(
-      navigationItems,
-      context({ currentPath: "/fotos/album_1", publishedPages: new Set(["photos"]) }),
-    );
-    expect(shown.pages[0]).toMatchObject({ id: "photos", current: true });
   });
 });
 

@@ -24,18 +24,6 @@ test.describe("Check-in flow", () => {
     await expect(page.locator("text=Grand Opening")).toBeVisible();
   });
 
-  test("check-in button is visible for unchecked guest", async ({ page }) => {
-    await page.goto("/check-in?id=reg-01#token=mock-token-reg-01");
-
-    // Wait for the registration to load
-    await expect(page.locator("text=Alice Dupont")).toBeVisible({ timeout: 10_000 });
-
-    // Check-in button should be present and enabled
-    const checkInButton = page.getByRole("button", { name: /check.?in|inchecken/i });
-    await expect(checkInButton).toBeVisible();
-    await expect(checkInButton).toBeEnabled();
-  });
-
   test("completing check-in shows success state", async ({ page }) => {
     await page.goto("/check-in?id=reg-01#token=mock-token-reg-01");
 

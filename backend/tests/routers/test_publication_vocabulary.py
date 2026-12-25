@@ -8,19 +8,6 @@ FAQ = {"question_nl": "Waar gaat het over?", "answer_nl": "Een viering van champ
 
 
 @pytest.mark.anyio
-async def test_the_old_active_flag_is_refused_on_published_content_and_editions(client):
-    assert (await client.post("/api/faq", json={**FAQ, "active": False}, headers=ADMIN_HEADERS)).status_code == 422
-    assert (
-        await client.post("/api/announcements", json={"text_nl": "Nieuws", "active": True}, headers=ADMIN_HEADERS)
-    ).status_code == 422
-    venue = (await client.post("/api/venues", json=VENUE_PAYLOAD, headers=ADMIN_HEADERS)).json()
-    edition = {"id": "ed-vocab", "year": 2099, "month": "march", "venue_id": venue["id"]}
-    assert (
-        await client.post("/api/editions", json={**edition, "active": True}, headers=ADMIN_HEADERS)
-    ).status_code == 422
-
-
-@pytest.mark.anyio
 async def test_a_faq_item_is_published_by_default_and_unpublishing_hides_it_from_visitors(client):
     item = (await client.post("/api/faq", json=FAQ, headers=ADMIN_HEADERS)).json()
     assert item["published"] is True and "active" not in item

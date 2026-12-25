@@ -52,12 +52,6 @@ async def test_table_type_requires_admin(unauth_client):
 
 
 @pytest.mark.anyio
-async def test_table_type_get_not_found(client):
-    r = await client.get("/api/table-types/nonexistent", headers=ADMIN_HEADERS)
-    assert r.status_code == 404
-
-
-@pytest.mark.anyio
 async def test_table_type_update_not_found(client):
     r = await client.put("/api/table-types/nonexistent", json={"capacity": 8}, headers=ADMIN_HEADERS)
     assert r.status_code == 404
