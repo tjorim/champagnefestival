@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-// This suite uses the repository's Vite/MSW server to observe actual module requests.
+// This suite observes the chunk requests of the built app.
 // Context routes include the worker's passthrough requests, unlike page routes.
-const analyticsModule = "**/src/features/admin/insights/AnalyticsDashboard.tsx*";
+const analyticsModule = "**/assets/AnalyticsDashboard-*.js";
 const attendanceChart = "Guests registered and checked in per edition, chronological";
 
 async function expectRegistrations(page: import("@playwright/test").Page) {
@@ -37,10 +37,10 @@ test("downloads secondary tools only on selection and keeps navigation usable wh
     for (const module of [
       "AnalyticsDashboard",
       "LayoutEditor",
-      "organizations/OrganizationsManagement",
-      "SignageChannels",
+      "AdminOrganizationsSection",
+      "SignageSection",
     ] as const) {
-      expect(requested.some((url) => url.includes(`/admin/${module}.tsx`))).toBe(false);
+      expect(requested.some((url) => url.includes(`/assets/${module}-`))).toBe(false);
     }
     await page.getByRole("button", { name: "Analytics", exact: true }).click();
     await expect.poll(() => intercepted).toBe(true);

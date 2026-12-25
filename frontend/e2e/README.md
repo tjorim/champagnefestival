@@ -1,7 +1,12 @@
 # E2E tests
 
-Playwright, config in `../playwright.config.ts`. Tests run against `pnpm exec vite`
-with `VITE_MSW=true` (mocked API responses, no real backend needed).
+Playwright, config in `../playwright.config.ts`. Tests run against a build of the app with the
+mock API inside (`../vite.e2e.config.ts`, built into `node_modules/.e2e-dist`), so no real backend
+is needed. Outside CI a server that already listens on the port is reused; stop it to test new
+changes.
+
+The build also serves `/e2e/mocks.js` (`mocks.ts`): the running mock worker and its data, for specs
+that change what the mocked API answers. A dev server has no such file.
 
 ## Failure feedback
 
@@ -9,7 +14,7 @@ Pull-request CI stops the standard Playwright run after three failed test cases
 (after the existing one retry per case). This bounds repeated failures across
 theme/viewport matrices. The separate signage run (`playwright.signage.config.ts`)
 has no failure limit. Main, manual and local runs retain the full suite. Assertion and test timeouts are
-unchanged: cold Vite loads still need the documented assertion allowance.
+unchanged.
 
 For diagnosis, run the affected files with `--retries=0 --max-failures=1`, fix the
 first failure, then rerun the relevant matrix. Tests for a particular admin
@@ -17,9 +22,10 @@ section should open `/admin?section=...`; `/admin` intentionally opens My tasks.
 
 ## CI sharding
 
-`Frontend CI` splits the Playwright run over four runners (`--shard=N/4`, one worker
-each, because concurrent cold Vite loads cause contention) and runs the production
-signage suite (`playwright.signage.config.ts`) on its own runner at the same time.
+`Frontend CI` splits the Playwright run over two runners (`--shard=N/2`, four workers each) and
+runs the production signage suite (`playwright.signage.config.ts`) on its own runner at the same
+time. Several workers share a runner well because a build loads as a handful of static files; the
+dev server sent every module separately and was the bottleneck.
 Playwright shards by spec file and adds the `setup` project to every shard that has
 authenticated specs. The `Frontend / E2E Tests (Chromium)` job aggregates all of them
 and fails if any shard or the signage run failed, was cancelled or did not run.
@@ -27,16 +33,11 @@ and fails if any shard or the signage run failed, was cancelled or did not run.
 Each shard uploads its own HTML report (`playwright-report-N`, with traces for retried
 tests) and the signage run uploads `playwright-report-signage`. There is no merged report: a
 failing shard's job names the report to open. Changing the shard count means editing the
-matrix, the `--shard=N/4` flags and the job name in `.github/workflows/frontend-ci.yml`.
+matrix, the `--shard=N/2` flags and the job name in `.github/workflows/frontend-ci.yml`.
 
 Pull requests and pushes to `main` run the default theme only; the other themes are
 temporary and only manual runs (`workflow_dispatch`) cover all of them (553 tests, about
 40 min serial, which exceeded the old 30 min single-job timeout).
-
-Measurements (the default-theme run, 270 tests, one worker): the single job took 20.1 min
-of tests (21.4 min wall). Split by file, the heaviest of four shards holds about 32% of the
-test time (about 6.5 min of tests plus about 1.5 min setup), so the wall time should fall
-to about 8 min while runner minutes rise by about 25% (four installs).
 
 ### Repeated viewport and theme matrices
 
@@ -55,21 +56,12 @@ Measured locally with four workers on the default theme (mocked API, 4-core lapt
 | Before (after #1470) | 270   | 1565 s           | 7.2 min   |
 | After                | 217   | 1213 s           | 4.9 min   |
 
-### Shard balance
-
-Shard wall times after #1470 were 3.4 / 6.0 / 7.3 / 7.7 min because Playwright balances
-by test count and the public specs are fast. Decision: keep the four `--shard=N/4`
-shards. Trimming the matrices removed 55 tests, most of them slow authenticated ones, which narrows the gap
-for free; perfect balance would save about 1.5 min, and pinning heavy files or enabling
-`fullyParallel` risks order-dependent tests within a file. Revisit when the slowest shard
-exceeds 8 min.
-
 ### Unmocked requests
 
-A request that the MSW worker never answers falls through to the Vite proxy and logs
+A request that the MSW worker never answers falls through to the Vite preview proxy and logs
 `vite http proxy error` (`ECONNREFUSED` without a backend). This happens when a test ends
 or closes its context while the page still has a request in flight. Wait for the response
-(`page.waitForResponse`) before the test ends. To find offenders, run Vite with the
+(`page.waitForResponse`) before the test ends. To find offenders, serve the build with the
 `/api` proxy target pointed at a port with no listener and grep its log for
 `proxy error`. The main suite should log none.
 
@@ -122,8 +114,7 @@ Authorization header instead.
 After saving that auth-only state, setup visits the registrations screen and
 verifies both the authenticated admin root and its search control. This bounded
 cold-start phase has a 90-second overall setup timeout and 60-second readiness
-assertions. It completes the heavy dev-module/data load before functional
-assertions start; individual test timeouts and assertions are unchanged. Saving
+assertions. It completes the first heavy load before functional assertions start; individual test timeouts and assertions are unchanged. Saving
 state before this visit keeps navigation preferences out of the shared fixture.
 
 This is test/dev tooling only — `frontend/src/config/oidc.ts` and
@@ -153,8 +144,8 @@ compute and screen-reader behavior still need manual review.
 ## Concurrent development servers
 
 If another app occupies port 5173, run `PLAYWRIGHT_PORT=5174 pnpm test:e2e`.
-The same port is used for Vite and Playwright's base URL; Vite uses strict-port
-mode so a newly started server cannot silently move to a different port.
+The same port is used for the served build and Playwright's base URL; strict-port mode stops a
+newly started server from silently moving to a different port.
 
 ## Production signage worker
 

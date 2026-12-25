@@ -7,7 +7,7 @@ import fr from "../messages/fr.json" with { type: "json" };
 // Synthetic UI fixtures; backend attendance/stamp behavior is covered separately.
 async function seedRegistrations(page: Page, count = 25) {
   await page.evaluate(async (count) => {
-    const path = "/src/mocks/data/registrations.ts";
+    const path = "/e2e/mocks.js";
     const { sharedStore, seedRegistrations } = await import(/* @vite-ignore */ path);
     sharedStore.registrations = Array.from({ length: count }, (_, index) => {
       const source = structuredClone(seedRegistrations[index % seedRegistrations.length]);
@@ -186,7 +186,7 @@ for (const [locale, messages] of Object.entries({ en, nl, fr })) {
     await expect(manual).toBeInViewport();
     await seedRegistrations(page);
     await page.evaluate(async () => {
-      const path = "/src/mocks/data/registrations.ts";
+      const path = "/e2e/mocks.js";
       const { sharedStore } = await import(/* @vite-ignore */ path);
       const source = sharedStore.registrations[0].order_items[0];
       sharedStore.registrations[0].order_items = Array.from({ length: 15 }, (_, index) => ({
