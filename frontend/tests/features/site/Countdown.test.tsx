@@ -25,6 +25,22 @@ describe("Countdown component", () => {
     vi.useRealTimers();
   });
 
+  it("counts in months, days and hours when the festival is more than a month away", async () => {
+    vi.setSystemTime(new Date("2026-01-10T12:00:00Z"));
+    render(
+      <Countdown
+        targetDate={new Date("2026-03-15T15:00:00Z")}
+        endDate={new Date("2026-03-17T15:00:00Z")}
+      />,
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(screen.getByText("months")).toBeInTheDocument();
+    expect(screen.getByText("hours")).toBeInTheDocument();
+    expect(screen.queryByText("minutes")).not.toBeInTheDocument();
+  });
+
   it("crosses start, end and hide boundaries without remounting", () => {
     vi.setSystemTime(new Date("2026-10-28T12:00:00Z"));
     const targetDate = new Date(Date.now() + 1000);

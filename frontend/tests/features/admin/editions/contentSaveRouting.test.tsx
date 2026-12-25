@@ -15,9 +15,11 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { http } from "msw/http";
 import EditionModal from "@/features/admin/editions/EditionModal";
+import OrganizationModal from "@/features/admin/organizations/OrganizationModal";
+import { saveOrganization } from "@/lib/api/organizationsApi";
 import { seedOrganizations } from "@/mocks/data/organizations";
 import { server } from "@/mocks/server";
-import type { Edition } from "@/api-types";
+import type { Edition, OrganizationCreate } from "@/api-types";
 
 import type { Venue } from "@/api-types";
 import { createTestQueryClient } from "../../../utils/queryClient";
@@ -33,6 +35,47 @@ vi.mock("@/paraglide/messages", () => ({
 function withQuery(ui: React.ReactElement) {
   return <QueryClientProvider client={createTestQueryClient()}>{ui}</QueryClientProvider>;
 }
+
+describe("new organizations are created, not updated", () => {
+  it("OrganizationModal hands over a null id for a new organization so the save routes to POST", async () => {
+    const onSave = vi.fn();
+    render(
+      withQuery(
+        <OrganizationModal
+          show
+          initial={null}
+          onSave={onSave}
+          onLogoSaved={vi.fn()}
+          onHide={vi.fn()}
+        />,
+      ),
+    );
+
+    fireEvent.change(screen.getByLabelText("admin_content_name_placeholder"), {
+      target: { value: "New Vendor" },
+    });
+    fireEvent.change(screen.getByLabelText("organization_image_label"), {
+      target: { value: "/img/new.png" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /admin_save/ }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const [body, id] = onSave.mock.calls[0]! as [OrganizationCreate, number | null];
+    expect(id).toBeNull();
+
+    const seen: string[] = [];
+    server.events.on("request:start", ({ request }) => {
+      seen.push(`${request.method} ${new URL(request.url).pathname}`);
+    });
+
+    const saved = await saveOrganization(id, body);
+
+    expect(seen).toContain("POST /api/organizations");
+    expect(seen.some((entry) => entry.startsWith("PUT /api/organizations/"))).toBe(false);
+    expect(saved.name).toBe("New Vendor");
+    expect(saved.id).toBeGreaterThan(0);
+  });
+});
 
 describe("saving a festival edition submits its lineup entries", () => {
   it("sends every entry with its own role, in order", async () => {

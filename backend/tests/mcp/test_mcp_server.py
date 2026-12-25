@@ -569,17 +569,17 @@ class TestCreateMcpServer:
         assert "update_table" in [t.name for t in moving]
 
 
-# ---------------------------------------------------------------------------
-# MCPToolError / mask_error_details — the mechanism admin MCP tools rely on
-# to keep unsanitized exception details from ever reaching a client.
-#
-# A full round trip through this project's ``create_mcp_server()`` would need
-# a real FastMCP-native auth context (its per-tool ``require_roles`` check
-# reads the access token via FastMCP's own request-context machinery, not the
-# ``mcp_base_module.get_access_token`` this file already patches for backend-level
-# tests) — not reproducible in-process without a live Keycloak token. These
-# tests instead exercise the mechanism directly against a minimal FastMCP
-# server with the same ``mask_error_details=True`` setting, which is exactly
-# where the "does our error class pass through unmodified, does everything
-# else get masked" behaviour actually lives.
-# ---------------------------------------------------------------------------
+@pytest.mark.anyio
+async def test_an_unexpected_exception_does_not_leak_its_text():
+    """A bug nobody wrapped in ``MCPToolError`` must not show SQL or row contents to the client."""
+    mcp = create_mcp_server(session_factory=MagicMock())
+
+    @mcp.tool
+    def delete_something() -> str:
+        raise RuntimeError("duplicate key value, token='super-secret-token'")
+
+    with pytest.raises(ToolError) as exc_info:
+        await mcp.call_tool("delete_something", {})
+
+    assert "super-secret-token" not in str(exc_info.value)
+    assert "duplicate key value" not in str(exc_info.value)
