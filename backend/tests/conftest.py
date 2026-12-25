@@ -7,7 +7,8 @@ import os
 import pytest
 from fastapi import Request
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import insert, text
+from sqlalchemy import text
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -170,11 +171,18 @@ async def db_session(engine):
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as session:
         # The categories every installation starts with (migration 006 seeds the same keys).
-        event_categories = [{"key": key, "label_nl": label} for key, label in DEFAULT_TEST_CATEGORIES.items()]
-        product_categories = [{"key": key, "label_nl": label} for key, label in DEFAULT_TEST_PRODUCT_CATEGORIES.items()]
-        await session.execute(insert(EventCategory), event_categories)
-        await session.execute(insert(ProductCategory), product_categories)
-        await session.execute(insert(EmailCategory), [dict(category) for category in DEFAULT_EMAIL_CATEGORIES])
+        for model, rows in (
+            (EventCategory, [{"key": key, "label_nl": label} for key, label in DEFAULT_TEST_CATEGORIES.items()]),
+            (
+                ProductCategory,
+                [{"key": key, "label_nl": label} for key, label in DEFAULT_TEST_PRODUCT_CATEGORIES.items()],
+            ),
+            (EmailCategory, [dict(category) for category in DEFAULT_EMAIL_CATEGORIES]),
+        ):
+            # An upsert: a test that writes through its own session can leave a category behind.
+            statement = (sqlite.insert if IS_SQLITE else postgresql.insert)(model)
+            updates = {name: statement.excluded[name] for name in rows[0] if name != "key"}
+            await session.execute(statement.on_conflict_do_update(index_elements=["key"], set_=updates), rows)
         await session.commit()
         yield session
     async with engine.begin() as conn:
