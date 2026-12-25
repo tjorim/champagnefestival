@@ -2,8 +2,7 @@
 
 Playwright, config in `../playwright.config.ts`. Tests run against a build of the app with the
 mock API inside (`../vite.e2e.config.ts`, built into `node_modules/.e2e-dist`), so no real backend
-is needed. Outside CI a server that already listens on the port is reused; stop it to test new
-changes.
+is needed. Every run builds the app and starts its own server.
 
 The build also serves `/e2e/mocks.js` (`mocks.ts`): the running mock worker and its data, for specs
 that change what the mocked API answers. A dev server has no such file.
@@ -143,7 +142,8 @@ compute and screen-reader behavior still need manual review.
 
 ## Concurrent development servers
 
-If another app occupies port 5173, run `PLAYWRIGHT_PORT=5174 pnpm test:e2e`.
+Every checkout gets its own port, derived from its path, so worktrees can run the suite side by
+side without testing each other's code. `PLAYWRIGHT_PORT=5174 pnpm test:e2e` overrides it.
 The same port is used for the served build and Playwright's base URL; strict-port mode stops a
 newly started server from silently moving to a different port.
 
