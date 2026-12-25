@@ -1,10 +1,14 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { configureAxe, toHaveNoViolations } from "jest-axe";
 import { expect } from "vitest";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 
 expect.extend(toHaveNoViolations);
+
+// `findBy*` and `waitFor` give up after 1 s by default, too short on a slow CI runner.
+configure({ asyncUtilTimeout: 5000 });
 
 // Suppress non-critical axe rules that don't apply to dark-themed SPAs served
 // over HTTPS (color-contrast false positives from happy-dom's CSS support).

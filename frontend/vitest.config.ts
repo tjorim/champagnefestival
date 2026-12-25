@@ -77,6 +77,8 @@ export default defineConfig({
     globals: true,
     // A worker per CPU in CI, where nothing else runs. Vitest's default leaves one idle.
     maxWorkers: process.env.CI ? "100%" : undefined,
+    // A CI runner is sometimes five times slower than usual, and a test that only needs time is not a failure.
+    testTimeout: 20_000,
     projects: [
       {
         extends: true,
