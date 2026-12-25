@@ -1,6 +1,14 @@
+import { createHash } from "node:crypto";
+
 import { defineConfig, devices } from "@playwright/test";
 
-const port = Number(process.env.PLAYWRIGHT_PORT ?? 5173);
+// Every checkout has its own port (20000-29999, the same on each run), so a run never tests another worktree's app and
+// worktrees can run browser tests side by side. PLAYWRIGHT_PORT overrides it.
+const checkout = createHash("sha256")
+  .update(import.meta.dirname)
+  .digest()
+  .readUInt32BE(0);
+const port = Number(process.env.PLAYWRIGHT_PORT ?? 20_000 + (checkout % 10_000));
 const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
@@ -42,7 +50,6 @@ export default defineConfig({
     // Built once, a page load is a handful of static files; the dev server sends every module separately.
     command: `pnpm exec vite build -c vite.e2e.config.ts --mode development && pnpm exec vite preview -c vite.e2e.config.ts --no-open --port ${port} --strictPort`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
 });

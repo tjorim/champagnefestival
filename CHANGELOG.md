@@ -64,6 +64,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Internal
 
+- Browser tests get a port of their own per checkout and always start their own server, so a local run no longer tests the app of another worktree.
 - CI and release checks take the backend's Python from `actions/setup-python`, so a new Python patch release no longer depends on uv knowing it.
 - The Playwright suite runs against a build of the app instead of the dev server, in two CI shards of four workers; CI caches Playwright's Chromium.
 - CI runs the backend checks when a file outside `backend/` that the backend tests read changes (`frontend/messages/`, `frontend/src/config/`, the frontend router, `docs/fixtures/`, `docs/file-storage-contract.md`, `AGENTS.md`), and the frontend checks when `docs/fixtures/` changes (#1833).
