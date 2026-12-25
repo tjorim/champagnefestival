@@ -61,6 +61,7 @@ uv run uvicorn app.main:app --reload
 uv run ruff check .
 uv run ruff format --check .  # what CI runs; includes tests and migrations
 uv run ty check .
+uv run pytest -n auto   # one worker per CPU, each with its own test database (what CI does)
 uv run pytest --cov     # the coverage floor (`fail_under` in pyproject.toml) is what CI enforces
 uv run alembic upgrade head
 ```
@@ -240,7 +241,8 @@ them while the default setup is on, because GitHub rejects advanced-workflow upl
 The frontend job runs, in order: `pnpm install --frozen-lockfile`, `typecheck`, `lint`, `format:check`,
 `format:repo:check`, `test --coverage`, `build`, `bundle:test` and `bundle:check`, `locale:audit`, `check-message-parity` and
 `ui:test` with `ui:check`. The backend job runs `uv sync --locked`, `ruff check`, `ruff format --check`, `ty check`,
-the migration checks and `pytest` (PostgreSQL with `--cov` and its floor, then SQLite).
+the migration checks and `pytest -n auto` (PostgreSQL with `--cov` and its floor, then SQLite), where every worker has its
+own database.
 
 Future workflow additions should follow these conventions:
 - Event-day Android APK/manual workflows stay separate from normal frontend/backend CI.

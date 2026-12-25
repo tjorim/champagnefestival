@@ -100,6 +100,10 @@ async def engine():
         sqlite_compat.prepare_metadata(Base.metadata)
     async with _engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
+        if not IS_SQLITE:
+            # A migrated database has these from revision 000; an xdist worker's own database starts empty.
+            for extension in ("unaccent", "pg_trgm", "fuzzystrmatch"):
+                await conn.execute(text(f"CREATE EXTENSION IF NOT EXISTS {extension}"))
         await conn.run_sync(Base.metadata.create_all)
         for statement in SQLITE_MEMBER_EMAIL_STATEMENTS if IS_SQLITE else POSTGRES_MEMBER_EMAIL_STATEMENTS:
             await conn.execute(text(statement))
@@ -178,10 +182,15 @@ async def db_session(engine):
         # Opt this transaction out of the payment_transactions append-only
         # trigger (#1019) — this blanket between-test cleanup is exactly the
         # administrative exception that trigger's bypass exists for.
-        if not IS_SQLITE:
+        tables = reversed(Base.metadata.sorted_tables)
+        if IS_SQLITE:
+            for table in tables:
+                await conn.execute(table.delete())
+        else:
             await conn.execute(text("SET LOCAL champagnefestival.allow_ledger_mutation = 'on'"))
-        for table in reversed(Base.metadata.sorted_tables):
-            await conn.execute(table.delete())
+            # One round trip instead of one per table: this runs after every test.
+            deletes = " ".join(f'DELETE FROM "{table.name}";' for table in tables)
+            await conn.execute(text(f"DO $$ BEGIN {deletes} END $$"))
 
 
 @pytest.fixture()
