@@ -202,10 +202,10 @@ importers:
         version: 1.0.0-rc.1.10(typescript@7.0.2)
       '@tanstack/query-db-collection':
         specifier: ^1.5.5
-        version: 1.5.5(@tanstack/db@1.0.0-rc.1.10(typescript@7.0.2))(@tanstack/query-core@5.108.7)(typescript@7.0.2)
+        version: 1.5.5(@tanstack/db@1.0.0-rc.1.10(typescript@7.0.2))(@tanstack/query-core@5.108.9)(typescript@7.0.2)
       '@tanstack/query-persist-client-core':
-        specifier: ^5.108.7
-        version: 5.108.7
+        specifier: ^5.108.9
+        version: 5.108.9
       '@tanstack/react-db':
         specifier: 1.0.0-rc.1.10
         version: 1.0.0-rc.1.10(react@19.3.1)(typescript@7.0.2)
@@ -213,8 +213,8 @@ importers:
         specifier: 2.0.0-alpha.4
         version: 2.0.0-alpha.4(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
-        specifier: ^5.108.7
-        version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^5.108.9
+        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       '@tanstack/react-router':
         specifier: ^1.171.0
         version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -341,7 +341,7 @@ importers:
         version: 3.0.13(@types/node@26.6.12)(supports-color@7.2.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       orval:
         specifier: 8.53.0
-        version: 8.53.0(@modelcontextprotocol/server@2.5.0)(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(msw@3.0.13(@types/node@26.6.12)(supports-color@7.2.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(valibot@1.6.0(typescript@7.0.2))(zod@4.6.7)
+        version: 8.53.0(@modelcontextprotocol/server@2.5.0)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(msw@3.0.13(@types/node@26.6.12)(supports-color@7.2.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(valibot@1.6.0(typescript@7.0.2))(zod@4.6.7)
       oxc-parser:
         specifier: ^0.163.0
         version: 0.163.0
@@ -2211,8 +2211,8 @@ packages:
     resolution: {integrity: sha512-+YeHKWX5Zd1Irga2smwAolGtzOcf8VVYhM2QI5XEA5TN58iKKufTjhvrbTCEgLLglR1ynHMGVT/l4m5PkwOdaw==}
     engines: {node: '>=20'}
 
-  '@tanstack/query-core@5.108.7':
-    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
 
   '@tanstack/query-db-collection@1.5.5':
     resolution: {integrity: sha512-JzJrJbBPP9zUtfAQncGZcE1bsvn1BnBoqJ+MQ5TPU70WudJ69X/wr0DQXhkA2fcIY7XHagaCxN5FjCdf7E3yTA==}
@@ -2224,8 +2224,8 @@ packages:
       typescript:
         optional: true
 
-  '@tanstack/query-persist-client-core@5.108.7':
-    resolution: {integrity: sha512-2vXYmIE4yOikIRlV0hBpApGdrjSV+LfbUw0nwzFpSGoP+yMUDDo1CfML9DrG332U6b5FQ+ymA/yQYLDiS0sBAg==}
+  '@tanstack/query-persist-client-core@5.108.9':
+    resolution: {integrity: sha512-Jisf2JSieMTdghHZzDa1oopvp64GQxbEQWZG3t0x3yQsl0SjcdtwaUVl/LL0Dqqf7styLDrHjur4g6++F3Ma4g==}
 
   '@tanstack/react-db@1.0.0-rc.1.10':
     resolution: {integrity: sha512-gEa3ug161kc84OZwHYXTLd3NqwunsqKlOhy+QXZiTb2UFbIsbh3HOx2TZrK1mdhdOJepjWD0cA4/7DCNx8BqqQ==}
@@ -2238,8 +2238,8 @@ packages:
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
-  '@tanstack/react-query@5.108.7':
-    resolution: {integrity: sha512-vM3UWn7Q+0GYWrYl3ijwJMr6M77tbZfxNZjnsgT2yYAbr3D5jL7JqfLS/yWCICeAc3TWLCIvshTxH0i3+vqL5A==}
+  '@tanstack/react-query@5.108.9':
+    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -5113,12 +5113,12 @@ snapshots:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/query@8.53.0(@modelcontextprotocol/server@2.5.0)(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))':
+  '@orval/query@8.53.0(@modelcontextprotocol/server@2.5.0)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))':
     dependencies:
       '@orval/core': 8.53.0(@modelcontextprotocol/server@2.5.0)
       '@orval/fetch': 8.53.0(@modelcontextprotocol/server@2.5.0)
     optionalDependencies:
-      '@tanstack/react-query': 5.108.7(@types/react@19.3.4)(react@19.3.1)
+      '@tanstack/react-query': 5.108.9(@types/react@19.3.4)(react@19.3.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
@@ -5805,19 +5805,19 @@ snapshots:
 
   '@tanstack/pacer-lite@0.3.0': {}
 
-  '@tanstack/query-core@5.108.7': {}
+  '@tanstack/query-core@5.108.9': {}
 
-  '@tanstack/query-db-collection@1.5.5(@tanstack/db@1.0.0-rc.1.10(typescript@7.0.2))(@tanstack/query-core@5.108.7)(typescript@7.0.2)':
+  '@tanstack/query-db-collection@1.5.5(@tanstack/db@1.0.0-rc.1.10(typescript@7.0.2))(@tanstack/query-core@5.108.9)(typescript@7.0.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@tanstack/db': 1.0.0-rc.1.10(typescript@7.0.2)
-      '@tanstack/query-core': 5.108.7
+      '@tanstack/query-core': 5.108.9
     optionalDependencies:
       typescript: 7.0.2
 
-  '@tanstack/query-persist-client-core@5.108.7':
+  '@tanstack/query-persist-client-core@5.108.9':
     dependencies:
-      '@tanstack/query-core': 5.108.7
+      '@tanstack/query-core': 5.108.9
 
   '@tanstack/react-db@1.0.0-rc.1.10(react@19.3.1)(typescript@7.0.2)':
     dependencies:
@@ -5835,9 +5835,9 @@ snapshots:
       - '@types/react'
       - react-dom
 
-  '@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.7
+      '@tanstack/query-core': 5.108.9
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
@@ -7105,7 +7105,7 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
 
-  orval@8.53.0(@modelcontextprotocol/server@2.5.0)(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(msw@3.0.13(@types/node@26.6.12)(supports-color@7.2.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(valibot@1.6.0(typescript@7.0.2))(zod@4.6.7):
+  orval@8.53.0(@modelcontextprotocol/server@2.5.0)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(msw@3.0.13(@types/node@26.6.12)(supports-color@7.2.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(valibot@1.6.0(typescript@7.0.2))(zod@4.6.7):
     dependencies:
       '@commander-js/extra-typings': 15.1.0(commander@15.1.0)
       '@orval/angular': 8.53.0(@modelcontextprotocol/server@2.5.0)
@@ -7117,7 +7117,7 @@ snapshots:
       '@orval/mcp': 8.53.0(@modelcontextprotocol/server@2.5.0)(zod@4.6.7)
       '@orval/mock': 8.53.0(@modelcontextprotocol/server@2.5.0)(msw@3.0.13(@types/node@26.6.12)(supports-color@7.2.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
       '@orval/pinia-colada': 8.53.0(@modelcontextprotocol/server@2.5.0)
-      '@orval/query': 8.53.0(@modelcontextprotocol/server@2.5.0)(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))
+      '@orval/query': 8.53.0(@modelcontextprotocol/server@2.5.0)(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))
       '@orval/solid-start': 8.53.0(@modelcontextprotocol/server@2.5.0)
       '@orval/swr': 8.53.0(@modelcontextprotocol/server@2.5.0)
       '@orval/valibot': 8.53.0(@modelcontextprotocol/server@2.5.0)(valibot@1.6.0(typescript@7.0.2))
