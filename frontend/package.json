@@ -42,7 +42,7 @@
     "@base-ui/react": "^1.9.0",
     "@dnd-kit/dom": "^0.5.4",
     "@dnd-kit/react": "^0.5.4",
-    "@tanstack/charts": "^1.5.1",
+    "@tanstack/charts": "^1.6.1",
     "@tanstack/db": "1.0.0-rc.1.10",
     "@tanstack/query-db-collection": "^1.5.5",
     "@tanstack/query-persist-client-core": "^5.108.7",
