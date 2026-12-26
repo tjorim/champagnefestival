@@ -75,7 +75,7 @@
     "@playwright/test": "^1.66.1",
     "@shadcn/lint": "^0.2.5",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/redact": "0.3.1",
+    "@tanstack/redact": "0.5.0",
     "@tanstack/table-core": "9.3.7",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
