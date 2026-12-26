@@ -55,7 +55,7 @@
     "cn": "^0.5.2",
     "dayjs": "^1.11.23",
     "fflate": "^0.8.4",
-    "html-to-image": "^1.11.13",
+    "html-to-image": "^2.3.3",
     "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.93.0",
