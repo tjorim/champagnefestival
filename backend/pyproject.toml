@@ -30,7 +30,7 @@ dependencies = [
   "pillow==13.0.0",
   "sqlalchemy[asyncio]==2.1.10",
   "uvicorn[standard]==0.57.0",
-  "markdown-it-py==4.3.0",
+  "markdown-it-py==4.4.0",
   "nh3==0.3.8",
   "pywebpush==2.5.0",
 ]
