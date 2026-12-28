@@ -105,4 +105,25 @@ describe("MaintenancePage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
   });
+
+  it("opens the admin dashboard after five quick taps on the wordmark, not fewer or slower", () => {
+    vi.useFakeTimers();
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
+    const { container } = render(<MaintenancePage />);
+    const wordmark = container.querySelector(".maintenance-page__wordmark")!;
+    const tap = (times: number) => {
+      for (let index = 0; index < times; index += 1) fireEvent.click(wordmark);
+    };
+
+    tap(4);
+    vi.advanceTimersByTime(2000);
+    tap(4);
+    expect(assign).not.toHaveBeenCalled();
+
+    tap(1);
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/admin");
+
+    assign.mockRestore();
+    vi.useRealTimers();
+  });
 });
