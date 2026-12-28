@@ -198,10 +198,13 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
   handler `verb_noun`, unique across all routers and clear without its module (`list_announcements`, not `list_all`).
   Give a second route on the same handler its own `name=`, and never set `operation_id=`.
   `backend/tests/test_operation_ids.py` holds the allowed first words per HTTP method.
-- `src/api-client/` holds one typed function per operation (being adopted in steps, #1925). A query calls it in
-  `queryFn`; an admin screen passes `request: adminTransport(m.<translated operation fallback>())` from `adminApi.ts`. Every
-  call takes a required `request` function, which owns authorization, session renewal and errors, and an optional
-  `signal`; `src/lib/api/operationRequest.ts` only builds the query string and the JSON body. Operations that do not
+- `src/api-client/` holds one typed function per operation. Reads use it; writes follow (#1925). A query calls it in
+  `queryFn`, and every call takes a required `request` function, which owns authorization and errors, and an optional
+  `signal`; `src/lib/api/operationRequest.ts` only builds the query string and the JSON body. Choose the `request` by who
+  calls: `adminTransport(m.<translated operation fallback>())` from `adminApi.ts` sends the stored token
+  (`adminListTransport` also reads an answer that is not a list as `[]`), and `publicTransport(toError)` from
+  `publicTransport.ts` sends no token unless it is given `bearer(token)`. An expired session stays a `session_expired`
+  error that the screen's session recovery handles; a transport never renews or repeats by itself. Operations that do not
   send and read plain JSON get no function: `frontend/scripts/api-client-filter.mjs` holds the rule and
   `api-client-filter.test.mjs` lists each of them, so update that list when you add such an endpoint.
 - `pnpm typecheck` runs `pnpm api:check` and fails when `src/api-schema/` or `src/api-client/` is stale; the backend test
