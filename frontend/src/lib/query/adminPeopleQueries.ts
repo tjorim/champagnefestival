@@ -1,9 +1,4 @@
-import type {
-  Person,
-  PersonListEnvelope,
-  VolunteerListEnvelope,
-  PeopleCountsOut,
-} from "@/api-types";
+import type { Person, PersonListEnvelope, VolunteerListEnvelope } from "@/api-types";
 import { fetchJsonOrThrow } from "../api/adminApi";
 import { m } from "@/paraglide/messages";
 
@@ -64,22 +59,6 @@ export async function fetchPeoplePage(
 }
 
 export type PeopleCountParams = Pick<PeopleListParams, "q" | "role" | "active" | "reward_due">;
-export type PeopleCounts = PeopleCountsOut;
-
-/** Full-result facets, independent of the currently visible page. */
-export function fetchPeopleCounts(
-  params: PeopleCountParams,
-  signal: AbortSignal,
-): Promise<PeopleCounts> {
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (!["q", "role", "active", "reward_due"].includes(key)) {
-      throw new Error(`Unsupported people counts parameter: ${key}`);
-    }
-    if (value !== undefined) search.set(key, String(value));
-  }
-  return fetchJsonOrThrow(`/api/people/counts?${search}`, { signal }, m.admin_error_load_data());
-}
 
 export async function fetchPeopleByEmail(
   email: string,

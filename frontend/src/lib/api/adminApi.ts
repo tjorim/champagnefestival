@@ -1,5 +1,6 @@
 import { getStoredAccessToken } from "@/config/oidc";
 import { m } from "@/paraglide/messages";
+import type { OperationTransport } from "./operationRequest";
 import { ApiError, apiErrorFromResponse, apiErrorMessage, hasApiErrorCode } from "./apiErrors";
 
 export const SESSION_EXPIRED_ERROR = "session_expired";
@@ -58,6 +59,14 @@ export async function fetchJsonOrThrow<T>(
   fallbackMessage: string,
 ): Promise<T> {
   return (await adminRequest(url, options, fallbackMessage)).json();
+}
+
+/**
+ * The `request` of a generated operation (`src/api-client/`) that an administrator calls. `adminRequest` keeps
+ * the token, the 401/403 markers and the errors; `useAdminSessionRecovery` keeps the renewal.
+ */
+export function adminTransport(fallbackMessage: string): OperationTransport {
+  return (url, init) => fetchJsonOrThrow(url, init, fallbackMessage);
 }
 
 export async function fetchVoidOrThrow(

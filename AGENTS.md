@@ -198,7 +198,8 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
   handler `verb_noun`, unique across all routers and clear without its module (`list_announcements`, not `list_all`).
   Give a second route on the same handler its own `name=`, and never set `operation_id=`.
   `backend/tests/test_operation_ids.py` holds the allowed first words per HTTP method.
-- `src/api-client/` holds one typed function per operation (being adopted in steps, #1925; no screen uses it yet). Every
+- `src/api-client/` holds one typed function per operation (being adopted in steps, #1925). A query calls it in
+  `queryFn`; an admin screen passes `request: adminTransport(m.<translated operation fallback>())` from `adminApi.ts`. Every
   call takes a required `request` function, which owns authorization, session renewal and errors, and an optional
   `signal`; `src/lib/api/operationRequest.ts` only builds the query string and the JSON body. Operations that do not
   send and read plain JSON get no function: `frontend/scripts/api-client-filter.mjs` holds the rule and
