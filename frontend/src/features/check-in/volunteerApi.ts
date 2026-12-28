@@ -1,6 +1,7 @@
+import { searchRegistrations } from "@/api-client/volunteer";
 import type { CheckInGuestOut, CheckInOut, VolunteerRegistrationUpdate } from "@/api-types";
 import { m } from "@/paraglide/messages";
-import { fetchArrayOrThrow, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminListTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
 import type { CheckInData } from "@/lib/api/publicRegistrationApi";
 
 export async function searchVolunteerRegistrations(
@@ -8,11 +9,9 @@ export async function searchVolunteerRegistrations(
   authHeaders: () => Record<string, string>,
   signal?: AbortSignal,
 ): Promise<CheckInData[]> {
-  const params = new URLSearchParams({ q: query, limit: "10" });
-  return fetchArrayOrThrow<CheckInData>(
-    `/api/volunteer/registrations?${params.toString()}`,
-    { method: "GET", headers: authHeaders(), signal },
-    m.checkin_search_error(),
+  return searchRegistrations(
+    { q: query, limit: 10 },
+    { request: adminListTransport(m.checkin_search_error(), authHeaders()), signal },
   );
 }
 

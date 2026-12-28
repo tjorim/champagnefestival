@@ -1,3 +1,5 @@
+import { listUpcomingEditions } from "@/api-client/editions";
+import { publicTransport } from "@/lib/api/publicTransport";
 import type { EditionPublicOut } from "@/api-types";
 import { SESSION_EXPIRED_ERROR, UNAUTHORIZED_ERROR } from "@/lib/api/adminApi";
 import { fetchEditions } from "@/lib/api/editionsApi";
@@ -29,9 +31,14 @@ export async function fetchVenuePlanEditionChoices(
   if (isAdmin) {
     return (await fetchEditions()).map(editionChoice);
   }
-  const response = await fetch("/api/editions/upcoming");
-  if (!response.ok) throw new ApiError(m.venue_plan_editions_error(), { status: response.status });
-  const editions: EditionPublicOut[] = await response.json();
+  const editions = await listUpcomingEditions(
+    {},
+    {
+      request: publicTransport(
+        ({ status }) => new ApiError(m.venue_plan_editions_error(), { status }),
+      ),
+    },
+  );
   return Array.isArray(editions) ? editions.map(editionChoice) : [];
 }
 

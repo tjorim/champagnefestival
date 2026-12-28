@@ -1,6 +1,7 @@
+import { getVenuePlan } from "@/api-client/venue-plan";
 import type { VenuePlanTableOut, VenuePlanLayoutOut, VenuePlanOut } from "@/api-types";
 import { queryOptions } from "@tanstack/react-query";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { m } from "@/paraglide/messages";
 
 export type VenuePlanTable = VenuePlanTableOut;
@@ -13,11 +14,9 @@ export function fetchVenuePlan(
   editionId: string,
   authHeaders: () => Record<string, string>,
 ): Promise<VenuePlan> {
-  return fetchJsonOrThrow<VenuePlan>(
-    `/api/venue-plan/${encodeURIComponent(editionId)}`,
-    { headers: authHeaders() },
-    m.venue_plan_error(),
-  );
+  return getVenuePlan(editionId, {
+    request: adminTransport(m.venue_plan_error(), authHeaders()),
+  });
 }
 
 /**
