@@ -109,7 +109,13 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**"],
       // *.md: a README among the sources is not code (V8 coverage would try to parse it).
-      exclude: ["src/paraglide/**", "src/main.tsx", "src/assets/**", "src/**/*.md"],
+      exclude: [
+        "src/paraglide/**",
+        "src/api-client/**",
+        "src/main.tsx",
+        "src/assets/**",
+        "src/**/*.md",
+      ],
       reporter: ["text", "lcov"],
       // Floors just below the measured totals (statements 68.49, branches 64.29, functions 68.54, lines 70.75), so
       // coverage cannot regress unnoticed. Raise them as tests are added; never lower them to land a change.

@@ -9,6 +9,7 @@ export default defineConfig({
     "node_modules/**",
     "src/paraglide/**",
     "src/api-schema/**",
+    "src/api-client/**",
   ],
   jsPlugins: ["@shadcn/lint"],
   rules: {

@@ -70,7 +70,7 @@ pnpm dev                 # Vite dev server
 pnpm typecheck           # paraglide + api:check + tsc -b
 pnpm lint && pnpm format:check
 pnpm build
-pnpm api:generate        # regenerate openapi.json and src/api-schema/ (needs uv)
+pnpm api:generate        # regenerate openapi.json, src/api-schema/ and src/api-client/ (needs uv)
 
 # Backend (cd backend)
 uv run uvicorn app.main:app --reload

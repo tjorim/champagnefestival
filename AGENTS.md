@@ -48,8 +48,8 @@ pnpm format         # rewrites files in place
 pnpm format:check   # what CI runs — fails on unformatted files, doesn't rewrite
 pnpm format:repo    # same for ../.github, ../scripts and the root JSON files (format:repo:check in CI)
 pnpm typecheck      # includes api:check
-pnpm api:generate   # rewrites openapi.json (needs uv) and src/api-schema/
-pnpm api:check      # fails when src/api-schema/ is stale against openapi.json
+pnpm api:generate   # rewrites openapi.json (needs uv), src/api-schema/ and src/api-client/
+pnpm api:check      # fails when src/api-schema/ or src/api-client/ is stale against openapi.json
 pnpm test             # Vitest (happy-dom); `pnpm run test --coverage` also checks the thresholds in vitest.config.ts
 pnpm build
 ```
@@ -66,7 +66,7 @@ uv run pytest --cov     # the coverage floor (`fail_under` in pyproject.toml) is
 uv run alembic upgrade head
 ```
 
-Do not hand-edit generated or synced files: `frontend/openapi.json`, `frontend/src/api-schema/` and `frontend/src/paraglide/`
+Do not hand-edit generated or synced files: `frontend/openapi.json`, `frontend/src/api-schema/`, `frontend/src/api-client/` and `frontend/src/paraglide/`
 (see "API contract"), or the `version` field of `frontend/package.json` (see "Release").
 
 Other frontend scripts follow the shared names: `test:watch`, `test:e2e`, `test:compatibility` (+ `:runtime`, `:browsers`),
@@ -182,22 +182,28 @@ The backend's response models are the source of truth for the frontend's API typ
 
 ```text
 backend response models -> uv run python -m app.openapi_export (pnpm api:generate)
-  -> frontend/openapi.json -> Orval (frontend/orval.config.mjs) -> frontend/src/api-schema/
-  -> frontend/src/api-types.ts (the one import point for API shapes)
+  -> frontend/openapi.json -> Orval (frontend/orval.config.mjs)
+  -> frontend/src/api-schema/ (types) -> frontend/src/api-types.ts (the one import point for API shapes)
+  -> frontend/src/api-client/ (one function per operation)
 ```
 
 - `frontend/openapi.json` is a committed snapshot of the backend's OpenAPI document with `info.version` pinned to
   `"snapshot"`, so a release bump never stales it. `frontend/src/api-schema/` is generated from it, one file per
-  schema. Never hand-edit either, and do not declare an API record type anywhere else in the frontend.
+  schema, and `frontend/src/api-client/`, one file per tag. Never hand-edit any of them, and do not declare an API record type anywhere else in the frontend.
 - To add or change an endpoint: give the route a `response_model` (a test enforces it; a response model derives from
   `ResponseModel` in `backend/app/schemas/base.py` so a field with a default is required in the generated type), run
-  `pnpm api:generate` in `frontend/` (it needs `uv`), commit `openapi.json` and `src/api-schema/`, and alias the
+  `pnpm api:generate` in `frontend/` (it needs `uv`), commit `openapi.json`, `src/api-schema/` and `src/api-client/`, and alias the
   generated record for the screens in `frontend/src/api-types.ts`.
 - An operation ID is the route's name (`operation_id` in `backend/app/main.py`), and generated names follow it: name a
   handler `verb_noun`, unique across all routers and clear without its module (`list_announcements`, not `list_all`).
   Give a second route on the same handler its own `name=`, and never set `operation_id=`.
   `backend/tests/test_operation_ids.py` holds the allowed first words per HTTP method.
-- `pnpm typecheck` runs `pnpm api:check` and fails when `src/api-schema/` is stale; the backend test
+- `src/api-client/` holds one typed function per operation (being adopted in steps, #1925; no screen uses it yet). Every
+  call takes a required `request` function, which owns authorization, session renewal and errors, and an optional
+  `signal`; `src/lib/api/operationRequest.ts` only builds the query string and the JSON body. Operations that do not
+  send and read plain JSON get no function: `frontend/scripts/api-client-filter.mjs` holds the rule and
+  `api-client-filter.test.mjs` lists each of them, so update that list when you add such an endpoint.
+- `pnpm typecheck` runs `pnpm api:check` and fails when `src/api-schema/` or `src/api-client/` is stale; the backend test
   `test_openapi_snapshot` fails when `openapi.json` is stale. `backend/tests/test_response_models.py` fails on a JSON
   route without a documented response schema, and on an optional response field without a per-field
   wire-omission reason in `OPTIONAL_ON_THE_WIRE` (it rejects both new unexplained fields and stale exceptions).
@@ -299,7 +305,7 @@ See `RELEASE-RUNBOOK.md` for release ownership, post-deploy verification, migrat
 
 ## Pitfalls
 
-- Never hand-edit `frontend/openapi.json` or `frontend/src/api-schema/`; run `pnpm api:generate` instead.
+- Never hand-edit `frontend/openapi.json`, `frontend/src/api-schema/` or `frontend/src/api-client/`; run `pnpm api:generate` instead.
 - A dev instance on SQLite creates its schema at startup with `create_all`, which never alters an existing table: delete
   the SQLite file after a model change. Only SQLAlchemy model/table changes need an Alembic revision.
 - `DEV_AUTH_BYPASS_TOKEN` makes the backend refuse to start outside `ENVIRONMENT=development`; it is never enabled in
