@@ -20,6 +20,7 @@ from app.core.spam import check_form_timing, check_honeypot
 from app.db.dialect_functions import dialect_insert
 from app.db.session import get_db
 from app.models import Event, Product, WaitlistEntry
+from app.routers.dependencies import require_public_intake_open
 from app.schemas import OkOut, RequestModel, WaitlistEntryAdminOut, WaitlistEntryListEnvelope, WaitlistScopes
 from app.schemas.types import GuestCount, NonEmptyText200, ResourceId, Text30, Text2000
 from app.services import waitlist_service as service
@@ -41,7 +42,7 @@ class WaitlistEntryRequest(RequestModel):
     form_start_time: str | None = None
 
 
-@router.post("", response_model=OkOut)
+@router.post("", response_model=OkOut, dependencies=[Depends(require_public_intake_open)])
 async def submit_waitlist_entry(
     body: WaitlistEntryRequest,
     request: Request,

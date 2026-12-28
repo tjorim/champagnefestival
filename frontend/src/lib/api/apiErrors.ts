@@ -59,6 +59,7 @@ const API_ERROR_MESSAGES: Record<string, () => string> = {
   order_question_unavailable: m.api_error_order_question_unavailable,
   network_error: m.admin_error_network,
   rate_limited: m.api_error_rate_limited,
+  maintenance_mode: m.api_error_maintenance_mode,
   registration_not_found: m.api_error_registration_not_found,
   registration_already_cancelled: m.api_error_registration_already_cancelled,
   table_over_capacity: m.api_error_table_over_capacity,

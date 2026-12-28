@@ -72,4 +72,22 @@ describe("useMaintenanceMode", () => {
     expect(result.current.isMaintenanceMode).toBe(false);
     expect(api.calls()).toBe(4);
   });
+
+  it.each([
+    [404, false],
+    [500, true],
+  ])("keeps its answer for a %i while a retry is running", async (status, closed) => {
+    serveMaintenance(() => new HttpResponse(null, { status }));
+    const { client, result } = setup();
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
+
+    // Hold the retry open: nothing is loaded and the earlier error has been cleared by now.
+    server.use(http.get("/api/settings", () => new Promise<Response>(() => {})));
+    act(() => {
+      void client.refetchQueries({ queryKey: ["maintenance-mode"] });
+    });
+
+    await waitFor(() => expect(result.current.isLoaded).toBe(false));
+    expect(result.current.isMaintenanceMode).toBe(closed);
+  });
 });

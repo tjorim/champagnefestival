@@ -16,6 +16,7 @@ from app.core.spam import check_form_timing, check_honeypot
 from app.db.dialect_functions import dialect_insert
 from app.db.session import get_db
 from app.models import ContactMessage
+from app.routers.dependencies import require_public_intake_open
 from app.schemas import OkOut, RequestModel, ResponseModel
 from app.schemas.types import NonEmptyText200
 from app.services.email_service import send_contact_notification
@@ -51,7 +52,7 @@ class ContactMessageListEnvelope(ResponseModel):
     page: int
 
 
-@router.post("", response_model=OkOut)
+@router.post("", response_model=OkOut, dependencies=[Depends(require_public_intake_open)])
 async def submit_contact(
     body: ContactRequest,
     request: Request,

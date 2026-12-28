@@ -9,8 +9,11 @@ import ThemeSwitcher from "@/app/theme/ThemeSwitcher";
 import AnnouncementBanner from "@/features/site/AnnouncementBanner";
 import { PublicOfflineNotice } from "@/features/site/PublicOfflineNotice";
 import { useBubblesEasterEgg } from "@/features/site/useBubblesEasterEgg";
-import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
+import MaintenancePage from "@/features/maintenance/MaintenancePage";
+import { useActiveEdition } from "@/hooks/useActiveEdition";
+import { useMaintenanceGate } from "@/hooks/useMaintenanceGate";
 import SuspenseWithBoundary from "@/components/SuspenseWithBoundary";
+import { Alert } from "@/components/ui/alert";
 import Footer from "./Footer";
 import Header from "./Header";
 import HeaderClassic from "./HeaderClassic";
@@ -26,21 +29,30 @@ const PublicOfflineUnavailable = lazy(() => import("@/features/site/PublicOfflin
 /**
  * The frame every public page shares: skip link, header, offline notice, announcement banner,
  * footer and the preview theme switcher. The page itself renders its own `main` landmark.
- * While maintenance mode is on, the landing page shows its placeholder without the header
- * and footer; inner pages keep the frame so the privacy policy stays reachable.
+ * While maintenance mode is on, the maintenance page replaces the whole frame on every page
+ * except those that stay open (the privacy policy). A signed-in administrator gets the pages
+ * themselves, with a notice saying so.
  */
-export function PublicShellFrame({ isHome, children }: { isHome: boolean; children: ReactNode }) {
+export function PublicShellFrame({
+  isHome,
+  openDuringMaintenance = false,
+  children,
+}: {
+  isHome: boolean;
+  openDuringMaintenance?: boolean;
+  children: ReactNode;
+}) {
   const { variant, setVariant } = useVisualTheme();
-  const { isMaintenanceMode } = useMaintenanceMode();
+  const { showMaintenancePage, isPreview } = useMaintenanceGate(!openDuringMaintenance);
   const { showBubbles, handleBrandClick } = useBubblesEasterEgg();
   const currentPath = useRouterState({ select: (state) => state.location.pathname });
   const anchorBase = isHome ? "" : localizedPublicPath("/", getLocale());
   const themeSwitcher = <ThemeSwitcher variant={variant} onChange={setVariant} />;
 
-  if (isHome && isMaintenanceMode) {
+  if (showMaintenancePage) {
     return (
       <>
-        {children}
+        <ClosedForMaintenance />
         {themeSwitcher}
       </>
     );
@@ -63,6 +75,11 @@ export function PublicShellFrame({ isHome, children }: { isHome: boolean; childr
         {variant === "classic" ? <HeaderClassic /> : <Header onBrandClick={handleBrandClick} />}
         <PublicOfflineNotice />
         <AnnouncementBanner />
+        {isPreview && (
+          <Alert role="status" variant="warning">
+            {m.maintenance_preview_notice()}
+          </Alert>
+        )}
 
         {children}
 
@@ -73,15 +90,23 @@ export function PublicShellFrame({ isHome, children }: { isHome: boolean; childr
   );
 }
 
+function ClosedForMaintenance() {
+  const { edition } = useActiveEdition();
+  return <MaintenancePage flyerImage={edition.flyer_image} />;
+}
+
 /** Layout route component of the public pages: the shell around whichever page matched. */
 export function PublicShell() {
   const isHome = useMatches().some((match) => match.staticData.publicHome === true);
+  const openDuringMaintenance = useMatches().some(
+    (match) => match.staticData.openDuringMaintenance === true,
+  );
   const online = useOnlineStatus();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   // The service worker opens this shell for a page it never saves; say so instead of a broken view.
   const unavailableOffline = !online && publicPathOfflineKind(pathname) === "online-only";
   return (
-    <PublicShellFrame isHome={isHome}>
+    <PublicShellFrame isHome={isHome} openDuringMaintenance={openDuringMaintenance}>
       {unavailableOffline ? (
         <SuspenseWithBoundary fallback={null} errorFallback={null}>
           <PublicOfflineUnavailable />

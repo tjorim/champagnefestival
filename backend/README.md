@@ -327,7 +327,7 @@ See `.env.example` for a template.
 
 | Method   | Path                            | Auth           | Description                                                                |
 | -------- | ------------------------------- | -------------- | -------------------------------------------------------------------------- |
-| `POST`   | `/api/registrations`             | public / optional user | Create a registration; a valid user Bearer token assigns ownership       |
+| `POST`   | `/api/registrations`             | public / optional user | Create a registration; a valid user Bearer token assigns ownership. `503 maintenance_mode` during maintenance, except for admins |
 | `GET`    | `/api/registrations`             | admin          | Paginated registration list (`?q=`, `?status=`, `?event_id=`, `?table_id=`, `?person_id=`, `?edition_id=`, `?edition_type=`, `?edition_category=`, `?event_date=`, `?sort=`, `?sort_dir=`, `?limit=`, `?page=`); returns `{items, total, limit, page}` |
 | `GET`    | `/api/registrations/export`      | admin          | Export one event's non-cancelled registrations as CSV                       |
 | `POST`   | `/api/registrations/my/request`  | public         | E-mail a short-lived visitor access link                                    |
@@ -339,7 +339,7 @@ See `.env.example` for a template.
 | `DELETE` | `/api/registrations/{id}`        | admin          | Delete registration                                                         |
 | `POST`   | `/api/check-in/{id}/lookup`      | public + token | Verify QR token and return guest information                                |
 | `POST`   | `/api/check-in/{id}`            | public + token | Mark checked-in, issue strap                                               |
-| `POST`   | `/api/contact`                  | public         | Persist a contact submission and notify the configured recipient           |
+| `POST`   | `/api/contact`                  | public         | Persist a contact submission and notify the configured recipient. `503 maintenance_mode` during maintenance, except for admins |
 | `GET`    | `/api/contact`                  | admin          | Paged list (`status`, `q`; `total` spans the filtered inbox), newest first |
 | `PUT`    | `/api/contact/{id}/handled`     | admin          | Mark a contact message as handled                                          |
 | `GET`    | `/api/settings`                 | public         | Get maintenance mode and public contact settings                           |
@@ -488,7 +488,7 @@ failure the interface can explain carries a stable `code` next to it:
   backend code therefore never breaks a surface; map it in `API_ERROR_MESSAGES`
   with `api_error_<code>` messages in all three locales when it should read better
   than the generic fallback.
-- Coded today: `rate_limited`, `registration_not_found`,
+- Coded today: `rate_limited`, `maintenance_mode`, `registration_not_found`,
   `registration_already_cancelled`, `table_over_capacity`,
   `table_exclusive_conflict`, `checked_in_cannot_cancel`, `payment_amount_zero`,
   `payment_reversal_target_invalid`, `pebble_token_invalid`,

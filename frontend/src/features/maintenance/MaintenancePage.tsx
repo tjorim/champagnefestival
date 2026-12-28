@@ -10,11 +10,22 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { m } from "@/paraglide/messages";
 import { usePublicSettings } from "@/hooks/useMaintenanceMode";
 import { DEFAULT_FLYER, managedArtwork } from "@/lib/editions/editionArtwork";
 import "./maintenancePage.css";
+
+/** Five quick taps on the wordmark open the admin dashboard, which asks for a sign-in itself. */
+function useHiddenAdminEntry() {
+  const taps = useRef({ count: 0, last: 0 });
+  return () => {
+    const now = Date.now();
+    const count = now - taps.current.last < 1400 ? taps.current.count + 1 : 1;
+    taps.current = { count, last: now };
+    if (count === 5) window.location.assign(`${import.meta.env.BASE_URL}admin`);
+  };
+}
 
 /**
  * The flyer is the one an admin uploaded for the active edition (the `flyerImage`
@@ -63,6 +74,7 @@ import "./maintenancePage.css";
 export default function MaintenancePage({ flyerImage }: { flyerImage?: string | null }) {
   const { facebook_url: facebookUrl } = usePublicSettings();
   const [failedSources, setFailedSources] = useState<string[]>([]);
+  const handleWordmarkTap = useHiddenAdminEntry();
   const flyerSrc = [managedArtwork(flyerImage), DEFAULT_FLYER].find(
     (source): source is string => source !== null && !failedSources.includes(source),
   );
@@ -92,7 +104,11 @@ export default function MaintenancePage({ flyerImage }: { flyerImage?: string | 
         <LanguageSwitcher />
       </div>
       <div className="maintenance-page__content">
-        <span className="maintenance-page__wordmark">
+        {/* Deliberately not a link or button: it is meant to stay unnoticed, and /admin can be typed. */}
+        <span
+          className="maintenance-page__wordmark touch-manipulation select-none"
+          onClick={handleWordmarkTap}
+        >
           <BrandWordmark />
         </span>
         <h1 className="maintenance-page__title">{m.maintenance_title()}</h1>
