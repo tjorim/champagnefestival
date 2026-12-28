@@ -1,3 +1,5 @@
+import { getActiveEdition } from "@/api-client/editions";
+import { publicTransport } from "@/lib/api/publicTransport";
 /**
  * useActiveEdition — fetches the active festival edition from the backend API.
  *
@@ -157,13 +159,15 @@ export type ActiveEditionScope = "festival" | "any";
 export async function fetchActiveEdition(
   scope: ActiveEditionScope = "festival",
 ): Promise<ActiveEdition> {
-  const query = scope === "festival" ? "?edition_type=festival" : "";
-  const res = await fetch(`/api/editions/active${query}`);
-  if (!res.ok) {
-    throw new ActiveEditionFetchError(`Failed to load active edition: ${res.status}`, res.status);
-  }
-
-  const api = (await res.json()) as EditionPublicOut;
+  const api = await getActiveEdition(
+    { edition_type: scope === "festival" ? "festival" : undefined },
+    {
+      request: publicTransport(
+        ({ status }) =>
+          new ActiveEditionFetchError(`Failed to load active edition: ${status}`, status),
+      ),
+    },
+  );
   return editionCalendar(api, EMPTY_EDITION.dates);
 }
 

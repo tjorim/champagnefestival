@@ -1,3 +1,5 @@
+import { getEditionPlan } from "@/api-client/editions";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import type { PlanAreaOut, PlanRoomOut, PlanDayOut, EditionPlanOut } from "@/api-types";
 import { queryOptions } from "@tanstack/react-query";
 import { getAreaSizePx, getCanvasSizePx } from "../venue/layoutUtils";
@@ -15,9 +17,7 @@ export type EditionPlan = EditionPlanOut;
 
 /** Public `GET /api/editions/{id}/plan`: rooms and areas only, never tables or registrations. */
 export async function fetchEditionPlan(editionId: string): Promise<EditionPlan> {
-  const res = await fetch(`/api/editions/${encodeURIComponent(editionId)}/plan`);
-  if (!res.ok) throw new Error(`Failed to load the floor plan: ${res.status}`);
-  return (await res.json()) as EditionPlan;
+  return getEditionPlan(editionId, { request: publicTransport(failedToLoad("the floor plan")) });
 }
 
 export function editionPlanQueryOptions(editionId: string) {

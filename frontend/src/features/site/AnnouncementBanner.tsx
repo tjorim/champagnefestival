@@ -1,3 +1,5 @@
+import { listActiveAnnouncements } from "@/api-client/announcements";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import { Fragment, useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -9,17 +11,18 @@ import {
 } from "@/components/ui/dialog";
 
 import { ButtonLink } from "@/components/ui/button";
-import { getLocale } from "@/paraglide/runtime";
+import { getLocale, type Locale } from "@/paraglide/runtime";
 import { m } from "@/paraglide/messages";
 import { queryKeys } from "@/lib/query/queryKeys";
 import "./announcementBanner.css";
 
 export type PublicAnnouncement = import("@/api-types").AnnouncementPublicOut;
 
-export async function fetchActiveAnnouncements(locale: string): Promise<PublicAnnouncement[]> {
-  const response = await fetch(`/api/announcements/active?locale=${encodeURIComponent(locale)}`);
-  if (!response.ok) throw new Error("Could not load announcements");
-  return response.json() as Promise<PublicAnnouncement[]>;
+export async function fetchActiveAnnouncements(locale: Locale): Promise<PublicAnnouncement[]> {
+  return listActiveAnnouncements(
+    { locale },
+    { request: publicTransport(failedToLoad("announcements")) },
+  );
 }
 
 export default function AnnouncementBanner() {

@@ -1,19 +1,26 @@
+import { listEventCategories } from "@/api-client/event-categories";
+import { listProductCategories } from "@/api-client/product-categories";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { getLocale } from "@/paraglide/runtime";
 import { type Category } from "@/api-types";
 import { queryKeys } from "@/lib/query/queryKeys";
 
-async function fetchCategories(path: string): Promise<Category[]> {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`Failed to load categories from ${path}: ${response.status}`);
-  const data = (await response.json()) as Category[];
-  return Array.isArray(data) ? data : [];
-}
-
-function categoriesQueryOptions(queryKey: readonly string[], path: string) {
+function categoriesQueryOptions(
+  queryKey: readonly string[],
+  listCategories: typeof listEventCategories | typeof listProductCategories,
+) {
   return queryOptions({
     queryKey,
-    queryFn: () => fetchCategories(path),
+    queryFn: async () => {
+      const data = await listCategories(
+        {},
+        {
+          request: publicTransport(failedToLoad("categories")),
+        },
+      );
+      return Array.isArray(data) ? data : [];
+    },
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
@@ -21,12 +28,12 @@ function categoriesQueryOptions(queryKey: readonly string[], path: string) {
 
 export const eventCategoriesQueryOptions = categoriesQueryOptions(
   queryKeys.eventCategories,
-  "/api/event-categories",
+  listEventCategories,
 );
 
 export const productCategoriesQueryOptions = categoriesQueryOptions(
   queryKeys.productCategories,
-  "/api/product-categories",
+  listProductCategories,
 );
 
 /**

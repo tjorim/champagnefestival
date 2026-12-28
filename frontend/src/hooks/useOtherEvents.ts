@@ -1,3 +1,5 @@
+import { listUpcomingEditions } from "@/api-client/editions";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { EditionPublicOut, EventPublicOut as Event } from "@/api-types";
@@ -91,12 +93,12 @@ function parseUpcomingEditions(payload: unknown): ApiUpcomingEdition[] {
 async function fetchOtherEditionType(
   edition_type: OtherEditionType,
 ): Promise<ApiUpcomingEdition[]> {
-  const response = await fetch(`/api/editions/upcoming?edition_type=${edition_type}`);
-  if (!response.ok) {
-    throw new Error(`Failed to load ${edition_type} other events: ${response.status}`);
-  }
-
-  const editions = parseUpcomingEditions(await response.json());
+  const editions = parseUpcomingEditions(
+    await listUpcomingEditions(
+      { edition_type },
+      { request: publicTransport(failedToLoad(`${edition_type} other events`)) },
+    ),
+  );
   return editions.filter((edition) => edition.edition_type === edition_type);
 }
 

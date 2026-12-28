@@ -1,3 +1,5 @@
+import { listActiveFaqItems } from "@/api-client/faq";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import type { FaqItemPublicOut } from "@/api-types";
 /**
  * useFaq — active FAQ items for the public FAQ section, sourced from the
@@ -8,17 +10,13 @@ import type { FaqItemPublicOut } from "@/api-types";
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { getLocale } from "@/paraglide/runtime";
+import { getLocale, type Locale } from "@/paraglide/runtime";
 import { queryKeys } from "@/lib/query/queryKeys";
 
 export type PublicFaqItem = FaqItemPublicOut;
 
-export async function fetchFaqItems(locale: string): Promise<PublicFaqItem[]> {
-  const res = await fetch(`/api/faq/active?locale=${encodeURIComponent(locale)}`);
-  if (!res.ok) {
-    throw new Error(`Failed to load FAQ: ${res.status}`);
-  }
-  return (await res.json()) as PublicFaqItem[];
+export async function fetchFaqItems(locale: Locale): Promise<PublicFaqItem[]> {
+  return listActiveFaqItems({ locale }, { request: publicTransport(failedToLoad("FAQ")) });
 }
 
 export interface FaqState {
