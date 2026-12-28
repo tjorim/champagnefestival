@@ -1,6 +1,6 @@
 import { getStoredAccessToken } from "@/config/oidc";
 import { m } from "@/paraglide/messages";
-import type { OperationTransport } from "./operationRequest";
+import type { OperationInit, OperationTransport } from "./operationRequest";
 import { ApiError, apiErrorFromResponse, apiErrorMessage, hasApiErrorCode } from "./apiErrors";
 
 export const SESSION_EXPIRED_ERROR = "session_expired";
@@ -63,10 +63,27 @@ export async function fetchJsonOrThrow<T>(
 
 /**
  * The `request` of a generated operation (`src/api-client/`) that an administrator calls. `adminRequest` keeps
- * the token, the 401/403 markers and the errors; `useAdminSessionRecovery` keeps the renewal.
+ * the token, the 401/403 markers and the errors; `useAdminSessionRecovery` keeps the renewal. `headers` replace
+ * the stored token on the volunteer screens, which send their own Authorization.
  */
-export function adminTransport(fallbackMessage: string): OperationTransport {
-  return (url, init) => fetchJsonOrThrow(url, init, fallbackMessage);
+export function adminTransport(
+  fallbackMessage: string,
+  headers?: Record<string, string>,
+): OperationTransport {
+  return (url, init) =>
+    fetchJsonOrThrow(url, { ...init, headers: { ...init.headers, ...headers } }, fallbackMessage);
+}
+
+/** {@link adminTransport} for a list: an answer that is not a list reads as an empty one. */
+export function adminListTransport(
+  fallbackMessage: string,
+  headers?: Record<string, string>,
+): OperationTransport {
+  const request = adminTransport(fallbackMessage, headers);
+  return async <T>(url: string, init: OperationInit) => {
+    const payload = await request<T>(url, init);
+    return Array.isArray(payload) ? payload : ([] as T);
+  };
 }
 
 export async function fetchVoidOrThrow(
@@ -75,15 +92,6 @@ export async function fetchVoidOrThrow(
   fallbackMessage: string,
 ): Promise<void> {
   await adminRequest(url, options, fallbackMessage);
-}
-
-export async function fetchArrayOrThrow<T>(
-  url: string,
-  options: RequestInit,
-  fallbackMessage: string,
-): Promise<T[]> {
-  const payload = await fetchJsonOrThrow<T[]>(url, options, fallbackMessage);
-  return Array.isArray(payload) ? payload : [];
 }
 
 /** Fetch a CSV (or other file) response and trigger a browser download. */
