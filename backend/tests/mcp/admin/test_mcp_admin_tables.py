@@ -2,12 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from app.mcp.admin import tables as mcp_tables
 from app.models import Layout, Room, TableType, Venue
 from app.services.live import live_bus
+from app.services.live.events import LiveEvent
 from tests.helpers import mcp_session_factory, seed_layout_event
+
+
+async def _event_with_action(queue: asyncio.Queue[LiveEvent], action: str) -> LiveEvent:
+    """Wait for the event: PostgreSQL delivers a NOTIFY after the commit returns, so one from the test's own
+    setup can still arrive first."""
+    async with asyncio.timeout(5):
+        while (event := await queue.get()).action != action:
+            pass
+    return event
 
 
 async def _seed_layout(db_session, *, layout_id: str = "lay-1") -> None:
@@ -181,7 +193,7 @@ async def test_create_table_publishes_seating_changed_event(db_session):
         created = await mcp_tables.create_table(
             factory, "admin-1", name="Table 1", table_type_id="ttype-1", layout_id="lay-1"
         )
-        event = queue.get_nowait()
+        event = await _event_with_action(queue, "created")
 
     assert event.topic == "seating"
     assert event.action == "created"
@@ -198,7 +210,7 @@ async def test_update_table_publishes_seating_changed_event(db_session):
 
     async with live_bus.subscribe() as queue:
         await mcp_tables.update_table(factory, "admin-1", created["id"])
-        event = queue.get_nowait()
+        event = await _event_with_action(queue, "updated")
 
     assert event.topic == "seating"
     assert event.action == "updated"
@@ -215,7 +227,7 @@ async def test_delete_table_publishes_seating_changed_event(db_session):
 
     async with live_bus.subscribe() as queue:
         await mcp_tables.delete_table(factory, "admin-1", created["id"])
-        event = queue.get_nowait()
+        event = await _event_with_action(queue, "deleted")
 
     assert event.topic == "seating"
     assert event.action == "deleted"
