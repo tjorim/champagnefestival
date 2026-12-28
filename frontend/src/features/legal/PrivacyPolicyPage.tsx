@@ -48,7 +48,7 @@ export default function PrivacyPolicyPage() {
                 <Spinner role="status" aria-label={m.ui_loading()} />
               </div>
             )}
-            {query.isError && <Alert variant="danger">{String(query.error)}</Alert>}
+            {query.isError && <Alert variant="danger">{m.content_page_error()}</Alert>}
 
             {query.data && (
               // Trusted: the backend renders and sanitizes this Markdown with

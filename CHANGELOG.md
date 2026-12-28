@@ -60,6 +60,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Fixed
 
+- When the privacy policy cannot be loaded, the page says so in your language instead of showing a technical message in English.
 - While the site settings could not be loaded, the home page could keep switching between the website and the maintenance page, requesting the settings continuously. It now stays on the maintenance page until they load.
 - Floor plans on a small screen: picking a table in the inspector's table search keeps that table in view. The page no longer jumps on to the top of the inspector and hides it.
 - Booking again with a retyped or reformatted phone number no longer creates a second person in the directory: a public booking reuses the person with the same email address and name (#1655).

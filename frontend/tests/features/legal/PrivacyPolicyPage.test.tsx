@@ -15,6 +15,7 @@ vi.mock("@/paraglide/messages", () => ({
     privacy_title: () => "Privacy Policy Title",
     privacy_last_updated: () => "Last updated",
     ui_loading: () => "Loading",
+    content_page_error: () => "The page could not be loaded.",
   },
 }));
 
@@ -116,6 +117,7 @@ describe("PrivacyPolicyPage component", () => {
 
   it("shows an error rather than silently rendering nothing when no published version exists", async () => {
     renderPage(null);
-    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+    // The translated text only, never the English diagnostic of the failed read.
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^The page could not be loaded\.$/);
   });
 });
