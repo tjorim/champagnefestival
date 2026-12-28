@@ -134,7 +134,7 @@ async def list_people(
 
 
 @router.get("/counts", response_model=PeopleCountsOut)
-async def people_counts(
+async def get_people_counts(
     db: AsyncSession = Depends(get_db),
     q: str | None = Query(None),
     role: str | None = Query(None),
@@ -163,7 +163,7 @@ async def people_counts(
 
 
 @router.get("/by-email", response_model=PersonListEnvelope)
-async def people_by_email(
+async def list_people_by_email(
     email: str = Query(min_length=1, max_length=320),
     exclude_person_id: str | None = Query(None),
     db: AsyncSession = Depends(get_db),

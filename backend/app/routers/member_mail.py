@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/mail", tags=["member-mail"])
 
 
 @router.post("/unsubscribe", status_code=status.HTTP_204_NO_CONTENT)
-async def unsubscribe(
+async def unsubscribe_from_mail(
     request: Request, token: str = Query(min_length=1, max_length=500), db: AsyncSession = Depends(get_db)
 ) -> Response:
     """End the consent the signed token names. Repeating it, or the person being gone, still succeeds;
@@ -37,7 +37,7 @@ async def unsubscribe(
 
 
 @router.get("/unsubscribe/category", response_model=MemberMailUnsubscribeCategoryOut)
-async def unsubscribe_category(
+async def get_unsubscribe_category(
     request: Request,
     token: str = Query(min_length=1, max_length=500),
     locale: str | None = Query(default=None, max_length=5),

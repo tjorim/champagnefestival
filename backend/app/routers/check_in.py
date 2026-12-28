@@ -52,7 +52,7 @@ async def lookup_check_in(
 
 
 @router.post("/{reservation_id}", response_model=CheckInOut)
-async def post_check_in(
+async def check_in_registration(
     body: CheckInRequest,
     request: Request,
     # See lookup_check_in above.

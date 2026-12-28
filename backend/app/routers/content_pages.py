@@ -24,7 +24,7 @@ router = APIRouter(prefix="/api/content-pages", tags=["content-pages"])
 
 
 @router.get("/published", response_model=list[ContentPageSummaryOut])
-async def list_published_pages(
+async def list_published_content_pages(
     response: Response,
     locale: FaqLocale = Query(default="nl"),
     db: AsyncSession = Depends(get_db),
@@ -35,7 +35,7 @@ async def list_published_pages(
 
 
 @router.get("/published/{key}", response_model=ContentPagePublicOut)
-async def get_published_page(
+async def get_published_content_page(
     key: str,
     response: Response,
     locale: FaqLocale = Query(default="nl"),

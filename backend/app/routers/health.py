@@ -63,7 +63,7 @@ def _require_metrics_access(request: Request) -> None:
 
 
 @router.get("/health/liveness", response_model=HealthStatusOut)
-def liveness_check() -> HealthStatusOut:
+def get_liveness() -> HealthStatusOut:
     """Fast alive check — no DB hit. Suitable for load-balancer liveness probes."""
     return HealthStatusOut(status="alive")
 
@@ -98,7 +98,7 @@ async def _jwks_reachable() -> bool:
 
 
 @router.get("/health/readiness", response_model=HealthStatusOut)
-async def readiness_check(
+async def get_readiness(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> HealthStatusOut:
@@ -135,7 +135,7 @@ async def readiness_check(
 
 
 @router.get("/health", response_model=HealthOut)
-def health_check() -> HealthOut:
+def get_health() -> HealthOut:
     """Summary health response with links to liveness and readiness probes."""
     return HealthOut(
         status="ok",
@@ -147,7 +147,7 @@ def health_check() -> HealthOut:
 
 
 @router.get("/metrics", response_model=MetricsOut)
-def metrics_endpoint(
+def get_metrics(
     _: None = Depends(_require_metrics_access),
 ) -> MetricsOut:
     """HMAC-protected endpoint returning uptime, request rate, error rate and latency percentiles.

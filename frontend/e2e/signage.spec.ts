@@ -195,6 +195,17 @@ test("revisions wait for a cycle boundary and wake lock is reacquired", async ({
     revision = "v2";
     await fastForward(30_000);
     await expect.poll(() => conditional).toBe(true);
+    // The request arriving is not enough: the page saves a revision once it has scheduled it. Moving the
+    // clock before that would schedule v2 for the next cycle.
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const cache = await caches.open("signage-playlists-v1");
+          const [saved] = await cache.matchAll();
+          return saved ? ((await saved.json()) as { revision: string }).revision : undefined;
+        }),
+      )
+      .toBe("v2");
     await expect(page.getByText("v1:1", { exact: true })).toBeVisible();
     await fastForward(10_000);
     await expect(page.getByText("v2:0", { exact: true })).toBeVisible();

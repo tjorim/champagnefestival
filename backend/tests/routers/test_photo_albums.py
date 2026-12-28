@@ -431,7 +431,7 @@ def test_the_gallery_is_not_held_back_by_the_general_rate_limit():
     from app.main import general_rate_limiter
     from app.routers import photo_album_files
 
-    assert photo_album_files.public_album_photo in general_rate_limiter.exempt_routes
+    assert photo_album_files.get_album_photo in general_rate_limiter.exempt_routes
     from app.routers import photo_albums
 
     assert photo_albums.get_photo_file_admin not in general_rate_limiter.exempt_routes  # admin reads stay limited

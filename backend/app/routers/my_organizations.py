@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api/me/organizations", tags=["me", "organizations"])
 
 
 @router.get("", response_model=list[ManagedOrganizationOut])
-async def my_organizations(
+async def list_my_organizations(
     response: Response, email: str | None = Depends(get_organization_contact_email), db: AsyncSession = Depends(get_db)
 ) -> list[dict]:
     response.headers["Cache-Control"] = "no-store"
@@ -76,7 +76,7 @@ async def owned(db: AsyncSession, organization_id: int, email: str | None, *, lo
 
 
 @router.get("/{organization_id}/translation", response_model=translation.TranslationCapabilities)
-async def translation_capabilities(
+async def get_my_organization_translation_capabilities(
     organization_id: int,
     response: Response,
     email: str | None = Depends(get_organization_contact_email),
@@ -88,7 +88,7 @@ async def translation_capabilities(
 
 
 @router.post("/{organization_id}/translation", response_model=translation.TranslationDraft)
-async def suggest_translation(
+async def suggest_my_organization_translation(
     organization_id: int,
     body: translation.TranslationRequest,
     response: Response,
@@ -106,7 +106,7 @@ async def suggest_translation(
 
 
 @router.get("/{organization_id}/changes", response_model=list[OrganizationChangeOut])
-async def my_changes(
+async def list_my_organization_changes(
     organization_id: int,
     response: Response,
     email: str | None = Depends(get_organization_contact_email),
@@ -126,7 +126,7 @@ async def my_changes(
 
 
 @router.post("/{organization_id}/changes", response_model=OrganizationChangeOut)
-async def propose_change(
+async def propose_my_organization_change(
     organization_id: int,
     body: OrganizationChangeSubmit,
     response: Response,
@@ -145,7 +145,7 @@ async def propose_change(
 
 
 @router.post("/{organization_id}/logo", response_model=OrganizationChangeOut)
-async def upload_logo(
+async def upload_my_organization_logo(
     organization_id: int,
     file: UploadFile,
     response: Response,
@@ -168,7 +168,7 @@ async def upload_logo(
 
 
 @router.get("/{organization_id}/changes/{change_id}/logo", **binary_response("image/png", "Proposed logo"))
-async def preview_logo(
+async def get_my_organization_change_logo(
     organization_id: int,
     change_id: str,
     email: str | None = Depends(get_organization_contact_email),

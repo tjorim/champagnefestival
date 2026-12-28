@@ -12,7 +12,7 @@
           "registrations"
         ],
         "summary": "Create Registration",
-        "operationId": "create_registration_api_registrations_post",
+        "operationId": "create_registration",
         "security": [
           {
             "HTTPBearer": []
@@ -56,7 +56,7 @@
           "registrations"
         ],
         "summary": "List Registrations",
-        "operationId": "list_registrations_api_registrations_get",
+        "operationId": "list_registrations",
         "security": [
           {
             "HTTPBearer": []
@@ -333,8 +333,8 @@
         "tags": [
           "registrations"
         ],
-        "summary": "Admin Create Registration",
-        "operationId": "admin_create_registration_api_registrations_admin_post",
+        "summary": "Create Registration As Admin",
+        "operationId": "create_registration_as_admin",
         "requestBody": {
           "content": {
             "application/json": {
@@ -381,7 +381,7 @@
         ],
         "summary": "Get Registration Dashboard Stats",
         "description": "Count booking facets and attendance together from one database snapshot.",
-        "operationId": "get_registration_dashboard_stats_api_registrations_stats_get",
+        "operationId": "get_registration_dashboard_stats",
         "security": [
           {
             "HTTPBearer": []
@@ -453,7 +453,7 @@
         ],
         "summary": "Export Registrations Csv",
         "description": "Export the guest list for one event as CSV (name, table, party size, status).",
-        "operationId": "export_registrations_csv_api_registrations_export_get",
+        "operationId": "export_registrations_csv",
         "security": [
           {
             "HTTPBearer": []
@@ -502,7 +502,7 @@
         ],
         "summary": "List Payment Transactions Filtered",
         "description": "List ledger entries with booking context, filtered by edition and/or\nperson (#1019) — the in-app drill-down behind the edition/person payment\nsummaries; ``/transactions/export`` covers the CSV download of the same\nfiltered set (always chronological, regardless of `sort`).\n\nPaginated and sortable (#1032), mirroring ``list_registrations``: a real\n``COUNT(*)`` backs `total` (cheap at this table's realistic scale — \"low\nthousands per year\" per #1032, unlike the unbounded row fetch this\nreplaced), and `sort`/`sort_dir` let an admin pick newest-first (or by\namount) instead of the fixed oldest-first order a plain offset-paginated\nlist without a keyset cursor (see `build_ledger_query`) would otherwise\nbe stuck with.",
-        "operationId": "list_payment_transactions_filtered_api_registrations_transactions_get",
+        "operationId": "list_payment_transactions_filtered",
         "security": [
           {
             "HTTPBearer": []
@@ -646,7 +646,7 @@
         ],
         "summary": "Export Payment Transactions Csv",
         "description": "Export ledger entries as CSV, filtered by edition, person, and effective-date range (#1019).\n\n``effective_date`` is when the money actually moved (e.g. a bank\ntransfer), which can differ from the booking's event date — both are\nincluded as separate columns so a reconciliation doesn't conflate them.\n\nStreams rows in bounded batches rather than materializing the whole\nfiltered set in memory (#1032).",
-        "operationId": "export_payment_transactions_csv_api_registrations_transactions_export_get",
+        "operationId": "export_payment_transactions_csv",
         "security": [
           {
             "HTTPBearer": []
@@ -759,7 +759,7 @@
           "registrations"
         ],
         "summary": "Get Registration",
-        "operationId": "get_registration_api_registrations__registration_id__get",
+        "operationId": "get_registration",
         "security": [
           {
             "HTTPBearer": []
@@ -804,7 +804,7 @@
           "registrations"
         ],
         "summary": "Update Registration",
-        "operationId": "update_registration_api_registrations__registration_id__put",
+        "operationId": "update_registration",
         "security": [
           {
             "HTTPBearer": []
@@ -859,7 +859,7 @@
           "registrations"
         ],
         "summary": "Delete Registration",
-        "operationId": "delete_registration_api_registrations__registration_id__delete",
+        "operationId": "delete_registration",
         "security": [
           {
             "HTTPBearer": []
@@ -900,7 +900,7 @@
         ],
         "summary": "Create Payment Transaction",
         "description": "Append one ledger entry (#1019). Never edits or deletes a prior entry —\na refund is always a separate, new row.",
-        "operationId": "create_payment_transaction_api_registrations__registration_id__transactions_post",
+        "operationId": "create_payment_transaction",
         "security": [
           {
             "HTTPBearer": []
@@ -956,7 +956,7 @@
         ],
         "summary": "List Payment Transactions",
         "description": "The booking's chronological ledger — the accounting source of truth\nbehind its `amount_paid`/`payment_status`/`refund_due` fields.",
-        "operationId": "list_payment_transactions_api_registrations__registration_id__transactions_get",
+        "operationId": "list_payment_transactions",
         "security": [
           {
             "HTTPBearer": []
@@ -983,7 +983,7 @@
                   "items": {
                     "$ref": "#/components/schemas/PaymentTransactionOut"
                   },
-                  "title": "Response List Payment Transactions Api Registrations  Registration Id  Transactions Get"
+                  "title": "Response List Payment Transactions"
                 }
               }
             }
@@ -1008,7 +1008,7 @@
         ],
         "summary": "Assign Registration To Volunteer",
         "description": "Attach an unowned registration to a volunteer's own portal account\n(#1044) — an admin override alongside the volunteer's own self-service\nclaim flow, for a booking they never confirmed themselves.",
-        "operationId": "assign_registration_to_volunteer_api_registrations__registration_id__assign_volunteer_post",
+        "operationId": "assign_registration_to_volunteer",
         "security": [
           {
             "HTTPBearer": []
@@ -1064,9 +1064,9 @@
         "tags": [
           "announcements"
         ],
-        "summary": "Active",
+        "summary": "List Active Announcements",
         "description": "Published announcements inside their schedule window in display order, in `locale` (Dutch\nwhen that locale has no text).",
-        "operationId": "active_api_announcements_active_get",
+        "operationId": "list_active_announcements",
         "parameters": [
           {
             "name": "locale",
@@ -1094,7 +1094,7 @@
                   "items": {
                     "$ref": "#/components/schemas/AnnouncementPublicOut"
                   },
-                  "title": "Response Active Api Announcements Active Get"
+                  "title": "Response List Active Announcements"
                 }
               }
             }
@@ -1117,8 +1117,8 @@
         "tags": [
           "announcements"
         ],
-        "summary": "List All",
-        "operationId": "list_all_api_announcements_get",
+        "summary": "List Announcements",
+        "operationId": "list_announcements",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1129,7 +1129,7 @@
                     "$ref": "#/components/schemas/AnnouncementOut"
                   },
                   "type": "array",
-                  "title": "Response List All Api Announcements Get"
+                  "title": "Response List Announcements"
                 }
               }
             }
@@ -1145,8 +1145,8 @@
         "tags": [
           "announcements"
         ],
-        "summary": "Create",
-        "operationId": "create_api_announcements_post",
+        "summary": "Create Announcement",
+        "operationId": "create_announcement",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1191,8 +1191,8 @@
         "tags": [
           "announcements"
         ],
-        "summary": "Update",
-        "operationId": "update_api_announcements__item_id__put",
+        "summary": "Update Announcement",
+        "operationId": "update_announcement",
         "security": [
           {
             "HTTPBearer": []
@@ -1246,8 +1246,8 @@
         "tags": [
           "announcements"
         ],
-        "summary": "Delete",
-        "operationId": "delete_api_announcements__item_id__delete",
+        "summary": "Delete Announcement",
+        "operationId": "delete_announcement",
         "security": [
           {
             "HTTPBearer": []
@@ -1286,8 +1286,8 @@
         "tags": [
           "announcements"
         ],
-        "summary": "Reorder",
-        "operationId": "reorder_api_announcements_reorder_post",
+        "summary": "Reorder Announcements",
+        "operationId": "reorder_announcements",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1308,7 +1308,7 @@
                     "$ref": "#/components/schemas/AnnouncementOut"
                   },
                   "type": "array",
-                  "title": "Response Reorder Api Announcements Reorder Post"
+                  "title": "Response Reorder Announcements"
                 }
               }
             }
@@ -1336,8 +1336,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Capability",
-        "operationId": "capability_api_signage_video_exports_capability_get",
+        "summary": "Get Video Export Capability",
+        "operationId": "get_video_export_capability",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1362,8 +1362,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "List Exports",
-        "operationId": "list_exports_api_signage_video_exports_get",
+        "summary": "List Video Exports",
+        "operationId": "list_video_exports",
         "security": [
           {
             "HTTPBearer": []
@@ -1379,7 +1379,7 @@
                   "items": {
                     "$ref": "#/components/schemas/VideoExportOut"
                   },
-                  "title": "Response List Exports Api Signage Video Exports Get"
+                  "title": "Response List Video Exports"
                 }
               }
             }
@@ -1390,8 +1390,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Create Export",
-        "operationId": "create_export_api_signage_video_exports_post",
+        "summary": "Create Video Export",
+        "operationId": "create_video_export",
         "security": [
           {
             "HTTPBearer": []
@@ -1447,8 +1447,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Get Export",
-        "operationId": "get_export_api_signage_video_exports__job_id__get",
+        "summary": "Get Video Export",
+        "operationId": "get_video_export",
         "security": [
           {
             "HTTPBearer": []
@@ -1494,8 +1494,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Upload Slide",
-        "operationId": "upload_slide_api_signage_video_exports__job_id__slides__index__put",
+        "summary": "Upload Video Export Slide",
+        "operationId": "upload_video_export_slide",
         "security": [
           {
             "HTTPBearer": []
@@ -1550,8 +1550,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Submit Export",
-        "operationId": "submit_export_api_signage_video_exports__job_id__submit_post",
+        "summary": "Submit Video Export",
+        "operationId": "submit_video_export",
         "security": [
           {
             "HTTPBearer": []
@@ -1597,8 +1597,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Cancel Export",
-        "operationId": "cancel_export_api_signage_video_exports__job_id__cancel_post",
+        "summary": "Cancel Video Export",
+        "operationId": "cancel_video_export",
         "security": [
           {
             "HTTPBearer": []
@@ -1644,8 +1644,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Download",
-        "operationId": "download_api_signage_video_exports__job_id__download_get",
+        "summary": "Download Video Export",
+        "operationId": "download_video_export",
         "security": [
           {
             "HTTPBearer": []
@@ -1692,8 +1692,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Server Time",
-        "operationId": "server_time_api_signage_time_get",
+        "summary": "Get Server Time",
+        "operationId": "get_server_time",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1713,8 +1713,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Public Playlist",
-        "operationId": "public_playlist_api_signage__channel__playlist_get",
+        "summary": "Get Signage Playlist",
+        "operationId": "get_signage_playlist",
         "parameters": [
           {
             "name": "channel",
@@ -1770,13 +1770,13 @@
         "tags": [
           "signage"
         ],
-        "summary": "Upload Asset",
-        "operationId": "upload_asset_api_signage_assets_post",
+        "summary": "Upload Signage Asset",
+        "operationId": "upload_signage_asset",
         "requestBody": {
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_asset_api_signage_assets_post"
+                "$ref": "#/components/schemas/Body_upload_signage_asset"
               }
             }
           },
@@ -1816,8 +1816,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Reorder",
-        "operationId": "reorder_api_signage_channels__channel_id__reorder_post",
+        "summary": "Reorder Signage Channel Slides",
+        "operationId": "reorder_signage_channel_slides",
         "security": [
           {
             "HTTPBearer": []
@@ -1854,7 +1854,7 @@
                   "items": {
                     "$ref": "#/components/schemas/SlideOut"
                   },
-                  "title": "Response Reorder Api Signage Channels  Channel Id  Reorder Post"
+                  "title": "Response Reorder Signage Channel Slides"
                 }
               }
             }
@@ -1877,8 +1877,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "List Channels",
-        "operationId": "list_channels_api_signage_channels_get",
+        "summary": "List Signage Channels",
+        "operationId": "list_signage_channels",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1889,7 +1889,7 @@
                     "$ref": "#/components/schemas/ChannelOut"
                   },
                   "type": "array",
-                  "title": "Response List Channels Api Signage Channels Get"
+                  "title": "Response List Signage Channels"
                 }
               }
             }
@@ -1905,8 +1905,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Create Channels",
-        "operationId": "create_channels_api_signage_channels_post",
+        "summary": "Create Signage Channel",
+        "operationId": "create_signage_channel",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1951,8 +1951,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Update Channels",
-        "operationId": "update_channels_api_signage_channels__item_id__put",
+        "summary": "Update Signage Channel",
+        "operationId": "update_signage_channel",
         "security": [
           {
             "HTTPBearer": []
@@ -2006,8 +2006,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Delete Channels",
-        "operationId": "delete_channels_api_signage_channels__item_id__delete",
+        "summary": "Delete Signage Channel",
+        "operationId": "delete_signage_channel",
         "security": [
           {
             "HTTPBearer": []
@@ -2044,8 +2044,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Get Channels",
-        "operationId": "get_channels_api_signage_channels__item_id__get",
+        "summary": "Get Signage Channel",
+        "operationId": "get_signage_channel",
         "security": [
           {
             "HTTPBearer": []
@@ -2091,8 +2091,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "List Templates",
-        "operationId": "list_templates_api_signage_templates_get",
+        "summary": "List Signage Templates",
+        "operationId": "list_signage_templates",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2103,7 +2103,7 @@
                     "$ref": "#/components/schemas/TemplateOut"
                   },
                   "type": "array",
-                  "title": "Response List Templates Api Signage Templates Get"
+                  "title": "Response List Signage Templates"
                 }
               }
             }
@@ -2119,8 +2119,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Create Templates",
-        "operationId": "create_templates_api_signage_templates_post",
+        "summary": "Create Signage Template",
+        "operationId": "create_signage_template",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2165,8 +2165,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Update Templates",
-        "operationId": "update_templates_api_signage_templates__item_id__put",
+        "summary": "Update Signage Template",
+        "operationId": "update_signage_template",
         "security": [
           {
             "HTTPBearer": []
@@ -2220,8 +2220,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Delete Templates",
-        "operationId": "delete_templates_api_signage_templates__item_id__delete",
+        "summary": "Delete Signage Template",
+        "operationId": "delete_signage_template",
         "security": [
           {
             "HTTPBearer": []
@@ -2258,8 +2258,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Get Templates",
-        "operationId": "get_templates_api_signage_templates__item_id__get",
+        "summary": "Get Signage Template",
+        "operationId": "get_signage_template",
         "security": [
           {
             "HTTPBearer": []
@@ -2305,8 +2305,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "List Slides",
-        "operationId": "list_slides_api_signage_slides_get",
+        "summary": "List Signage Slides",
+        "operationId": "list_signage_slides",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2317,7 +2317,7 @@
                     "$ref": "#/components/schemas/SlideOut"
                   },
                   "type": "array",
-                  "title": "Response List Slides Api Signage Slides Get"
+                  "title": "Response List Signage Slides"
                 }
               }
             }
@@ -2333,8 +2333,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Create Slides",
-        "operationId": "create_slides_api_signage_slides_post",
+        "summary": "Create Signage Slide",
+        "operationId": "create_signage_slide",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2379,8 +2379,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Update Slides",
-        "operationId": "update_slides_api_signage_slides__item_id__put",
+        "summary": "Update Signage Slide",
+        "operationId": "update_signage_slide",
         "security": [
           {
             "HTTPBearer": []
@@ -2434,8 +2434,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Delete Slides",
-        "operationId": "delete_slides_api_signage_slides__item_id__delete",
+        "summary": "Delete Signage Slide",
+        "operationId": "delete_signage_slide",
         "security": [
           {
             "HTTPBearer": []
@@ -2472,8 +2472,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Get Slides",
-        "operationId": "get_slides_api_signage_slides__item_id__get",
+        "summary": "Get Signage Slide",
+        "operationId": "get_signage_slide",
         "security": [
           {
             "HTTPBearer": []
@@ -2519,8 +2519,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Preview Playlist",
-        "operationId": "preview_playlist_api_signage_preview_post",
+        "summary": "Preview Signage Playlist",
+        "operationId": "preview_signage_playlist",
         "security": [
           {
             "HTTPBearer": []
@@ -2582,8 +2582,8 @@
         "tags": [
           "signage"
         ],
-        "summary": "Public Asset",
-        "operationId": "public_asset_uploads_signage__name__get",
+        "summary": "Get Signage Asset",
+        "operationId": "get_signage_asset",
         "parameters": [
           {
             "name": "name",
@@ -2625,9 +2625,9 @@
         "tags": [
           "auth"
         ],
-        "summary": "Oidc Config",
+        "summary": "Get Oidc Config",
         "description": "Return public OIDC endpoints for native clients.\n\nEndpoints come from the provider's standard discovery document so any\nOIDC provider (Keycloak, authentik, ...) works without provider-specific\nURL paths.",
-        "operationId": "oidc_config_api_auth_oidc_config_get",
+        "operationId": "get_oidc_config",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2648,7 +2648,7 @@
           "audit"
         ],
         "summary": "List Audit Entries",
-        "operationId": "list_audit_entries_api_audit_get",
+        "operationId": "list_audit_entries",
         "security": [
           {
             "HTTPBearer": []
@@ -2817,7 +2817,7 @@
                   "items": {
                     "$ref": "#/components/schemas/AuditEntryOut"
                   },
-                  "title": "Response List Audit Entries Api Audit Get"
+                  "title": "Response List Audit Entries"
                 }
               }
             }
@@ -2842,7 +2842,7 @@
         ],
         "summary": "List Audit Resource Types",
         "description": "Distinct resource_type values seen so far, for populating a filter dropdown.",
-        "operationId": "list_audit_resource_types_api_audit_resource_types_get",
+        "operationId": "list_audit_resource_types",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2853,7 +2853,7 @@
                     "type": "string"
                   },
                   "type": "array",
-                  "title": "Response List Audit Resource Types Api Audit Resource Types Get"
+                  "title": "Response List Audit Resource Types"
                 }
               }
             }
@@ -2873,7 +2873,7 @@
         ],
         "summary": "List Audit Actions",
         "description": "Distinct actions recorded across the entire audit trail.",
-        "operationId": "list_audit_actions_api_audit_actions_get",
+        "operationId": "list_audit_actions",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2884,7 +2884,7 @@
                     "type": "string"
                   },
                   "type": "array",
-                  "title": "Response List Audit Actions Api Audit Actions Get"
+                  "title": "Response List Audit Actions"
                 }
               }
             }
@@ -2904,7 +2904,7 @@
         ],
         "summary": "List Audit Actors",
         "description": "Named actors across the audit trail, for the admin filter.",
-        "operationId": "list_audit_actors_api_audit_actors_get",
+        "operationId": "list_audit_actors",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2915,7 +2915,7 @@
                     "$ref": "#/components/schemas/AuditActorOut"
                   },
                   "type": "array",
-                  "title": "Response List Audit Actors Api Audit Actors Get"
+                  "title": "Response List Audit Actors"
                 }
               }
             }
@@ -2934,7 +2934,7 @@
           "members"
         ],
         "summary": "Create Member",
-        "operationId": "create_member_api_members_post",
+        "operationId": "create_member",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2980,7 +2980,7 @@
           "members"
         ],
         "summary": "Get Member",
-        "operationId": "get_member_api_members__person_id__get",
+        "operationId": "get_member",
         "security": [
           {
             "HTTPBearer": []
@@ -3025,7 +3025,7 @@
           "members"
         ],
         "summary": "Update Member",
-        "operationId": "update_member_api_members__person_id__put",
+        "operationId": "update_member",
         "security": [
           {
             "HTTPBearer": []
@@ -3083,7 +3083,7 @@
         ],
         "summary": "Deactivate Member",
         "description": "End a person's membership: the member role is retired, nothing else changes.\n\nSee ``app.services.members_service.deactivate_member`` for the exact semantics.",
-        "operationId": "deactivate_member_api_members__person_id__deactivate_post",
+        "operationId": "deactivate_member",
         "security": [
           {
             "HTTPBearer": []
@@ -3124,7 +3124,7 @@
         ],
         "summary": "Reactivate Member",
         "description": "Undo ``deactivate``: the person counts as an active member again.",
-        "operationId": "reactivate_member_api_members__person_id__reactivate_post",
+        "operationId": "reactivate_member",
         "security": [
           {
             "HTTPBearer": []
@@ -3165,7 +3165,7 @@
         ],
         "summary": "List Email Categories",
         "description": "Every category in display order. `name`/`description` are resolved for `locale`; all stored texts are included.",
-        "operationId": "list_email_categories_api_email_categories_get",
+        "operationId": "list_email_categories",
         "security": [
           {
             "HTTPBearer": []
@@ -3204,7 +3204,7 @@
                   "items": {
                     "$ref": "#/components/schemas/EmailCategoryOut"
                   },
-                  "title": "Response List Email Categories Api Email Categories Get"
+                  "title": "Response List Email Categories"
                 }
               }
             }
@@ -3226,7 +3226,7 @@
           "email-categories"
         ],
         "summary": "Create Email Category",
-        "operationId": "create_email_category_api_email_categories_post",
+        "operationId": "create_email_category",
         "security": [
           {
             "HTTPBearer": []
@@ -3272,7 +3272,7 @@
           "email-categories"
         ],
         "summary": "Update Email Category",
-        "operationId": "update_email_category_api_email_categories__key__put",
+        "operationId": "update_email_category",
         "security": [
           {
             "HTTPBearer": []
@@ -3327,7 +3327,7 @@
           "email-categories"
         ],
         "summary": "Delete Email Category",
-        "operationId": "delete_email_category_api_email_categories__key__delete",
+        "operationId": "delete_email_category",
         "security": [
           {
             "HTTPBearer": []
@@ -3368,7 +3368,7 @@
         ],
         "summary": "Confirm Email Consent",
         "description": "Activate the consent behind a confirmation link. The link works once; a used, expired or unknown one is a 404.",
-        "operationId": "confirm_email_consent_api_email_consents_confirm_post",
+        "operationId": "confirm_email_consent",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3408,9 +3408,9 @@
         "tags": [
           "member-mail"
         ],
-        "summary": "Unsubscribe",
+        "summary": "Unsubscribe From Mail",
         "description": "End the consent the signed token names. Repeating it, or the person being gone, still succeeds;\nan invalid token is a 404.",
-        "operationId": "unsubscribe_api_mail_unsubscribe_post",
+        "operationId": "unsubscribe_from_mail",
         "parameters": [
           {
             "name": "token",
@@ -3446,9 +3446,9 @@
         "tags": [
           "member-mail"
         ],
-        "summary": "Unsubscribe Category",
+        "summary": "Get Unsubscribe Category",
         "description": "Which category the token unsubscribes from, for the confirmation page. Changes nothing.",
-        "operationId": "unsubscribe_category_api_mail_unsubscribe_category_get",
+        "operationId": "get_unsubscribe_category",
         "parameters": [
           {
             "name": "token",
@@ -3510,7 +3510,7 @@
         ],
         "summary": "List Event Categories",
         "description": "Every category in display order. `label` is resolved for `locale`; all stored labels are included.",
-        "operationId": "list_event_categories_api_event_categories_get",
+        "operationId": "list_event_categories",
         "parameters": [
           {
             "name": "locale",
@@ -3544,7 +3544,7 @@
                   "items": {
                     "$ref": "#/components/schemas/CategoryOut"
                   },
-                  "title": "Response List Event Categories Api Event Categories Get"
+                  "title": "Response List Event Categories"
                 }
               }
             }
@@ -3566,7 +3566,7 @@
           "event-categories"
         ],
         "summary": "Create Event Category",
-        "operationId": "create_event_category_api_event_categories_post",
+        "operationId": "create_event_category",
         "security": [
           {
             "HTTPBearer": []
@@ -3612,7 +3612,7 @@
           "event-categories"
         ],
         "summary": "Update Event Category",
-        "operationId": "update_event_category_api_event_categories__key__put",
+        "operationId": "update_event_category",
         "security": [
           {
             "HTTPBearer": []
@@ -3667,7 +3667,7 @@
           "event-categories"
         ],
         "summary": "Delete Event Category",
-        "operationId": "delete_event_category_api_event_categories__key__delete",
+        "operationId": "delete_event_category",
         "security": [
           {
             "HTTPBearer": []
@@ -3708,7 +3708,7 @@
         ],
         "summary": "List Product Categories",
         "description": "Every category in display order. `label` is resolved for `locale`; all stored labels are included.",
-        "operationId": "list_product_categories_api_product_categories_get",
+        "operationId": "list_product_categories",
         "parameters": [
           {
             "name": "locale",
@@ -3742,7 +3742,7 @@
                   "items": {
                     "$ref": "#/components/schemas/CategoryOut"
                   },
-                  "title": "Response List Product Categories Api Product Categories Get"
+                  "title": "Response List Product Categories"
                 }
               }
             }
@@ -3764,7 +3764,7 @@
           "product-categories"
         ],
         "summary": "Create Product Category",
-        "operationId": "create_product_category_api_product_categories_post",
+        "operationId": "create_product_category",
         "security": [
           {
             "HTTPBearer": []
@@ -3810,7 +3810,7 @@
           "product-categories"
         ],
         "summary": "Update Product Category",
-        "operationId": "update_product_category_api_product_categories__key__put",
+        "operationId": "update_product_category",
         "security": [
           {
             "HTTPBearer": []
@@ -3865,7 +3865,7 @@
           "product-categories"
         ],
         "summary": "Delete Product Category",
-        "operationId": "delete_product_category_api_product_categories__key__delete",
+        "operationId": "delete_product_category",
         "security": [
           {
             "HTTPBearer": []
@@ -3905,7 +3905,7 @@
           "events"
         ],
         "summary": "List Events",
-        "operationId": "list_events_api_events_get",
+        "operationId": "list_events",
         "security": [
           {
             "HTTPBearer": []
@@ -4021,7 +4021,7 @@
                   "items": {
                     "$ref": "#/components/schemas/EventOut"
                   },
-                  "title": "Response List Events Api Events Get"
+                  "title": "Response List Events"
                 }
               }
             }
@@ -4043,7 +4043,7 @@
           "events"
         ],
         "summary": "Create Event",
-        "operationId": "create_event_api_events_post",
+        "operationId": "create_event",
         "security": [
           {
             "HTTPBearer": []
@@ -4090,7 +4090,7 @@
         ],
         "summary": "Get Checkin Stats",
         "description": "Per-event guest counts, checked-in vs. total, for a live progress display at the entrance.\n\nCounts guests (`sum(guest_count)`), not bookings, matching the admin's own capacity panel\n(`RegistrationList.tsx`'s `eventCapacityStats`) — a booking can carry several guests, and a\nheadcount is what a live entrance display and a capacity limit both actually care about.\nRegistered but cancelled bookings are excluded from both counts, since they were never\ngoing to show up. Kept separate from the public `/api/editions/active` payload (and from\n`EventOut`) since check-in progress is volunteer/admin-only information.",
-        "operationId": "get_checkin_stats_api_events_checkin_stats_get",
+        "operationId": "get_checkin_stats",
         "security": [
           {
             "HTTPBearer": []
@@ -4124,7 +4124,7 @@
                   "items": {
                     "$ref": "#/components/schemas/EventCheckInStats"
                   },
-                  "title": "Response Get Checkin Stats Api Events Checkin Stats Get"
+                  "title": "Response Get Checkin Stats"
                 }
               }
             }
@@ -4147,9 +4147,9 @@
         "tags": [
           "events"
         ],
-        "summary": "Translation Capabilities",
+        "summary": "Get Event Translation Capabilities",
         "description": "Configured draft languages; never contacts the service or publishes text.",
-        "operationId": "translation_capabilities_api_events_translation_get",
+        "operationId": "get_event_translation_capabilities",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4172,9 +4172,9 @@
         "tags": [
           "events"
         ],
-        "summary": "Suggest Translation",
+        "summary": "Suggest Event Translation",
         "description": "Request an editable draft of an event title or description only.\n\nNothing is saved; no automatic retry. Same capability shape, limits and\nerrors as the organisation drafts (`docs/organization-description-translation.md`),\nwith its own rate-limit bucket.",
-        "operationId": "suggest_translation_api_events_translation_post",
+        "operationId": "suggest_event_translation",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4220,7 +4220,7 @@
           "events"
         ],
         "summary": "Get Event",
-        "operationId": "get_event_api_events__event_id__get",
+        "operationId": "get_event",
         "security": [
           {
             "HTTPBearer": []
@@ -4265,7 +4265,7 @@
           "events"
         ],
         "summary": "Update Event",
-        "operationId": "update_event_api_events__event_id__put",
+        "operationId": "update_event",
         "security": [
           {
             "HTTPBearer": []
@@ -4320,7 +4320,7 @@
           "events"
         ],
         "summary": "Delete Event",
-        "operationId": "delete_event_api_events__event_id__delete",
+        "operationId": "delete_event",
         "security": [
           {
             "HTTPBearer": []
@@ -4359,8 +4359,8 @@
         "tags": [
           "events"
         ],
-        "summary": "Set Order Questions",
-        "operationId": "set_order_questions_api_events__event_id__order_questions_put",
+        "summary": "Set Event Order Questions",
+        "operationId": "set_event_order_questions",
         "security": [
           {
             "HTTPBearer": []
@@ -4397,7 +4397,7 @@
                   "items": {
                     "$ref": "#/components/schemas/OrderQuestionOut"
                   },
-                  "title": "Response Set Order Questions Api Events  Event Id  Order Questions Put"
+                  "title": "Response Set Event Order Questions"
                 }
               }
             }
@@ -4420,8 +4420,8 @@
         "tags": [
           "stamp-cards"
         ],
-        "summary": "List Types",
-        "operationId": "list_types_api_stamp_cards_types_get",
+        "summary": "List Stamp Card Types",
+        "operationId": "list_stamp_card_types",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4432,7 +4432,7 @@
                     "$ref": "#/components/schemas/StampCardTypeOut"
                   },
                   "type": "array",
-                  "title": "Response List Types Api Stamp Cards Types Get"
+                  "title": "Response List Stamp Card Types"
                 }
               }
             }
@@ -4448,8 +4448,8 @@
         "tags": [
           "stamp-cards"
         ],
-        "summary": "Create Type",
-        "operationId": "create_type_api_stamp_cards_types_post",
+        "summary": "Create Stamp Card Type",
+        "operationId": "create_stamp_card_type",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4494,8 +4494,8 @@
         "tags": [
           "stamp-cards"
         ],
-        "summary": "Update Type",
-        "operationId": "update_type_api_stamp_cards_types__type_id__put",
+        "summary": "Update Stamp Card Type",
+        "operationId": "update_stamp_card_type",
         "security": [
           {
             "HTTPBearer": []
@@ -4551,9 +4551,9 @@
         "tags": [
           "stamp-cards"
         ],
-        "summary": "Archive Type",
+        "summary": "Archive Stamp Card Type",
         "description": "Stop opening new cards of this type; issued cards keep it. Convergent: a repeat changes nothing.",
-        "operationId": "archive_type_api_stamp_cards_types__type_id__archive_post",
+        "operationId": "archive_stamp_card_type",
         "security": [
           {
             "HTTPBearer": []
@@ -4599,9 +4599,9 @@
         "tags": [
           "stamp-cards"
         ],
-        "summary": "Restore Type",
+        "summary": "Restore Stamp Card Type",
         "description": "Offer an archived stamp card type again. Convergent: restoring one that is not archived changes nothing.",
-        "operationId": "restore_type_api_stamp_cards_types__type_id__restore_post",
+        "operationId": "restore_stamp_card_type",
         "security": [
           {
             "HTTPBearer": []
@@ -4647,8 +4647,8 @@
         "tags": [
           "stamp-cards"
         ],
-        "summary": "List Cards",
-        "operationId": "list_cards_api_stamp_cards_people__person_id__get",
+        "summary": "List Person Stamp Cards",
+        "operationId": "list_person_stamp_cards",
         "security": [
           {
             "HTTPBearer": []
@@ -4675,7 +4675,7 @@
                   "items": {
                     "$ref": "#/components/schemas/StampCardOut"
                   },
-                  "title": "Response List Cards Api Stamp Cards People  Person Id  Get"
+                  "title": "Response List Person Stamp Cards"
                 }
               }
             }
@@ -4698,8 +4698,8 @@
         "tags": [
           "stamp-cards"
         ],
-        "summary": "Set Reward",
-        "operationId": "set_reward_api_stamp_cards_rewards__reward_id__put",
+        "summary": "Set Stamp Card Reward",
+        "operationId": "set_stamp_card_reward",
         "security": [
           {
             "HTTPBearer": []
@@ -4757,7 +4757,7 @@
         ],
         "summary": "Lookup Check In",
         "description": "Return minimal reservation details after validating the check-in token.\n\nCalled by the register-side tablet to display guest info before check-in.\nToken is sent in the request body (not the query string) to keep it out of\nserver access logs, browser history, and Referer headers.\nOnly exposes fields needed on the tablet (name, party size, event, order items,\ncheck-in/strap status). PII fields (email, phone) are not included.",
-        "operationId": "lookup_check_in_api_check_in__reservation_id__lookup_post",
+        "operationId": "lookup_check_in",
         "parameters": [
           {
             "name": "reservation_id",
@@ -4809,9 +4809,9 @@
         "tags": [
           "check-in"
         ],
-        "summary": "Post Check In",
+        "summary": "Check In Registration",
         "description": "Mark the guest as checked-in (and optionally issue a strap).\n\nReturns ``already_checked_in: true`` if the guest scanned their QR twice.",
-        "operationId": "post_check_in_api_check_in__reservation_id__post",
+        "operationId": "check_in_registration",
         "parameters": [
           {
             "name": "reservation_id",
@@ -4863,8 +4863,8 @@
         "tags": [
           "composer"
         ],
-        "summary": "List Messages",
-        "operationId": "list_messages_api_composer_get",
+        "summary": "List Composed Messages",
+        "operationId": "list_composed_messages",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4875,7 +4875,7 @@
                     "$ref": "#/components/schemas/ComposedMessageOut"
                   },
                   "type": "array",
-                  "title": "Response List Messages Api Composer Get"
+                  "title": "Response List Composed Messages"
                 }
               }
             }
@@ -4891,8 +4891,8 @@
         "tags": [
           "composer"
         ],
-        "summary": "Create Draft",
-        "operationId": "create_draft_api_composer_post",
+        "summary": "Create Message Draft",
+        "operationId": "create_message_draft",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4937,8 +4937,8 @@
         "tags": [
           "composer"
         ],
-        "summary": "Get Message",
-        "operationId": "get_message_api_composer__message_id__get",
+        "summary": "Get Composed Message",
+        "operationId": "get_composed_message",
         "security": [
           {
             "HTTPBearer": []
@@ -4982,8 +4982,8 @@
         "tags": [
           "composer"
         ],
-        "summary": "Update Draft",
-        "operationId": "update_draft_api_composer__message_id__put",
+        "summary": "Update Message Draft",
+        "operationId": "update_message_draft",
         "security": [
           {
             "HTTPBearer": []
@@ -5039,9 +5039,9 @@
         "tags": [
           "composer"
         ],
-        "summary": "Schedule Send",
+        "summary": "Schedule Message",
         "description": "Transition ``draft`` -> ``scheduled`` and enqueue the actual send\nthrough the outbox. ``scheduled_at: null`` sends as soon as the worker\nnext polls — \"publish now\" and \"schedule for later\" are the same call.",
-        "operationId": "schedule_send_api_composer__message_id__schedule_post",
+        "operationId": "schedule_message",
         "security": [
           {
             "HTTPBearer": []
@@ -5098,7 +5098,7 @@
           "contact"
         ],
         "summary": "Submit Contact",
-        "operationId": "submit_contact_api_contact_post",
+        "operationId": "submit_contact",
         "security": [
           {
             "HTTPBearer": []
@@ -5143,7 +5143,7 @@
         ],
         "summary": "List Contact Messages",
         "description": "Newest first, paged; ``total`` spans the whole filtered inbox.",
-        "operationId": "list_contact_messages_api_contact_get",
+        "operationId": "list_contact_messages",
         "security": [
           {
             "HTTPBearer": []
@@ -5259,7 +5259,7 @@
           "contact"
         ],
         "summary": "Mark Contact Message Handled",
-        "operationId": "mark_contact_message_handled_api_contact__message_id__handled_put",
+        "operationId": "mark_contact_message_handled",
         "security": [
           {
             "HTTPBearer": []
@@ -5306,7 +5306,7 @@
           "waitlist"
         ],
         "summary": "Submit Waitlist Entry",
-        "operationId": "submit_waitlist_entry_api_waitlist_post",
+        "operationId": "submit_waitlist_entry",
         "security": [
           {
             "HTTPBearer": []
@@ -5351,7 +5351,7 @@
         ],
         "summary": "List Waitlist Entries",
         "description": "Oldest first (the manual waitlist order), paged; ``total`` spans the whole filtered queue.",
-        "operationId": "list_waitlist_entries_api_waitlist_get",
+        "operationId": "list_waitlist_entries",
         "security": [
           {
             "HTTPBearer": []
@@ -5500,7 +5500,7 @@
         ],
         "summary": "List Waitlist Scopes",
         "description": "The events and products that have entries, for the queue's filter options.",
-        "operationId": "list_waitlist_scopes_api_waitlist_scopes_get",
+        "operationId": "list_waitlist_scopes",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5526,7 +5526,7 @@
           "waitlist"
         ],
         "summary": "Mark Waitlist Entry Handled",
-        "operationId": "mark_waitlist_entry_handled_api_waitlist__entry_id__handled_put",
+        "operationId": "mark_waitlist_entry_handled",
         "security": [
           {
             "HTTPBearer": []
@@ -5573,7 +5573,7 @@
           "waitlist"
         ],
         "summary": "Delete Waitlist Entry",
-        "operationId": "delete_waitlist_entry_api_waitlist__entry_id__delete",
+        "operationId": "delete_waitlist_entry",
         "security": [
           {
             "HTTPBearer": []
@@ -5613,7 +5613,7 @@
           "outbox"
         ],
         "summary": "List Outbox Jobs",
-        "operationId": "list_outbox_jobs_api_outbox_get",
+        "operationId": "list_outbox_jobs",
         "security": [
           {
             "HTTPBearer": []
@@ -5698,7 +5698,7 @@
           "tables"
         ],
         "summary": "Create Table",
-        "operationId": "create_table_api_tables_post",
+        "operationId": "create_table",
         "security": [
           {
             "HTTPBearer": []
@@ -5742,7 +5742,7 @@
           "tables"
         ],
         "summary": "List Tables",
-        "operationId": "list_tables_api_tables_get",
+        "operationId": "list_tables",
         "security": [
           {
             "HTTPBearer": []
@@ -5778,7 +5778,7 @@
                   "items": {
                     "$ref": "#/components/schemas/TableOut"
                   },
-                  "title": "Response List Tables Api Tables Get"
+                  "title": "Response List Tables"
                 }
               }
             }
@@ -5802,7 +5802,7 @@
           "tables"
         ],
         "summary": "Bulk Create Tables",
-        "operationId": "bulk_create_tables_api_tables_bulk_post",
+        "operationId": "bulk_create_tables",
         "requestBody": {
           "content": {
             "application/json": {
@@ -5848,7 +5848,7 @@
           "tables"
         ],
         "summary": "Get Table",
-        "operationId": "get_table_api_tables__table_id__get",
+        "operationId": "get_table",
         "security": [
           {
             "HTTPBearer": []
@@ -5893,7 +5893,7 @@
           "tables"
         ],
         "summary": "Update Table",
-        "operationId": "update_table_api_tables__table_id__put",
+        "operationId": "update_table",
         "security": [
           {
             "HTTPBearer": []
@@ -5948,7 +5948,7 @@
           "tables"
         ],
         "summary": "Delete Table",
-        "operationId": "delete_table_api_tables__table_id__delete",
+        "operationId": "delete_table",
         "security": [
           {
             "HTTPBearer": []
@@ -5988,7 +5988,7 @@
           "table-types"
         ],
         "summary": "Create Table Type",
-        "operationId": "create_table_type_api_table_types_post",
+        "operationId": "create_table_type",
         "security": [
           {
             "HTTPBearer": []
@@ -6032,7 +6032,7 @@
           "table-types"
         ],
         "summary": "List Table Types",
-        "operationId": "list_table_types_api_table_types_get",
+        "operationId": "list_table_types",
         "security": [
           {
             "HTTPBearer": []
@@ -6079,7 +6079,7 @@
                   "items": {
                     "$ref": "#/components/schemas/TableTypeOut"
                   },
-                  "title": "Response List Table Types Api Table Types Get"
+                  "title": "Response List Table Types"
                 }
               }
             }
@@ -6103,7 +6103,7 @@
           "table-types"
         ],
         "summary": "Bulk Create Table Types",
-        "operationId": "bulk_create_table_types_api_table_types_bulk_post",
+        "operationId": "bulk_create_table_types",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6149,7 +6149,7 @@
           "table-types"
         ],
         "summary": "Get Table Type",
-        "operationId": "get_table_type_api_table_types__type_id__get",
+        "operationId": "get_table_type",
         "security": [
           {
             "HTTPBearer": []
@@ -6194,7 +6194,7 @@
           "table-types"
         ],
         "summary": "Update Table Type",
-        "operationId": "update_table_type_api_table_types__type_id__put",
+        "operationId": "update_table_type",
         "security": [
           {
             "HTTPBearer": []
@@ -6249,7 +6249,7 @@
           "table-types"
         ],
         "summary": "Delete Table Type",
-        "operationId": "delete_table_type_api_table_types__type_id__delete",
+        "operationId": "delete_table_type",
         "security": [
           {
             "HTTPBearer": []
@@ -6290,7 +6290,7 @@
         ],
         "summary": "Archive Table Type",
         "description": "Keep the table type for the tables that use it but stop offering it. Convergent.",
-        "operationId": "archive_table_type_api_table_types__type_id__archive_post",
+        "operationId": "archive_table_type",
         "security": [
           {
             "HTTPBearer": []
@@ -6338,7 +6338,7 @@
         ],
         "summary": "Restore Table Type",
         "description": "Offer an archived table type again. Convergent: restoring one that is not archived changes nothing.",
-        "operationId": "restore_table_type_api_table_types__type_id__restore_post",
+        "operationId": "restore_table_type",
         "security": [
           {
             "HTTPBearer": []
@@ -6385,7 +6385,7 @@
           "venues"
         ],
         "summary": "Create Venue",
-        "operationId": "create_venue_api_venues_post",
+        "operationId": "create_venue",
         "security": [
           {
             "HTTPBearer": []
@@ -6429,7 +6429,7 @@
           "venues"
         ],
         "summary": "List Venues",
-        "operationId": "list_venues_api_venues_get",
+        "operationId": "list_venues",
         "security": [
           {
             "HTTPBearer": []
@@ -6476,7 +6476,7 @@
                   "items": {
                     "$ref": "#/components/schemas/VenueOut"
                   },
-                  "title": "Response List Venues Api Venues Get"
+                  "title": "Response List Venues"
                 }
               }
             }
@@ -6500,7 +6500,7 @@
           "venues"
         ],
         "summary": "Get Venue",
-        "operationId": "get_venue_api_venues__venue_id__get",
+        "operationId": "get_venue",
         "security": [
           {
             "HTTPBearer": []
@@ -6545,7 +6545,7 @@
           "venues"
         ],
         "summary": "Update Venue",
-        "operationId": "update_venue_api_venues__venue_id__put",
+        "operationId": "update_venue",
         "security": [
           {
             "HTTPBearer": []
@@ -6600,7 +6600,7 @@
           "venues"
         ],
         "summary": "Delete Venue",
-        "operationId": "delete_venue_api_venues__venue_id__delete",
+        "operationId": "delete_venue",
         "security": [
           {
             "HTTPBearer": []
@@ -6641,7 +6641,7 @@
         ],
         "summary": "Archive Venue",
         "description": "Keep the venue for history but stop offering it. Convergent: archiving an archived venue changes nothing.",
-        "operationId": "archive_venue_api_venues__venue_id__archive_post",
+        "operationId": "archive_venue",
         "security": [
           {
             "HTTPBearer": []
@@ -6689,7 +6689,7 @@
         ],
         "summary": "Restore Venue",
         "description": "Offer an archived venue again. Convergent: restoring a venue that is not archived changes nothing.",
-        "operationId": "restore_venue_api_venues__venue_id__restore_post",
+        "operationId": "restore_venue",
         "security": [
           {
             "HTTPBearer": []
@@ -6736,7 +6736,7 @@
           "rooms"
         ],
         "summary": "Create Room",
-        "operationId": "create_room_api_rooms_post",
+        "operationId": "create_room",
         "security": [
           {
             "HTTPBearer": []
@@ -6780,7 +6780,7 @@
           "rooms"
         ],
         "summary": "List Rooms",
-        "operationId": "list_rooms_api_rooms_get",
+        "operationId": "list_rooms",
         "security": [
           {
             "HTTPBearer": []
@@ -6816,7 +6816,7 @@
                   "items": {
                     "$ref": "#/components/schemas/RoomOut"
                   },
-                  "title": "Response List Rooms Api Rooms Get"
+                  "title": "Response List Rooms"
                 }
               }
             }
@@ -6840,7 +6840,7 @@
           "rooms"
         ],
         "summary": "Bulk Create Rooms",
-        "operationId": "bulk_create_rooms_api_rooms_bulk_post",
+        "operationId": "bulk_create_rooms",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6886,7 +6886,7 @@
           "rooms"
         ],
         "summary": "Get Room",
-        "operationId": "get_room_api_rooms__room_id__get",
+        "operationId": "get_room",
         "security": [
           {
             "HTTPBearer": []
@@ -6931,7 +6931,7 @@
           "rooms"
         ],
         "summary": "Update Room",
-        "operationId": "update_room_api_rooms__room_id__put",
+        "operationId": "update_room",
         "security": [
           {
             "HTTPBearer": []
@@ -6986,7 +6986,7 @@
           "rooms"
         ],
         "summary": "Delete Room",
-        "operationId": "delete_room_api_rooms__room_id__delete",
+        "operationId": "delete_room",
         "security": [
           {
             "HTTPBearer": []
@@ -7027,7 +7027,7 @@
         ],
         "summary": "Archive Room",
         "description": "Keep the room for history but stop offering it. Convergent: archiving an archived room changes nothing.",
-        "operationId": "archive_room_api_rooms__room_id__archive_post",
+        "operationId": "archive_room",
         "security": [
           {
             "HTTPBearer": []
@@ -7075,7 +7075,7 @@
         ],
         "summary": "Restore Room",
         "description": "Offer an archived room again. Convergent: restoring a room that is not archived changes nothing.",
-        "operationId": "restore_room_api_rooms__room_id__restore_post",
+        "operationId": "restore_room",
         "security": [
           {
             "HTTPBearer": []
@@ -7122,7 +7122,7 @@
           "layouts"
         ],
         "summary": "Create Layout",
-        "operationId": "create_layout_api_layouts_post",
+        "operationId": "create_layout",
         "security": [
           {
             "HTTPBearer": []
@@ -7166,7 +7166,7 @@
           "layouts"
         ],
         "summary": "List Layouts",
-        "operationId": "list_layouts_api_layouts_get",
+        "operationId": "list_layouts",
         "security": [
           {
             "HTTPBearer": []
@@ -7265,7 +7265,7 @@
                   "items": {
                     "$ref": "#/components/schemas/LayoutOut"
                   },
-                  "title": "Response List Layouts Api Layouts Get"
+                  "title": "Response List Layouts"
                 }
               }
             }
@@ -7289,7 +7289,7 @@
           "layouts"
         ],
         "summary": "Copy Layout",
-        "operationId": "copy_layout_api_layouts__source_layout_id__copy_post",
+        "operationId": "copy_layout",
         "security": [
           {
             "HTTPBearer": []
@@ -7346,7 +7346,7 @@
           "layouts"
         ],
         "summary": "Bulk Create Layouts",
-        "operationId": "bulk_create_layouts_api_layouts_bulk_post",
+        "operationId": "bulk_create_layouts",
         "requestBody": {
           "content": {
             "application/json": {
@@ -7392,7 +7392,7 @@
           "layouts"
         ],
         "summary": "Get Layout",
-        "operationId": "get_layout_api_layouts__layout_id__get",
+        "operationId": "get_layout",
         "security": [
           {
             "HTTPBearer": []
@@ -7449,7 +7449,7 @@
           "layouts"
         ],
         "summary": "Delete Layout",
-        "operationId": "delete_layout_api_layouts__layout_id__delete",
+        "operationId": "delete_layout",
         "security": [
           {
             "HTTPBearer": []
@@ -7489,7 +7489,7 @@
           "layouts"
         ],
         "summary": "Save Layout Revision",
-        "operationId": "save_layout_revision_api_layouts__layout_id__revisions_post",
+        "operationId": "save_layout_revision",
         "security": [
           {
             "HTTPBearer": []
@@ -7544,7 +7544,7 @@
           "layouts"
         ],
         "summary": "List Layout Revisions",
-        "operationId": "list_layout_revisions_api_layouts__layout_id__revisions_get",
+        "operationId": "list_layout_revisions",
         "security": [
           {
             "HTTPBearer": []
@@ -7571,7 +7571,7 @@
                   "items": {
                     "$ref": "#/components/schemas/LayoutRevisionOut"
                   },
-                  "title": "Response List Layout Revisions Api Layouts  Layout Id  Revisions Get"
+                  "title": "Response List Layout Revisions"
                 }
               }
             }
@@ -7595,7 +7595,7 @@
           "layouts"
         ],
         "summary": "Compare Layout Revisions",
-        "operationId": "compare_layout_revisions_api_layouts__layout_id__revisions_compare_get",
+        "operationId": "compare_layout_revisions",
         "security": [
           {
             "HTTPBearer": []
@@ -7664,7 +7664,7 @@
           "layouts"
         ],
         "summary": "Get Layout Revision",
-        "operationId": "get_layout_revision_api_layouts__layout_id__revisions__revision_number__get",
+        "operationId": "get_layout_revision",
         "security": [
           {
             "HTTPBearer": []
@@ -7720,7 +7720,7 @@
           "layouts"
         ],
         "summary": "Preview Layout Restore",
-        "operationId": "preview_layout_restore_api_layouts__layout_id__revisions__revision_number__restore_preview_post",
+        "operationId": "preview_layout_restore",
         "security": [
           {
             "HTTPBearer": []
@@ -7776,7 +7776,7 @@
           "layouts"
         ],
         "summary": "Restore Layout Revision",
-        "operationId": "restore_layout_revision_api_layouts__layout_id__revisions__revision_number__restore_post",
+        "operationId": "restore_layout_revision",
         "security": [
           {
             "HTTPBearer": []
@@ -7841,9 +7841,9 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Translation Capabilities",
+        "summary": "Get Organization Translation Capabilities",
         "description": "Configured draft languages; never contacts the service or publishes text.",
-        "operationId": "translation_capabilities_api_organizations_translation_get",
+        "operationId": "get_organization_translation_capabilities",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -7866,9 +7866,9 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Suggest Translation",
+        "summary": "Suggest Organization Translation",
         "description": "Request an editable draft only. Nothing is saved; no automatic retry.",
-        "operationId": "suggest_translation_api_organizations_translation_post",
+        "operationId": "suggest_organization_translation",
         "requestBody": {
           "content": {
             "application/json": {
@@ -7914,7 +7914,7 @@
           "organizations"
         ],
         "summary": "List Organizations",
-        "operationId": "list_organizations_api_organizations_get",
+        "operationId": "list_organizations",
         "security": [
           {
             "HTTPBearer": []
@@ -7979,7 +7979,7 @@
                   "items": {
                     "$ref": "#/components/schemas/OrganizationOut"
                   },
-                  "title": "Response List Organizations Api Organizations Get"
+                  "title": "Response List Organizations"
                 }
               }
             }
@@ -8001,7 +8001,7 @@
           "organizations"
         ],
         "summary": "Create Organization",
-        "operationId": "create_organization_api_organizations_post",
+        "operationId": "create_organization",
         "security": [
           {
             "HTTPBearer": []
@@ -8046,9 +8046,9 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Pending Changes",
+        "summary": "List Pending Organization Changes",
         "description": "List private pending proposals with current values for side-by-side review.",
-        "operationId": "pending_changes_api_organizations_changes_get",
+        "operationId": "list_pending_organization_changes",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -8059,7 +8059,7 @@
                     "$ref": "#/components/schemas/OrganizationChangeOut"
                   },
                   "type": "array",
-                  "title": "Response Pending Changes Api Organizations Changes Get"
+                  "title": "Response List Pending Organization Changes"
                 }
               }
             }
@@ -8077,9 +8077,9 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Decide Change",
+        "summary": "Decide Organization Change",
         "description": "Accept/reject once. Repeating the same decision returns the recorded outcome.",
-        "operationId": "decide_change_api_organizations_changes__change_id__decision_post",
+        "operationId": "decide_organization_change",
         "security": [
           {
             "HTTPBearer": []
@@ -8136,7 +8136,7 @@
           "organizations"
         ],
         "summary": "Update Organization",
-        "operationId": "update_organization_api_organizations__organization_id__put",
+        "operationId": "update_organization",
         "security": [
           {
             "HTTPBearer": []
@@ -8191,7 +8191,7 @@
           "organizations"
         ],
         "summary": "Delete Organization",
-        "operationId": "delete_organization_api_organizations__organization_id__delete",
+        "operationId": "delete_organization",
         "security": [
           {
             "HTTPBearer": []
@@ -8232,7 +8232,7 @@
         ],
         "summary": "Archive Organization",
         "description": "Keep the organization in past lineups but stop offering it. Convergent: a repeat changes nothing.",
-        "operationId": "archive_organization_api_organizations__organization_id__archive_post",
+        "operationId": "archive_organization",
         "security": [
           {
             "HTTPBearer": []
@@ -8280,7 +8280,7 @@
         ],
         "summary": "Restore Organization",
         "description": "Offer an archived organization again. Convergent: restoring one that is not archived changes nothing.",
-        "operationId": "restore_organization_api_organizations__organization_id__restore_post",
+        "operationId": "restore_organization",
         "security": [
           {
             "HTTPBearer": []
@@ -8326,9 +8326,9 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Upload Logo",
+        "summary": "Upload Organization Logo",
         "description": "Publish a validated logo immediately, superseding the manager's logo proposal.",
-        "operationId": "upload_logo_api_organizations__organization_id__logo_post",
+        "operationId": "upload_organization_logo",
         "security": [
           {
             "HTTPBearer": []
@@ -8350,7 +8350,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_logo_api_organizations__organization_id__logo_post"
+                "$ref": "#/components/schemas/Body_upload_organization_logo"
               }
             }
           }
@@ -8384,8 +8384,8 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Preview Logo",
-        "operationId": "preview_logo_api_organizations_changes__change_id__logo_get",
+        "summary": "Get Organization Change Logo",
+        "operationId": "get_organization_change_logo",
         "security": [
           {
             "HTTPBearer": []
@@ -8432,8 +8432,8 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Public Logo",
-        "operationId": "public_logo_uploads_organizations__name__get",
+        "summary": "Get Organization Logo",
+        "operationId": "get_organization_logo",
         "parameters": [
           {
             "name": "name",
@@ -8475,8 +8475,8 @@
         "tags": [
           "editions"
         ],
-        "summary": "Public Edition Artwork",
-        "operationId": "public_edition_artwork_uploads_editions__name__get",
+        "summary": "Get Edition Artwork",
+        "operationId": "get_edition_artwork",
         "parameters": [
           {
             "name": "name",
@@ -8520,7 +8520,7 @@
         ],
         "summary": "Get Active Edition",
         "description": "Return the current edition that is on now or next upcoming, optionally filtered by type.\n\nThe URL keeps the name `active` (a stable public path); the editions it returns are the\nones with `is_current` set.\n\n`locale` resolves each event's `title`/`description` for that language, falling\nback to Dutch; every stored language is returned too.\n\nOnly the edition's published events are considered: an unpublished (draft/cancelled)\nevent neither keeps an otherwise-finished edition classified as upcoming, nor\nappears in the response. Unauthenticated — products are the visitor-safe\nshape (see `EditionPublicOut`), not the admin one `EditionOut` carries.",
-        "operationId": "get_active_edition_api_editions_active_get",
+        "operationId": "get_active_edition",
         "parameters": [
           {
             "name": "edition_type",
@@ -8596,7 +8596,7 @@
         ],
         "summary": "List Upcoming Editions",
         "description": "List upcoming current editions across all supported edition types.\n\n`locale` behaves as on `get_active_edition`.\n\nOnly each edition's published events count toward its upcoming status, and only\npublished events are serialized in the response; see `get_active_edition`.",
-        "operationId": "list_upcoming_editions_api_editions_upcoming_get",
+        "operationId": "list_upcoming_editions",
         "parameters": [
           {
             "name": "edition_type",
@@ -8651,7 +8651,7 @@
                   "items": {
                     "$ref": "#/components/schemas/EditionPublicOut"
                   },
-                  "title": "Response List Upcoming Editions Api Editions Upcoming Get"
+                  "title": "Response List Upcoming Editions"
                 }
               }
             }
@@ -8676,7 +8676,7 @@
         ],
         "summary": "List Past Editions",
         "description": "The archive of previous editions (#1803), newest first.\n\nUnauthenticated and safe to cache. Lists only editions that an admin published, that are no\nlonger the current edition and that have ended; see `app.services.past_editions_service` for the\none rule. Unpublished, current and unfinished editions never appear, and the rows carry dates,\nvenue and artwork only.",
-        "operationId": "list_past_editions_api_editions_past_get",
+        "operationId": "list_past_editions",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -8687,7 +8687,7 @@
                     "$ref": "#/components/schemas/PastEditionSummaryOut"
                   },
                   "type": "array",
-                  "title": "Response List Past Editions Api Editions Past Get"
+                  "title": "Response List Past Editions"
                 }
               }
             }
@@ -8702,7 +8702,7 @@
         ],
         "summary": "List Participants",
         "description": "The producers and sponsors of the public previous editions (#1804), alphabetical.\n\nUnauthenticated and safe to cache. Derived from those editions' lineups\n(`app.services.participants_service`): an organisation appears only when it took part in an edition\nthat is public, with the role and sponsor level of its lineup entry. Name, logo, website and the\ndescription for `locale` (Dutch when it is not translated); no contact details.",
-        "operationId": "list_participants_api_editions_participants_get",
+        "operationId": "list_participants",
         "parameters": [
           {
             "name": "locale",
@@ -8757,7 +8757,7 @@
         ],
         "summary": "Get Past Edition",
         "description": "One previous edition (#1803): dates, venue, artwork, programme, producers and sponsors by tier.\n\nUnauthenticated. An edition that is unknown, unpublished, current or not yet finished answers the\nsame 404, so the response never says that it exists. `locale` resolves the programme texts, falling\nback to Dutch. No registration, product or personal data is part of this shape.",
-        "operationId": "get_past_edition_api_editions_past__edition_id__get",
+        "operationId": "get_past_edition",
         "parameters": [
           {
             "name": "edition_id",
@@ -8821,7 +8821,7 @@
         ],
         "summary": "Get Edition Stands",
         "description": "Public \"where is producer X?\" lookup for a current edition (#1223).\n\nUnauthenticated and safe to cache: per lineup organization, the label, room\nand day of each stand — nothing from tables, registrations or allocations\n(see `app.services.stands_service`). Stands are only published while the\nfestival is on (first event day through a short grace period after the\nlast); outside that window `organizations` is empty. Editions that are not current 404\nso a draft's plan is never exposed.",
-        "operationId": "get_edition_stands_api_editions__edition_id__stands_get",
+        "operationId": "get_edition_stands",
         "parameters": [
           {
             "name": "edition_id",
@@ -8864,7 +8864,7 @@
         ],
         "summary": "Get Edition Plan",
         "description": "Public floor plan of a current edition (#1253).\n\nUnauthenticated and safe to cache: per published event day and room, the room\ngeometry and its areas (stands, stage, entrance, ...) — nothing from tables,\nregistrations or allocations (see `app.services.stands_service`). Published in\nthe same window as the stands and empty outside it. Editions that are not current 404.",
-        "operationId": "get_edition_plan_api_editions__edition_id__plan_get",
+        "operationId": "get_edition_plan",
         "parameters": [
           {
             "name": "edition_id",
@@ -8907,7 +8907,7 @@
         ],
         "summary": "List Editions",
         "description": "Admin listing: exposes every event (published or not) for management purposes.",
-        "operationId": "list_editions_api_editions_get",
+        "operationId": "list_editions",
         "security": [
           {
             "HTTPBearer": []
@@ -8935,7 +8935,7 @@
                   "items": {
                     "$ref": "#/components/schemas/EditionOut"
                   },
-                  "title": "Response List Editions Api Editions Get"
+                  "title": "Response List Editions"
                 }
               }
             }
@@ -8957,7 +8957,7 @@
           "editions"
         ],
         "summary": "Create Edition",
-        "operationId": "create_edition_api_editions_post",
+        "operationId": "create_edition",
         "security": [
           {
             "HTTPBearer": []
@@ -9004,7 +9004,7 @@
         ],
         "summary": "List Edition Attendance Stats",
         "description": "Per-edition attendance/check-in totals, oldest first, for a cross-edition trend view.\n\nIncludes editions that are not current (past) since the point is historical comparison.\nRegistered but cancelled bookings are excluded from every count.",
-        "operationId": "list_edition_attendance_stats_api_editions_stats_get",
+        "operationId": "list_edition_attendance_stats",
         "security": [
           {
             "HTTPBearer": []
@@ -9043,7 +9043,7 @@
                   "items": {
                     "$ref": "#/components/schemas/EditionAttendanceStats"
                   },
-                  "title": "Response List Edition Attendance Stats Api Editions Stats Get"
+                  "title": "Response List Edition Attendance Stats"
                 }
               }
             }
@@ -9067,7 +9067,7 @@
           "editions"
         ],
         "summary": "Get Edition",
-        "operationId": "get_edition_api_editions__edition_id__get",
+        "operationId": "get_edition",
         "security": [
           {
             "HTTPBearer": []
@@ -9112,7 +9112,7 @@
           "editions"
         ],
         "summary": "Update Edition",
-        "operationId": "update_edition_api_editions__edition_id__put",
+        "operationId": "update_edition",
         "security": [
           {
             "HTTPBearer": []
@@ -9167,7 +9167,7 @@
           "editions"
         ],
         "summary": "Delete Edition",
-        "operationId": "delete_edition_api_editions__edition_id__delete",
+        "operationId": "delete_edition",
         "security": [
           {
             "HTTPBearer": []
@@ -9208,7 +9208,7 @@
         ],
         "summary": "Upload Edition Artwork",
         "description": "Publish the edition's `flyer`, `hero` or `share` image immediately (#1224).\n\nMultipart field `file`: PNG, JPEG or WebP, validated per slot and re-encoded as\na metadata-free JPEG. Replaces (and deletes) the slot's previous file; the public\npages and the home page's `og:image` pick it up without a deployment. 413/415/422\nexplain a rejected image. See `docs/edition-artwork.md`.",
-        "operationId": "upload_edition_artwork_api_editions__edition_id__artwork__slot__post",
+        "operationId": "upload_edition_artwork",
         "security": [
           {
             "HTTPBearer": []
@@ -9244,7 +9244,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_edition_artwork_api_editions__edition_id__artwork__slot__post"
+                "$ref": "#/components/schemas/Body_upload_edition_artwork"
               }
             }
           }
@@ -9278,7 +9278,7 @@
         ],
         "summary": "Clear Edition Artwork",
         "description": "Empty an artwork slot, deleting its file; the site falls back to its static image.",
-        "operationId": "clear_edition_artwork_api_editions__edition_id__artwork__slot__delete",
+        "operationId": "clear_edition_artwork",
         "security": [
           {
             "HTTPBearer": []
@@ -9340,7 +9340,7 @@
         ],
         "summary": "Get Edition Scratchpad",
         "description": "A free-text planning notepad scoped to one edition. Deliberately its own\nlightweight resource rather than a field on `EditionOut`/`EditionUpdate`,\nso editing it doesn't require fetching or resubmitting the much heavier\nfull edition payload (venue, events, producers, ...). Browser-only, no\nMCP equivalent, matching `app.routers.contact`/`app.routers.waitlist`.",
-        "operationId": "get_edition_scratchpad_api_editions__edition_id__scratchpad_get",
+        "operationId": "get_edition_scratchpad",
         "security": [
           {
             "HTTPBearer": []
@@ -9385,7 +9385,7 @@
           "editions"
         ],
         "summary": "Update Edition Scratchpad",
-        "operationId": "update_edition_scratchpad_api_editions__edition_id__scratchpad_put",
+        "operationId": "update_edition_scratchpad",
         "security": [
           {
             "HTTPBearer": []
@@ -9442,7 +9442,7 @@
           "people"
         ],
         "summary": "Create Person",
-        "operationId": "create_person_api_people_post",
+        "operationId": "create_person",
         "security": [
           {
             "HTTPBearer": []
@@ -9487,7 +9487,7 @@
         ],
         "summary": "List People",
         "description": "Paged people list on the shared list contract (see ``ListQuery``).\n\n``q`` searches name, email, phone, address, NISS, eID, club, notes and\nroles. Without ``sort`` a search is ordered by relevance and a plain list\nnewest first; every order ends in ``id`` so paging is stable.",
-        "operationId": "list_people_api_people_get",
+        "operationId": "list_people",
         "security": [
           {
             "HTTPBearer": []
@@ -9695,9 +9695,9 @@
         "tags": [
           "people"
         ],
-        "summary": "People Counts",
+        "summary": "Get People Counts",
         "description": "Counts within the full intersection of q, role and active filters.",
-        "operationId": "people_counts_api_people_counts_get",
+        "operationId": "get_people_counts",
         "security": [
           {
             "HTTPBearer": []
@@ -9798,9 +9798,9 @@
         "tags": [
           "people"
         ],
-        "summary": "People By Email",
+        "summary": "List People By Email",
         "description": "Exact case-insensitive email lookup, including inactive people; never fuzzy.",
-        "operationId": "people_by_email_api_people_by_email_get",
+        "operationId": "list_people_by_email",
         "security": [
           {
             "HTTPBearer": []
@@ -9926,7 +9926,7 @@
           "people"
         ],
         "summary": "Export People Csv",
-        "operationId": "export_people_csv_api_people_export_get",
+        "operationId": "export_people_csv",
         "security": [
           {
             "HTTPBearer": []
@@ -10099,7 +10099,7 @@
         ],
         "summary": "List People Due For Anonymisation",
         "description": "People whose identity fields are due for anonymisation.\n\n\"Due\" means: no NISS/eID on file (a current or former volunteer is never\ndue — see ``people_service.anonymise_person``), already anonymised people\nexcluded (nothing further to do), and their most recent registration's\nevent date is more than 7 years in the past. Deliberately not automatic —\nan admin reviews this list and triggers each anonymisation individually\nvia ``POST /{person_id}/anonymise``.\n\nRegistered before ``/{person_id}`` so this literal path isn't swallowed by\nthat dynamic one.",
-        "operationId": "list_people_due_for_anonymisation_api_people_due_for_anonymisation_get",
+        "operationId": "list_people_due_for_anonymisation",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -10110,7 +10110,7 @@
                     "$ref": "#/components/schemas/PersonAdminSummaryOut"
                   },
                   "type": "array",
-                  "title": "Response List People Due For Anonymisation Api People Due For Anonymisation Get"
+                  "title": "Response List People Due For Anonymisation"
                 }
               }
             }
@@ -10129,7 +10129,7 @@
           "people"
         ],
         "summary": "Get Person",
-        "operationId": "get_person_api_people__person_id__get",
+        "operationId": "get_person",
         "security": [
           {
             "HTTPBearer": []
@@ -10174,7 +10174,7 @@
           "people"
         ],
         "summary": "Update Person",
-        "operationId": "update_person_api_people__person_id__put",
+        "operationId": "update_person",
         "security": [
           {
             "HTTPBearer": []
@@ -10229,7 +10229,7 @@
           "people"
         ],
         "summary": "Delete Person",
-        "operationId": "delete_person_api_people__person_id__delete",
+        "operationId": "delete_person",
         "security": [
           {
             "HTTPBearer": []
@@ -10269,7 +10269,7 @@
           "people"
         ],
         "summary": "List Person Registrations",
-        "operationId": "list_person_registrations_api_people__person_id__registrations_get",
+        "operationId": "list_person_registrations",
         "security": [
           {
             "HTTPBearer": []
@@ -10296,7 +10296,7 @@
                   "items": {
                     "$ref": "#/components/schemas/RegistrationOut"
                   },
-                  "title": "Response List Person Registrations Api People  Person Id  Registrations Get"
+                  "title": "Response List Person Registrations"
                 }
               }
             }
@@ -10321,7 +10321,7 @@
         ],
         "summary": "Get Person Payment Summary",
         "description": "Received/refunded/net paid/due/outstanding/refund-liability across one\nperson's non-cancelled bookings. See ``payments_service.person_payment_summary``.",
-        "operationId": "get_person_payment_summary_api_people__person_id__payment_summary_get",
+        "operationId": "get_person_payment_summary",
         "security": [
           {
             "HTTPBearer": []
@@ -10369,7 +10369,7 @@
         ],
         "summary": "Merge People",
         "description": "Merge duplicate_id into person_id (admin-only). See\n``app.services.people_service.merge_people`` for the exact semantics.",
-        "operationId": "merge_people_api_people__person_id__merge__duplicate_id__post",
+        "operationId": "merge_people",
         "security": [
           {
             "HTTPBearer": []
@@ -10426,7 +10426,7 @@
         ],
         "summary": "Anonymise Person",
         "description": "Blank a person's identity fields, keeping their registrations intact.\n\nSee ``app.services.people_service.anonymise_person``. Admin-triggered\nonly; no scheduled job invokes person anonymisation.",
-        "operationId": "anonymise_person_api_people__person_id__anonymise_post",
+        "operationId": "anonymise_person",
         "security": [
           {
             "HTTPBearer": []
@@ -10474,7 +10474,7 @@
         ],
         "summary": "List Person Email Consents",
         "description": "Every grant and withdrawal of email consent for this person, newest first (read-only).",
-        "operationId": "list_person_email_consents_api_people__person_id__email_consents_get",
+        "operationId": "list_person_email_consents",
         "security": [
           {
             "HTTPBearer": []
@@ -10501,7 +10501,7 @@
                   "items": {
                     "$ref": "#/components/schemas/EmailConsentOut"
                   },
-                  "title": "Response List Person Email Consents Api People  Person Id  Email Consents Get"
+                  "title": "Response List Person Email Consents"
                 }
               }
             }
@@ -10526,7 +10526,7 @@
         ],
         "summary": "Record Email Opt Out",
         "description": "Record that this person no longer wants a category (for example after asking by phone).\n\nAdministrators can only withdraw consent, never grant it; repeating the call changes nothing.",
-        "operationId": "record_email_opt_out_api_people__person_id__email_consents__category_key__opt_out_post",
+        "operationId": "record_email_opt_out",
         "security": [
           {
             "HTTPBearer": []
@@ -10562,7 +10562,7 @@
                   "items": {
                     "$ref": "#/components/schemas/EmailConsentOut"
                   },
-                  "title": "Response Record Email Opt Out Api People  Person Id  Email Consents  Category Key  Opt Out Post"
+                  "title": "Response Record Email Opt Out"
                 }
               }
             }
@@ -10586,7 +10586,7 @@
           "products"
         ],
         "summary": "Create Product",
-        "operationId": "create_product_api_products_post",
+        "operationId": "create_product",
         "security": [
           {
             "HTTPBearer": []
@@ -10630,7 +10630,7 @@
           "products"
         ],
         "summary": "List Products",
-        "operationId": "list_products_api_products_get",
+        "operationId": "list_products",
         "security": [
           {
             "HTTPBearer": []
@@ -10664,7 +10664,7 @@
                   "items": {
                     "$ref": "#/components/schemas/ProductOut"
                   },
-                  "title": "Response List Products Api Products Get"
+                  "title": "Response List Products"
                 }
               }
             }
@@ -10688,7 +10688,7 @@
           "products"
         ],
         "summary": "Get Product",
-        "operationId": "get_product_api_products__product_id__get",
+        "operationId": "get_product",
         "security": [
           {
             "HTTPBearer": []
@@ -10733,7 +10733,7 @@
           "products"
         ],
         "summary": "Update Product",
-        "operationId": "update_product_api_products__product_id__put",
+        "operationId": "update_product",
         "security": [
           {
             "HTTPBearer": []
@@ -10788,7 +10788,7 @@
           "products"
         ],
         "summary": "Delete Product",
-        "operationId": "delete_product_api_products__product_id__delete",
+        "operationId": "delete_product",
         "security": [
           {
             "HTTPBearer": []
@@ -10828,7 +10828,7 @@
           "products"
         ],
         "summary": "Preview Product",
-        "operationId": "preview_product_api_products__product_id__preview_post",
+        "operationId": "preview_product",
         "security": [
           {
             "HTTPBearer": []
@@ -10885,7 +10885,7 @@
           "poll-options"
         ],
         "summary": "Create Poll Option",
-        "operationId": "create_poll_option_api_poll_options_post",
+        "operationId": "create_poll_option",
         "security": [
           {
             "HTTPBearer": []
@@ -10929,7 +10929,7 @@
           "poll-options"
         ],
         "summary": "List Poll Options",
-        "operationId": "list_poll_options_api_poll_options_get",
+        "operationId": "list_poll_options",
         "security": [
           {
             "HTTPBearer": []
@@ -11000,7 +11000,7 @@
                   "items": {
                     "$ref": "#/components/schemas/PollOptionOut"
                   },
-                  "title": "Response List Poll Options Api Poll Options Get"
+                  "title": "Response List Poll Options"
                 }
               }
             }
@@ -11024,7 +11024,7 @@
           "poll-options"
         ],
         "summary": "Reorder Poll Options",
-        "operationId": "reorder_poll_options_api_poll_options_reorder_post",
+        "operationId": "reorder_poll_options",
         "requestBody": {
           "content": {
             "application/json": {
@@ -11045,7 +11045,7 @@
                     "$ref": "#/components/schemas/PollOptionOut"
                   },
                   "type": "array",
-                  "title": "Response Reorder Poll Options Api Poll Options Reorder Post"
+                  "title": "Response Reorder Poll Options"
                 }
               }
             }
@@ -11074,7 +11074,7 @@
           "poll-options"
         ],
         "summary": "Update Poll Option",
-        "operationId": "update_poll_option_api_poll_options__option_id__put",
+        "operationId": "update_poll_option",
         "security": [
           {
             "HTTPBearer": []
@@ -11129,7 +11129,7 @@
           "poll-options"
         ],
         "summary": "Delete Poll Option",
-        "operationId": "delete_poll_option_api_poll_options__option_id__delete",
+        "operationId": "delete_poll_option",
         "security": [
           {
             "HTTPBearer": []
@@ -11193,7 +11193,7 @@
           "poll-questions"
         ],
         "summary": "List Poll Questions",
-        "operationId": "list_poll_questions_api_poll_questions_get",
+        "operationId": "list_poll_questions",
         "security": [
           {
             "HTTPBearer": []
@@ -11241,7 +11241,7 @@
                   "items": {
                     "$ref": "#/components/schemas/PollQuestionOut"
                   },
-                  "title": "Response List Poll Questions Api Poll Questions Get"
+                  "title": "Response List Poll Questions"
                 }
               }
             }
@@ -11263,7 +11263,7 @@
           "poll-questions"
         ],
         "summary": "Create Poll Question",
-        "operationId": "create_poll_question_api_poll_questions_post",
+        "operationId": "create_poll_question",
         "security": [
           {
             "HTTPBearer": []
@@ -11309,7 +11309,7 @@
           "poll-questions"
         ],
         "summary": "List Poll Orders",
-        "operationId": "list_poll_orders_api_poll_questions_orders_get",
+        "operationId": "list_poll_orders",
         "security": [
           {
             "HTTPBearer": []
@@ -11378,7 +11378,7 @@
         ],
         "summary": "Set Volunteer Poll Order",
         "description": "Enter or correct a volunteer's answers and dietary note (replacing their picks and yes/no answers for\nthe edition), also for closed questions (then `confirm_closed` must be true).",
-        "operationId": "set_volunteer_poll_order_api_poll_questions_orders__volunteer_id__put",
+        "operationId": "set_volunteer_poll_order",
         "security": [
           {
             "HTTPBearer": []
@@ -11444,7 +11444,7 @@
           "poll-questions"
         ],
         "summary": "Reorder Poll Questions",
-        "operationId": "reorder_poll_questions_api_poll_questions_reorder_post",
+        "operationId": "reorder_poll_questions",
         "requestBody": {
           "content": {
             "application/json": {
@@ -11465,7 +11465,7 @@
                     "$ref": "#/components/schemas/PollQuestionOut"
                   },
                   "type": "array",
-                  "title": "Response Reorder Poll Questions Api Poll Questions Reorder Post"
+                  "title": "Response Reorder Poll Questions"
                 }
               }
             }
@@ -11494,7 +11494,7 @@
           "poll-questions"
         ],
         "summary": "Copy Poll Questions",
-        "operationId": "copy_poll_questions_api_poll_questions_copy_post",
+        "operationId": "copy_poll_questions",
         "requestBody": {
           "content": {
             "application/json": {
@@ -11515,7 +11515,7 @@
                     "$ref": "#/components/schemas/PollQuestionOut"
                   },
                   "type": "array",
-                  "title": "Response Copy Poll Questions Api Poll Questions Copy Post"
+                  "title": "Response Copy Poll Questions"
                 }
               }
             }
@@ -11544,7 +11544,7 @@
           "poll-questions"
         ],
         "summary": "Update Poll Question",
-        "operationId": "update_poll_question_api_poll_questions__question_id__put",
+        "operationId": "update_poll_question",
         "security": [
           {
             "HTTPBearer": []
@@ -11599,7 +11599,7 @@
           "poll-questions"
         ],
         "summary": "Delete Poll Question",
-        "operationId": "delete_poll_question_api_poll_questions__question_id__delete",
+        "operationId": "delete_poll_question",
         "security": [
           {
             "HTTPBearer": []
@@ -11664,7 +11664,7 @@
         ],
         "summary": "Get Vapid Public Key",
         "description": "Public VAPID key the browser needs for ``pushManager.subscribe()``.\n\nThe private half never leaves ``settings`` — see\n``app.config.Settings.vapid_private_key``.",
-        "operationId": "get_vapid_public_key_api_push_vapid_public_key_get",
+        "operationId": "get_vapid_public_key",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -11685,7 +11685,7 @@
           "push"
         ],
         "summary": "Subscribe To Push",
-        "operationId": "subscribe_to_push_api_push_subscriptions_post",
+        "operationId": "subscribe_to_push",
         "requestBody": {
           "content": {
             "application/json": {
@@ -11726,7 +11726,7 @@
           "push"
         ],
         "summary": "Unsubscribe From Push",
-        "operationId": "unsubscribe_from_push_api_push_subscriptions_unsubscribe_post",
+        "operationId": "unsubscribe_from_push",
         "requestBody": {
           "content": {
             "application/json": {
@@ -11761,7 +11761,7 @@
         ],
         "summary": "Send Test Push",
         "description": "Queue a restricted admin test notification via the durable outbox (#947).\n\nNot retry-safe with the same request: each call enqueues a fresh job (a\nunique deduplication key per click), so a deliberate repeat sends another\ntest — an accepted, low-consequence gap for an admin-only testing tool,\nnot a guest-facing write. See docs/retry-safety.md.",
-        "operationId": "send_test_push_api_push_test_post",
+        "operationId": "send_test_push",
         "requestBody": {
           "content": {
             "application/json": {
@@ -11807,7 +11807,7 @@
           "volunteers"
         ],
         "summary": "Create Volunteer",
-        "operationId": "create_volunteer_api_volunteers_post",
+        "operationId": "create_volunteer",
         "security": [
           {
             "HTTPBearer": []
@@ -11852,7 +11852,7 @@
         ],
         "summary": "List Volunteers",
         "description": "Paged volunteer list on the shared list contract (see ``ListQuery``).\n\nSame ``q`` semantics, defaults and ordering rules as ``GET /api/people``\n(restricted to people holding the volunteer role), with help periods\nincluded in each item.",
-        "operationId": "list_volunteers_api_volunteers_get",
+        "operationId": "list_volunteers",
         "security": [
           {
             "HTTPBearer": []
@@ -11991,7 +11991,7 @@
         ],
         "summary": "Export Volunteers Csv",
         "description": "Stream one insurance CSV row per help period, with the shared list filters.\n\nThe legacy default is active-only; include_inactive=true removes that\ndefault, while an explicit active filter still wins for inactive-only exports.",
-        "operationId": "export_volunteers_csv_api_volunteers_export_get",
+        "operationId": "export_volunteers_csv",
         "security": [
           {
             "HTTPBearer": []
@@ -12138,7 +12138,7 @@
           "volunteers"
         ],
         "summary": "Get Volunteer",
-        "operationId": "get_volunteer_api_volunteers__volunteer_id__get",
+        "operationId": "get_volunteer",
         "security": [
           {
             "HTTPBearer": []
@@ -12183,7 +12183,7 @@
           "volunteers"
         ],
         "summary": "Update Volunteer",
-        "operationId": "update_volunteer_api_volunteers__volunteer_id__put",
+        "operationId": "update_volunteer",
         "security": [
           {
             "HTTPBearer": []
@@ -12241,7 +12241,7 @@
         ],
         "summary": "Deactivate Volunteer",
         "description": "End a person's volunteering: the volunteer role is retired and open periods are closed.\n\nSee ``app.services.volunteers_service.deactivate_volunteer`` for the exact\nsemantics.",
-        "operationId": "deactivate_volunteer_api_volunteers__volunteer_id__deactivate_post",
+        "operationId": "deactivate_volunteer",
         "security": [
           {
             "HTTPBearer": []
@@ -12282,7 +12282,7 @@
         ],
         "summary": "Reactivate Volunteer",
         "description": "Undo ``deactivate``: the person counts as an active volunteer again (add a new help period).",
-        "operationId": "reactivate_volunteer_api_volunteers__volunteer_id__reactivate_post",
+        "operationId": "reactivate_volunteer",
         "security": [
           {
             "HTTPBearer": []
@@ -12323,7 +12323,7 @@
         ],
         "summary": "Resolve Table Reference",
         "description": "Resolve a human-facing table reference without fuzzy numeric matching.",
-        "operationId": "resolve_table_reference_api_volunteer_tables_resolve_get",
+        "operationId": "resolve_table_reference",
         "security": [
           {
             "HTTPBearer": []
@@ -12374,7 +12374,7 @@
         ],
         "summary": "Get Table Order Summary",
         "description": "Return PII-free registration and order details for a table.",
-        "operationId": "get_table_order_summary_api_volunteer_table_orders_get",
+        "operationId": "get_table_order_summary",
         "security": [
           {
             "HTTPBearer": []
@@ -12428,7 +12428,7 @@
                       "$ref": "#/components/schemas/VolunteerTableOrdersUnresolvedOut"
                     }
                   ],
-                  "title": "Response Get Table Order Summary Api Volunteer Table Orders Get"
+                  "title": "Response Get Table Order Summary"
                 }
               }
             }
@@ -12453,7 +12453,7 @@
         ],
         "summary": "Search Registrations",
         "description": "Search registrations by guest or table for on-site volunteer check-in.\n\nReturns a minimal, PII-free view of matching registrations. No email,\nphone, or address fields are exposed. The volunteer can use this endpoint\nto look up a guest by name when the QR code is unavailable.\n\nResults are ordered by guest name then registration creation time.\nRequires ``volunteer`` or ``admin`` role.",
-        "operationId": "search_registrations_api_volunteer_registrations_get",
+        "operationId": "search_registrations",
         "security": [
           {
             "HTTPBearer": []
@@ -12578,7 +12578,7 @@
                   "items": {
                     "$ref": "#/components/schemas/CheckInGuestOut"
                   },
-                  "title": "Response Search Registrations Api Volunteer Registrations Get"
+                  "title": "Response Search Registrations"
                 }
               }
             }
@@ -12603,7 +12603,7 @@
         ],
         "summary": "Update Volunteer Registration",
         "description": "Update entrance-facing registration fields from volunteer check-in.",
-        "operationId": "update_volunteer_registration_api_volunteer_registrations__registration_id__put",
+        "operationId": "update_volunteer_registration",
         "security": [
           {
             "HTTPBearer": []
@@ -12659,9 +12659,9 @@
         "tags": [
           "volunteer"
         ],
-        "summary": "Volunteer Check In Registration",
+        "summary": "Check In Registration As Volunteer",
         "description": "Mark a registration checked in from the authenticated volunteer flow.\n\nThis is the QR-code fallback for entrance volunteers. It accepts the same\n``issue_strap`` flag as the token-gated public check-in endpoint, but uses\nthe volunteer/admin Bearer token dependency instead of a per-registration\nQR token. The response remains PII-free.",
-        "operationId": "volunteer_check_in_registration_api_volunteer_registrations__registration_id__check_in_post",
+        "operationId": "check_in_registration_as_volunteer",
         "security": [
           {
             "HTTPBearer": []
@@ -12719,7 +12719,7 @@
           "volunteers"
         ],
         "summary": "Get My Volunteer Identity",
-        "operationId": "get_my_volunteer_identity_api_me_volunteer_get",
+        "operationId": "get_my_volunteer_identity",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -12746,7 +12746,7 @@
           "volunteers"
         ],
         "summary": "Register My Volunteer Identity",
-        "operationId": "register_my_volunteer_identity_api_me_volunteer_register_post",
+        "operationId": "register_my_volunteer_identity",
         "requestBody": {
           "content": {
             "application/json": {
@@ -12792,8 +12792,8 @@
           "me",
           "volunteers"
         ],
-        "summary": "Update My Eid Document Number",
-        "operationId": "update_my_eid_document_number_api_me_volunteer_eid_correction_post",
+        "summary": "Correct My Eid Document Number",
+        "operationId": "correct_my_eid_document_number",
         "requestBody": {
           "content": {
             "application/json": {
@@ -12841,7 +12841,7 @@
         ],
         "summary": "Get My Poll",
         "description": "The active festival edition's poll questions in `locale` (Dutch when a language has no text), with\nthis volunteer's own answers and dietary note and whether each question has closed. Answers come back\nempty if the caller isn't linked to a volunteer record yet, rather than 404ing — there's nothing wrong\nwith browsing the questions before registering.",
-        "operationId": "get_my_poll_api_me_volunteer_poll_get",
+        "operationId": "get_my_poll",
         "security": [
           {
             "HTTPBearer": []
@@ -12896,7 +12896,7 @@
         ],
         "summary": "Answer My Poll Question",
         "description": "Answer one question: `selections` (a quantity per option) for a meals question, `attending` and\n`people` for a yes/no question. A closed question refuses it (409 `poll_question_closed`).",
-        "operationId": "answer_my_poll_question_api_me_volunteer_poll_questions__question_id__put",
+        "operationId": "answer_my_poll_question",
         "security": [
           {
             "HTTPBearer": []
@@ -12969,7 +12969,7 @@
           "volunteers"
         ],
         "summary": "Save My Poll Note",
-        "operationId": "save_my_poll_note_api_me_volunteer_poll_note_put",
+        "operationId": "save_my_poll_note",
         "security": [
           {
             "HTTPBearer": []
@@ -13032,7 +13032,7 @@
           "areas"
         ],
         "summary": "Create Area",
-        "operationId": "create_area_api_areas_post",
+        "operationId": "create_area",
         "security": [
           {
             "HTTPBearer": []
@@ -13076,7 +13076,7 @@
           "areas"
         ],
         "summary": "List Areas",
-        "operationId": "list_areas_api_areas_get",
+        "operationId": "list_areas",
         "security": [
           {
             "HTTPBearer": []
@@ -13112,7 +13112,7 @@
                   "items": {
                     "$ref": "#/components/schemas/AreaOut"
                   },
-                  "title": "Response List Areas Api Areas Get"
+                  "title": "Response List Areas"
                 }
               }
             }
@@ -13136,7 +13136,7 @@
           "areas"
         ],
         "summary": "Get Area",
-        "operationId": "get_area_api_areas__area_id__get",
+        "operationId": "get_area",
         "security": [
           {
             "HTTPBearer": []
@@ -13181,7 +13181,7 @@
           "areas"
         ],
         "summary": "Update Area",
-        "operationId": "update_area_api_areas__area_id__put",
+        "operationId": "update_area",
         "security": [
           {
             "HTTPBearer": []
@@ -13236,7 +13236,7 @@
           "areas"
         ],
         "summary": "Delete Area",
-        "operationId": "delete_area_api_areas__area_id__delete",
+        "operationId": "delete_area",
         "security": [
           {
             "HTTPBearer": []
@@ -13277,7 +13277,7 @@
         ],
         "summary": "Get Venue Plan",
         "description": "Return the complete floor layout for an edition (rooms, tables, areas).\n\nAccessible by volunteers and admins.  Returns a read-only snapshot — no\nwrites are performed.",
-        "operationId": "get_venue_plan_api_venue_plan__edition_id__get",
+        "operationId": "get_venue_plan",
         "security": [
           {
             "HTTPBearer": []
@@ -13325,7 +13325,7 @@
         ],
         "summary": "Get My Membership",
         "description": "Minimal verified-address summary; no directory details or staff authorization.\n\nUse the same active-member predicate as booking eligibility. Account ownership\nof a booking never proves membership of its contact or another guest.",
-        "operationId": "get_my_membership_api_me_membership_get",
+        "operationId": "get_my_membership",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13351,7 +13351,7 @@
           "me"
         ],
         "summary": "Get Communication Preference",
-        "operationId": "get_communication_preference_api_me_communication_preference_get",
+        "operationId": "get_communication_preference",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13375,7 +13375,7 @@
           "me"
         ],
         "summary": "Update Communication Preference",
-        "operationId": "update_communication_preference_api_me_communication_preference_put",
+        "operationId": "update_communication_preference",
         "requestBody": {
           "content": {
             "application/json": {
@@ -13422,7 +13422,7 @@
         ],
         "summary": "Get Email Preferences",
         "description": "The email categories available to the people behind the caller's *verified* address, with their state.\n\nOnly the verified address counts: a booking linked to the account (``Registration.user_id``) does\nnot give access to its contact address. A category appears when a person with this address holds a\nrole it needs (or already consented to it, so it can be withdrawn).",
-        "operationId": "get_email_preferences_api_me_email_preferences_get",
+        "operationId": "get_email_preferences",
         "security": [
           {
             "HTTPBearer": []
@@ -13480,7 +13480,7 @@
         ],
         "summary": "Update Email Preferences",
         "description": "Set consent for the listed categories; the others stay as they are.\n\nConsent is given only here, by the signed-in person for their own verified address, with no extra\nconfirmation step. Absolute state per category, so repeating a request changes nothing.",
-        "operationId": "update_email_preferences_api_me_email_preferences_put",
+        "operationId": "update_email_preferences",
         "security": [
           {
             "HTTPBearer": []
@@ -13550,7 +13550,7 @@
         ],
         "summary": "List My Registrations",
         "description": "Return registrations owned by the authenticated portal user.\n\n``user`` may be resolved from either an OIDC bearer token or a visitor\nmagic-link session (#953) — the read itself doesn't care which.",
-        "operationId": "list_my_registrations_api_me_registrations_get",
+        "operationId": "list_my_registrations",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13561,7 +13561,7 @@
                     "$ref": "#/components/schemas/RegistrationGuestOut"
                   },
                   "type": "array",
-                  "title": "Response List My Registrations Api Me Registrations Get"
+                  "title": "Response List My Registrations"
                 }
               }
             }
@@ -13580,7 +13580,7 @@
           "me"
         ],
         "summary": "Request Registration Change",
-        "operationId": "request_registration_change_api_me_registrations__registration_id__request_post",
+        "operationId": "request_registration_change",
         "security": [
           {
             "HTTPBearer": []
@@ -13638,7 +13638,7 @@
         ],
         "summary": "List Claimable Registrations",
         "description": "Preview unowned registrations under the caller's own verified email.\n\nRead-only — nothing is linked here (#1044). The frontend shows these as\n\"is this yours?\" candidates; only an explicit\n``POST /registrations/claim-verified-email`` actually attaches them,\nsince silently rewriting someone's account data without them seeing it\nfirst isn't something a verified-email match alone should justify.",
-        "operationId": "list_claimable_registrations_api_me_registrations_claimable_get",
+        "operationId": "list_claimable_registrations",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13649,7 +13649,7 @@
                     "$ref": "#/components/schemas/RegistrationGuestOut"
                   },
                   "type": "array",
-                  "title": "Response List Claimable Registrations Api Me Registrations Claimable Get"
+                  "title": "Response List Claimable Registrations"
                 }
               }
             }
@@ -13669,7 +13669,7 @@
         ],
         "summary": "Claim Verified Email Registrations",
         "description": "Link unowned registrations under the caller's own verified email,\nafter they've explicitly confirmed it — see ``list_claimable_registrations``\nfor the read-only preview this follows.",
-        "operationId": "claim_verified_email_registrations_api_me_registrations_claim_verified_email_post",
+        "operationId": "claim_verified_email_registrations",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13680,7 +13680,7 @@
                     "$ref": "#/components/schemas/RegistrationGuestOut"
                   },
                   "type": "array",
-                  "title": "Response Claim Verified Email Registrations Api Me Registrations Claim Verified Email Post"
+                  "title": "Response Claim Verified Email Registrations"
                 }
               }
             }
@@ -13700,7 +13700,7 @@
         ],
         "summary": "Create Pebble Token",
         "description": "Rotate the caller's long-lived token scoped to the Pebble glance.",
-        "operationId": "create_pebble_token_api_me_pebble_token_post",
+        "operationId": "create_pebble_token",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13724,7 +13724,7 @@
           "me"
         ],
         "summary": "Delete Pebble Token",
-        "operationId": "delete_pebble_token_api_me_pebble_token_delete",
+        "operationId": "delete_pebble_token",
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -13744,7 +13744,7 @@
         ],
         "summary": "Delete My Account",
         "description": "Delete the caller's portal account while preserving festival records.\n\nRegistrations, order items, payment state, check-in state, and audit history\nare operational festival records.  Deleting the portal account only removes\nthe OIDC-backed account link so those records can still be fulfilled and\nretained for event/accounting purposes.",
-        "operationId": "delete_my_account_api_me_delete",
+        "operationId": "delete_my_account",
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -13764,7 +13764,7 @@
         ],
         "summary": "List Pebble Registrations",
         "description": "Return registrations using a credential that cannot access other APIs.",
-        "operationId": "list_pebble_registrations_api_pebble_registrations_get",
+        "operationId": "list_pebble_registrations",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13775,7 +13775,7 @@
                     "$ref": "#/components/schemas/MyRegistrationOut"
                   },
                   "type": "array",
-                  "title": "Response List Pebble Registrations Api Pebble Registrations Get"
+                  "title": "Response List Pebble Registrations"
                 }
               }
             }
@@ -13795,7 +13795,7 @@
         ],
         "summary": "Request Visitor Magic Link",
         "description": "Request a passwordless sign-in link, matching the existing guest-access\nrequest's non-enumerating shape exactly: identical response regardless of\nwhether the email matches anything, rate-limited by requesting IP.",
-        "operationId": "request_visitor_magic_link_api_visitor_sessions_request_post",
+        "operationId": "request_visitor_magic_link",
         "requestBody": {
           "content": {
             "application/json": {
@@ -13837,7 +13837,7 @@
         ],
         "summary": "Redeem Visitor Magic Link",
         "description": "Redeem a magic link: establish a visitor session and return its orders.\n\nSingle-use (the `with_for_update` lock on the link row serializes a\nconcurrent double-redemption — the loser sees the link already expired\nbelow and receives 401).\nImmediately claims any currently-unowned registration matching the\nredeemed email, the same operation ``POST /api/me/registrations/claim-verified-email``\nperforms for an OIDC caller — this link is equally strong proof of email\ncontrol, so no separate token is required here.",
-        "operationId": "redeem_visitor_magic_link_api_visitor_sessions_redeem_post",
+        "operationId": "redeem_visitor_magic_link",
         "requestBody": {
           "content": {
             "application/json": {
@@ -13858,7 +13858,7 @@
                     "$ref": "#/components/schemas/RegistrationGuestOut"
                   },
                   "type": "array",
-                  "title": "Response Redeem Visitor Magic Link Api Visitor Sessions Redeem Post"
+                  "title": "Response Redeem Visitor Magic Link"
                 }
               }
             }
@@ -13881,9 +13881,9 @@
         "tags": [
           "visitor-sessions"
         ],
-        "summary": "Visitor Session Status",
+        "summary": "Get Visitor Session Status",
         "description": "Report whether the caller currently holds a valid visitor session.\n\nNever 401s — an absent or expired session is a normal, expected state\nfor this endpoint (used by the frontend to decide whether to show the\nsign-in form or the orders list), not an error. Refreshes the sliding\nidle window on a valid session, same as any other authenticated call.",
-        "operationId": "visitor_session_status_api_visitor_sessions_status_get",
+        "operationId": "get_visitor_session_status",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13905,7 +13905,7 @@
         ],
         "summary": "Sign Out Visitor Session",
         "description": "Sign out: delete the session row and clear the cookie.\n\nConvergent — calling this with no active session (already signed out,\nalready expired) is a no-op, not an error, safe to retry.",
-        "operationId": "sign_out_visitor_session_api_visitor_sessions_sign_out_post",
+        "operationId": "sign_out_visitor_session",
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -13919,8 +13919,8 @@
           "me",
           "organizations"
         ],
-        "summary": "My Organizations",
-        "operationId": "my_organizations_api_me_organizations_get",
+        "summary": "List My Organizations",
+        "operationId": "list_my_organizations",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13931,7 +13931,7 @@
                     "$ref": "#/components/schemas/ManagedOrganizationOut"
                   },
                   "type": "array",
-                  "title": "Response My Organizations Api Me Organizations Get"
+                  "title": "Response List My Organizations"
                 }
               }
             }
@@ -13950,8 +13950,8 @@
           "me",
           "organizations"
         ],
-        "summary": "Translation Capabilities",
-        "operationId": "translation_capabilities_api_me_organizations__organization_id__translation_get",
+        "summary": "Get My Organization Translation Capabilities",
+        "operationId": "get_my_organization_translation_capabilities",
         "security": [
           {
             "HTTPBearer": []
@@ -13996,9 +13996,9 @@
           "me",
           "organizations"
         ],
-        "summary": "Suggest Translation",
+        "summary": "Suggest My Organization Translation",
         "description": "Live manager authorization, editable draft only; no proposal or publication.",
-        "operationId": "suggest_translation_api_me_organizations__organization_id__translation_post",
+        "operationId": "suggest_my_organization_translation",
         "security": [
           {
             "HTTPBearer": []
@@ -14055,9 +14055,9 @@
           "me",
           "organizations"
         ],
-        "summary": "My Changes",
+        "summary": "List My Organization Changes",
         "description": "Private proposal history, authorized against the current contact email.",
-        "operationId": "my_changes_api_me_organizations__organization_id__changes_get",
+        "operationId": "list_my_organization_changes",
         "security": [
           {
             "HTTPBearer": []
@@ -14084,7 +14084,7 @@
                   "items": {
                     "$ref": "#/components/schemas/OrganizationChangeOut"
                   },
-                  "title": "Response My Changes Api Me Organizations  Organization Id  Changes Get"
+                  "title": "Response List My Organization Changes"
                 }
               }
             }
@@ -14106,9 +14106,9 @@
           "me",
           "organizations"
         ],
-        "summary": "Propose Change",
+        "summary": "Propose My Organization Change",
         "description": "Submit private website/description fields; reuse submission_id for retries.",
-        "operationId": "propose_change_api_me_organizations__organization_id__changes_post",
+        "operationId": "propose_my_organization_change",
         "security": [
           {
             "HTTPBearer": []
@@ -14165,9 +14165,9 @@
           "me",
           "organizations"
         ],
-        "summary": "Upload Logo",
+        "summary": "Upload My Organization Logo",
         "description": "Upload a private proposal. Repeating an upload replaces the pending proposal.",
-        "operationId": "upload_logo_api_me_organizations__organization_id__logo_post",
+        "operationId": "upload_my_organization_logo",
         "security": [
           {
             "HTTPBearer": []
@@ -14189,7 +14189,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_logo_api_me_organizations__organization_id__logo_post"
+                "$ref": "#/components/schemas/Body_upload_my_organization_logo"
               }
             }
           }
@@ -14224,8 +14224,8 @@
           "me",
           "organizations"
         ],
-        "summary": "Preview Logo",
-        "operationId": "preview_logo_api_me_organizations__organization_id__changes__change_id__logo_get",
+        "summary": "Get My Organization Change Logo",
+        "operationId": "get_my_organization_change_logo",
         "security": [
           {
             "HTTPBearer": []
@@ -14281,9 +14281,9 @@
         "tags": [
           "live"
         ],
-        "summary": "Live Stream",
+        "summary": "Stream Live Updates",
         "description": "SSE stream of invalidation events for event-day operational views.\n\nRequires the ``volunteer`` or ``admin`` realm role.\nAccepts optional ``?edition_id=`` and ``?event_id=`` scope filters.\nEmits ``event: invalidate`` frames; clients call\n``queryClient.invalidateQueries`` for each key in the payload.\nSends ``: keepalive`` comments every 15 s to keep reverse proxies alive.",
-        "operationId": "live_stream_api_live_stream_get",
+        "operationId": "stream_live_updates",
         "security": [
           {
             "HTTPBearer": []
@@ -14353,9 +14353,9 @@
         "tags": [
           "health"
         ],
-        "summary": "Liveness Check",
+        "summary": "Get Liveness",
         "description": "Fast alive check — no DB hit. Suitable for load-balancer liveness probes.",
-        "operationId": "liveness_check_api_health_liveness_get",
+        "operationId": "get_liveness",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14375,9 +14375,9 @@
         "tags": [
           "health"
         ],
-        "summary": "Readiness Check",
+        "summary": "Get Readiness",
         "description": "DB + OIDC connectivity check.\n\nReturns 200 when both the database and OIDC JWKS endpoint are reachable, 503 otherwise.\nSuitable for load-balancer readiness probes.",
-        "operationId": "readiness_check_api_health_readiness_get",
+        "operationId": "get_readiness",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14397,9 +14397,9 @@
         "tags": [
           "health"
         ],
-        "summary": "Health Check",
+        "summary": "Get Health",
         "description": "Summary health response with links to liveness and readiness probes.",
-        "operationId": "health_check_api_health_get",
+        "operationId": "get_health",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14419,9 +14419,9 @@
         "tags": [
           "health"
         ],
-        "summary": "Metrics Endpoint",
+        "summary": "Get Metrics",
         "description": "HMAC-protected endpoint returning uptime, request rate, error rate and latency percentiles.\n\nPass a fresh ``<unix-timestamp>:<hex-hmac-sha256>`` token in the\n``X-Metrics-Token`` request header (see ``build_metrics_token``); tokens\nolder than ``METRICS_TOKEN_MAX_AGE_SECONDS`` are rejected.\n\nThese figures are per-process (``InMemoryRequestMetrics`` is not aggregated\nacross API workers). A snapshot represents the whole API only when one\nworker serves all requests; the response labels this with ``per_process``.",
-        "operationId": "metrics_endpoint_api_metrics_get",
+        "operationId": "get_metrics",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14443,7 +14443,7 @@
         ],
         "summary": "List Active Faq Items",
         "description": "Public: published FAQ items in display order, in `locale`.\n\nAn item that is not fully translated (question and answer) into `locale`\nis shown in Dutch instead of being omitted.",
-        "operationId": "list_active_faq_items_api_faq_active_get",
+        "operationId": "list_active_faq_items",
         "parameters": [
           {
             "name": "locale",
@@ -14471,7 +14471,7 @@
                   "items": {
                     "$ref": "#/components/schemas/FaqItemPublicOut"
                   },
-                  "title": "Response List Active Faq Items Api Faq Active Get"
+                  "title": "Response List Active Faq Items"
                 }
               }
             }
@@ -14496,7 +14496,7 @@
         ],
         "summary": "List Faq Items",
         "description": "Admin: every FAQ item and every locale, published or not, in display order.",
-        "operationId": "list_faq_items_api_faq_get",
+        "operationId": "list_faq_items",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14507,7 +14507,7 @@
                     "$ref": "#/components/schemas/FaqItemOut"
                   },
                   "type": "array",
-                  "title": "Response List Faq Items Api Faq Get"
+                  "title": "Response List Faq Items"
                 }
               }
             }
@@ -14524,7 +14524,7 @@
           "faq"
         ],
         "summary": "Create Faq Item",
-        "operationId": "create_faq_item_api_faq_post",
+        "operationId": "create_faq_item",
         "requestBody": {
           "content": {
             "application/json": {
@@ -14570,7 +14570,7 @@
           "faq"
         ],
         "summary": "Update Faq Item",
-        "operationId": "update_faq_item_api_faq__faq_item_id__put",
+        "operationId": "update_faq_item",
         "security": [
           {
             "HTTPBearer": []
@@ -14625,7 +14625,7 @@
           "faq"
         ],
         "summary": "Delete Faq Item",
-        "operationId": "delete_faq_item_api_faq__faq_item_id__delete",
+        "operationId": "delete_faq_item",
         "security": [
           {
             "HTTPBearer": []
@@ -14666,7 +14666,7 @@
         ],
         "summary": "Reorder Faq Items",
         "description": "Reassign every FAQ item's display position to match ``body.ordered_ids``.\n\nThe dedicated, all-at-once operation (rather than one PUT per item) is\nwhat keeps a reorder from landing in a partially-applied, ambiguous state\n(#836).",
-        "operationId": "reorder_faq_items_api_faq_reorder_post",
+        "operationId": "reorder_faq_items",
         "requestBody": {
           "content": {
             "application/json": {
@@ -14687,7 +14687,7 @@
                     "$ref": "#/components/schemas/FaqItemOut"
                   },
                   "type": "array",
-                  "title": "Response Reorder Faq Items Api Faq Reorder Post"
+                  "title": "Response Reorder Faq Items"
                 }
               }
             }
@@ -14717,7 +14717,7 @@
         ],
         "summary": "List Published News",
         "description": "Public: the published press mentions, newest article first, with the title and excerpt in `locale`\n(Dutch where a text is not translated). The navigation links the page exactly when this is not empty.",
-        "operationId": "list_published_news_api_news_published_get",
+        "operationId": "list_published_news",
         "parameters": [
           {
             "name": "locale",
@@ -14745,7 +14745,7 @@
                   "items": {
                     "$ref": "#/components/schemas/NewsItemPublicOut"
                   },
-                  "title": "Response List Published News Api News Published Get"
+                  "title": "Response List Published News"
                 }
               }
             }
@@ -14770,7 +14770,7 @@
         ],
         "summary": "List News Items",
         "description": "Admin: every item and every language, published or not, newest article first.",
-        "operationId": "list_news_items_api_news_get",
+        "operationId": "list_news_items",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14781,7 +14781,7 @@
                     "$ref": "#/components/schemas/NewsItemOut"
                   },
                   "type": "array",
-                  "title": "Response List News Items Api News Get"
+                  "title": "Response List News Items"
                 }
               }
             }
@@ -14799,7 +14799,7 @@
         ],
         "summary": "Create News Item",
         "description": "Admin: add a press mention. It is unpublished unless `published` is true; the link must be an\n`http(s)` address.",
-        "operationId": "create_news_item_api_news_post",
+        "operationId": "create_news_item",
         "requestBody": {
           "content": {
             "application/json": {
@@ -14846,7 +14846,7 @@
         ],
         "summary": "Update News Item",
         "description": "Admin: edit a press mention, or publish or unpublish it (`published`). Omitted fields are left alone.",
-        "operationId": "update_news_item_api_news__item_id__put",
+        "operationId": "update_news_item",
         "security": [
           {
             "HTTPBearer": []
@@ -14902,7 +14902,7 @@
         ],
         "summary": "Delete News Item",
         "description": "Admin: delete a press mention and its image file.",
-        "operationId": "delete_news_item_api_news__item_id__delete",
+        "operationId": "delete_news_item",
         "security": [
           {
             "HTTPBearer": []
@@ -14943,7 +14943,7 @@
         ],
         "summary": "Upload News Image",
         "description": "Admin: set the item's image (multipart field `file`: PNG, JPEG or WebP, re-encoded as a metadata-free\nJPEG). It replaces, and deletes, the previous image. 413/415/422 explain a rejected image.",
-        "operationId": "upload_news_image_api_news__item_id__image_post",
+        "operationId": "upload_news_image",
         "security": [
           {
             "HTTPBearer": []
@@ -14965,7 +14965,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_news_image_api_news__item_id__image_post"
+                "$ref": "#/components/schemas/Body_upload_news_image"
               }
             }
           }
@@ -14999,7 +14999,7 @@
         ],
         "summary": "Clear News Image",
         "description": "Admin: remove the item's image and delete its file. An item without an image is returned unchanged.",
-        "operationId": "clear_news_image_api_news__item_id__image_delete",
+        "operationId": "clear_news_image",
         "security": [
           {
             "HTTPBearer": []
@@ -15045,8 +15045,8 @@
         "tags": [
           "news"
         ],
-        "summary": "Public News Image",
-        "operationId": "public_news_image_uploads_news__name__get",
+        "summary": "Get News Image",
+        "operationId": "get_news_image",
         "parameters": [
           {
             "name": "name",
@@ -15090,7 +15090,7 @@
         ],
         "summary": "List Published Press Kit",
         "description": "Public: the published downloads in display order, with the title and description in `locale` (Dutch where\na text is not translated). The navigation links the page when this is not empty.",
-        "operationId": "list_published_press_kit_api_press_kit_published_get",
+        "operationId": "list_published_press_kit",
         "parameters": [
           {
             "name": "locale",
@@ -15118,7 +15118,7 @@
                   "items": {
                     "$ref": "#/components/schemas/PressKitItemPublicOut"
                   },
-                  "title": "Response List Published Press Kit Api Press Kit Published Get"
+                  "title": "Response List Published Press Kit"
                 }
               }
             }
@@ -15143,7 +15143,7 @@
         ],
         "summary": "Download Press Kit File",
         "description": "Public: the file of a **published** item as an attachment (`Content-Disposition`, `nosniff`). An unpublished\nor unknown item is a 404, exactly like one without a file.",
-        "operationId": "download_press_kit_file_api_press_kit__item_id__download_get",
+        "operationId": "download_press_kit_file",
         "parameters": [
           {
             "name": "item_id",
@@ -15187,7 +15187,7 @@
         ],
         "summary": "Download Press Kit File Admin",
         "description": "Admin: the item's file whether it is published or not, to check it before publishing.",
-        "operationId": "download_press_kit_file_admin_api_press_kit__item_id__file_get",
+        "operationId": "download_press_kit_file_admin",
         "security": [
           {
             "HTTPBearer": []
@@ -15234,7 +15234,7 @@
         ],
         "summary": "Upload Press Kit File",
         "description": "Admin: set the item's file (multipart field `file`: a PNG, JPEG or WebP image, a PDF or a ZIP file, at most\n25 MiB). The kind is decided by the file's bytes, not by its name or the declared media type. It replaces, and\ndeletes, the previous file. 413/415/400 explain a rejected upload.",
-        "operationId": "upload_press_kit_file_api_press_kit__item_id__file_post",
+        "operationId": "upload_press_kit_file",
         "security": [
           {
             "HTTPBearer": []
@@ -15256,7 +15256,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_press_kit_file_api_press_kit__item_id__file_post"
+                "$ref": "#/components/schemas/Body_upload_press_kit_file"
               }
             }
           }
@@ -15292,7 +15292,7 @@
         ],
         "summary": "List Press Kit Items",
         "description": "Admin: every item and every language, published or not, in display order.",
-        "operationId": "list_press_kit_items_api_press_kit_get",
+        "operationId": "list_press_kit_items",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -15303,7 +15303,7 @@
                     "$ref": "#/components/schemas/PressKitItemOut"
                   },
                   "type": "array",
-                  "title": "Response List Press Kit Items Api Press Kit Get"
+                  "title": "Response List Press Kit Items"
                 }
               }
             }
@@ -15321,7 +15321,7 @@
         ],
         "summary": "Create Press Kit Item",
         "description": "Admin: add a download as an unpublished draft without a file; upload the file next.",
-        "operationId": "create_press_kit_item_api_press_kit_post",
+        "operationId": "create_press_kit_item",
         "requestBody": {
           "content": {
             "application/json": {
@@ -15368,7 +15368,7 @@
         ],
         "summary": "Reorder Press Kit Items",
         "description": "Admin: reassign every item's position to match `ordered_ids`, which must name every item exactly once.",
-        "operationId": "reorder_press_kit_items_api_press_kit_reorder_post",
+        "operationId": "reorder_press_kit_items",
         "requestBody": {
           "content": {
             "application/json": {
@@ -15389,7 +15389,7 @@
                     "$ref": "#/components/schemas/PressKitItemOut"
                   },
                   "type": "array",
-                  "title": "Response Reorder Press Kit Items Api Press Kit Reorder Post"
+                  "title": "Response Reorder Press Kit Items"
                 }
               }
             }
@@ -15419,7 +15419,7 @@
         ],
         "summary": "Update Press Kit Item",
         "description": "Admin: edit an item, or publish or unpublish it (`published`; publishing needs a file). Omitted fields\nare left alone.",
-        "operationId": "update_press_kit_item_api_press_kit__item_id__put",
+        "operationId": "update_press_kit_item",
         "security": [
           {
             "HTTPBearer": []
@@ -15475,7 +15475,7 @@
         ],
         "summary": "Delete Press Kit Item",
         "description": "Admin: delete an item and its file.",
-        "operationId": "delete_press_kit_item_api_press_kit__item_id__delete",
+        "operationId": "delete_press_kit_item",
         "security": [
           {
             "HTTPBearer": []
@@ -15516,7 +15516,7 @@
         ],
         "summary": "List Published Photo Albums",
         "description": "Public: the albums visitors can see (published, of a published edition, with at least one photo), newest\nedition first, with the title in `locale` (Dutch where not translated), the cover and the photo count. The\nnavigation links the gallery when this is not empty.",
-        "operationId": "list_published_photo_albums_api_photo_albums_published_get",
+        "operationId": "list_published_photo_albums",
         "parameters": [
           {
             "name": "locale",
@@ -15544,7 +15544,7 @@
                   "items": {
                     "$ref": "#/components/schemas/PhotoAlbumPublicOut"
                   },
-                  "title": "Response List Published Photo Albums Api Photo Albums Published Get"
+                  "title": "Response List Published Photo Albums"
                 }
               }
             }
@@ -15569,7 +15569,7 @@
         ],
         "summary": "Get Published Photo Album",
         "description": "Public: one album with every photo in display order, alt texts and captions resolved for `locale`. An\nunpublished, empty or unknown album is a 404.",
-        "operationId": "get_published_photo_album_api_photo_albums_published__album_id__get",
+        "operationId": "get_published_photo_album",
         "parameters": [
           {
             "name": "album_id",
@@ -15627,7 +15627,7 @@
         ],
         "summary": "Get Photo Storage",
         "description": "Admin: the largest upload per photo, the budget per edition and what each edition has used.",
-        "operationId": "get_photo_storage_api_photo_albums_storage_get",
+        "operationId": "get_photo_storage",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -15654,7 +15654,7 @@
         ],
         "summary": "Get Photo File Admin",
         "description": "Admin: one rendition (`<width>.webp`) of a photo whether its album is public or not, to check it before\npublishing. Never cached by a shared cache.",
-        "operationId": "get_photo_file_admin_api_photo_albums_photos__photo_id___filename__get",
+        "operationId": "get_photo_file_admin",
         "security": [
           {
             "HTTPBearer": []
@@ -15712,7 +15712,7 @@
         ],
         "summary": "List Photo Albums",
         "description": "Admin: every album, published or not, newest edition first; `edition_id` narrows it to one edition.",
-        "operationId": "list_photo_albums_api_photo_albums_get",
+        "operationId": "list_photo_albums",
         "security": [
           {
             "HTTPBearer": []
@@ -15746,7 +15746,7 @@
                   "items": {
                     "$ref": "#/components/schemas/PhotoAlbumOut"
                   },
-                  "title": "Response List Photo Albums Api Photo Albums Get"
+                  "title": "Response List Photo Albums"
                 }
               }
             }
@@ -15769,7 +15769,7 @@
         ],
         "summary": "Create Photo Album",
         "description": "Admin: add an album to an edition as an unpublished draft without photos; upload the photos next.",
-        "operationId": "create_photo_album_api_photo_albums_post",
+        "operationId": "create_photo_album",
         "security": [
           {
             "HTTPBearer": []
@@ -15816,7 +15816,7 @@
         ],
         "summary": "Get Photo Album",
         "description": "Admin: an album with its photos in display order.",
-        "operationId": "get_photo_album_api_photo_albums__album_id__get",
+        "operationId": "get_photo_album",
         "security": [
           {
             "HTTPBearer": []
@@ -15862,7 +15862,7 @@
         ],
         "summary": "Update Photo Album",
         "description": "Admin: edit an album, or publish or unpublish it (`published`; publishing needs a photo). Omitted fields\nare left alone.",
-        "operationId": "update_photo_album_api_photo_albums__album_id__put",
+        "operationId": "update_photo_album",
         "security": [
           {
             "HTTPBearer": []
@@ -15918,7 +15918,7 @@
         ],
         "summary": "Delete Photo Album",
         "description": "Admin: delete an album and every photo in it, files included (deleted after the commit).",
-        "operationId": "delete_photo_album_api_photo_albums__album_id__delete",
+        "operationId": "delete_photo_album",
         "security": [
           {
             "HTTPBearer": []
@@ -15959,7 +15959,7 @@
         ],
         "summary": "Upload Album Photo",
         "description": "Admin: add one photo (multipart field `file`: a PNG, JPEG or WebP image, at most 20 MiB by default). The\nkind is decided by the file's bytes, not by its name or the declared media type. The server resizes it,\nstrips its metadata (EXIF and GPS included) and keeps only the resized renditions. The same bytes uploaded to\nthe same album again return the existing photo with `200` instead of adding a second, so a retry is safe.\n413/415/400 explain a rejected upload; an edition over its budget is `413 photo_edition_budget_exceeded`.",
-        "operationId": "upload_album_photo_api_photo_albums__album_id__photos_post",
+        "operationId": "upload_album_photo",
         "security": [
           {
             "HTTPBearer": []
@@ -15981,7 +15981,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_album_photo_api_photo_albums__album_id__photos_post"
+                "$ref": "#/components/schemas/Body_upload_album_photo"
               }
             }
           }
@@ -16017,7 +16017,7 @@
         ],
         "summary": "Reorder Album Photos",
         "description": "Admin: reassign every photo's position to match `ordered_ids`, which must name every photo of the album\nexactly once. The first photo is the cover.",
-        "operationId": "reorder_album_photos_api_photo_albums__album_id__photos_reorder_post",
+        "operationId": "reorder_album_photos",
         "security": [
           {
             "HTTPBearer": []
@@ -16075,7 +16075,7 @@
         ],
         "summary": "Update Album Photo",
         "description": "Admin: edit a photo's alt texts and captions. Omitted fields are left alone; an empty one clears it.",
-        "operationId": "update_album_photo_api_photo_albums__album_id__photos__photo_id__put",
+        "operationId": "update_album_photo",
         "security": [
           {
             "HTTPBearer": []
@@ -16140,7 +16140,7 @@
         ],
         "summary": "Delete Album Photo",
         "description": "Admin: delete a photo and its files (deleted after the commit).",
-        "operationId": "delete_album_photo_api_photo_albums__album_id__photos__photo_id__delete",
+        "operationId": "delete_album_photo",
         "security": [
           {
             "HTTPBearer": []
@@ -16188,9 +16188,9 @@
         "tags": [
           "photo-albums"
         ],
-        "summary": "Public Album Photo",
+        "summary": "Get Album Photo",
         "description": "Public: one rendition (`<width>.webp`) of a photo of a **public** album. Anything else is a 404.",
-        "operationId": "public_album_photo_api_album_photos__photo_id___filename__get",
+        "operationId": "get_album_photo",
         "parameters": [
           {
             "name": "photo_id",
@@ -16241,9 +16241,9 @@
         "tags": [
           "content-pages"
         ],
-        "summary": "List Published Pages",
+        "summary": "List Published Content Pages",
         "description": "Public: the pages visitors can open, named in `locale`. The navigation links exactly these.",
-        "operationId": "list_published_pages_api_content_pages_published_get",
+        "operationId": "list_published_content_pages",
         "parameters": [
           {
             "name": "locale",
@@ -16271,7 +16271,7 @@
                   "items": {
                     "$ref": "#/components/schemas/ContentPageSummaryOut"
                   },
-                  "title": "Response List Published Pages Api Content Pages Published Get"
+                  "title": "Response List Published Content Pages"
                 }
               }
             }
@@ -16294,9 +16294,9 @@
         "tags": [
           "content-pages"
         ],
-        "summary": "Get Published Page",
+        "summary": "Get Published Content Page",
         "description": "Public: one published page rendered for `locale` (Dutch when that locale has no translation of\nboth its title and text). An unpublished or unknown page is a 404.",
-        "operationId": "get_published_page_api_content_pages_published__key__get",
+        "operationId": "get_published_content_page",
         "parameters": [
           {
             "name": "key",
@@ -16354,7 +16354,7 @@
         ],
         "summary": "List Content Pages",
         "description": "Admin: every page and every language, published or not.",
-        "operationId": "list_content_pages_api_content_pages_get",
+        "operationId": "list_content_pages",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -16365,7 +16365,7 @@
                     "$ref": "#/components/schemas/ContentPageOut"
                   },
                   "type": "array",
-                  "title": "Response List Content Pages Api Content Pages Get"
+                  "title": "Response List Content Pages"
                 }
               }
             }
@@ -16385,7 +16385,7 @@
         ],
         "summary": "Update Content Page",
         "description": "Admin: edit a page's text and publish or unpublish it. Omitted fields are left alone.",
-        "operationId": "update_content_page_api_content_pages__key__put",
+        "operationId": "update_content_page",
         "security": [
           {
             "HTTPBearer": []
@@ -16441,9 +16441,9 @@
         "tags": [
           "policies"
         ],
-        "summary": "Get Current",
+        "summary": "Get Current Policy",
         "description": "Public: the latest published version, rendered for `locale`.\n\nA locale without content gets Dutch instead, and\n`locale` in the response names the language the HTML is written in.",
-        "operationId": "get_current_api_policies__policy_key__current_get",
+        "operationId": "get_current_policy",
         "parameters": [
           {
             "name": "policy_key",
@@ -16499,9 +16499,9 @@
         "tags": [
           "policies"
         ],
-        "summary": "Render Preview",
+        "summary": "Render Policy Preview",
         "description": "Admin: render not-yet-saved Markdown with the exact same renderer/sanitizer\nused for public output, for live preview while editing a draft.",
-        "operationId": "render_preview_api_policies_render_post",
+        "operationId": "render_policy_preview",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16547,7 +16547,7 @@
           "policies"
         ],
         "summary": "List Policies",
-        "operationId": "list_policies_api_policies_get",
+        "operationId": "list_policies",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -16558,7 +16558,7 @@
                     "$ref": "#/components/schemas/PolicyOut"
                   },
                   "type": "array",
-                  "title": "Response List Policies Api Policies Get"
+                  "title": "Response List Policies"
                 }
               }
             }
@@ -16577,7 +16577,7 @@
           "policies"
         ],
         "summary": "Get Policy",
-        "operationId": "get_policy_api_policies__policy_key__get",
+        "operationId": "get_policy",
         "security": [
           {
             "HTTPBearer": []
@@ -16623,8 +16623,8 @@
         "tags": [
           "policies"
         ],
-        "summary": "Create Draft",
-        "operationId": "create_draft_api_policies__policy_key__draft_post",
+        "summary": "Create Policy Draft",
+        "operationId": "create_policy_draft",
         "security": [
           {
             "HTTPBearer": []
@@ -16678,8 +16678,8 @@
         "tags": [
           "policies"
         ],
-        "summary": "Update Draft",
-        "operationId": "update_draft_api_policies__policy_key__draft_put",
+        "summary": "Update Policy Draft",
+        "operationId": "update_policy_draft",
         "security": [
           {
             "HTTPBearer": []
@@ -16733,8 +16733,8 @@
         "tags": [
           "policies"
         ],
-        "summary": "Discard Draft",
-        "operationId": "discard_draft_api_policies__policy_key__draft_delete",
+        "summary": "Discard Policy Draft",
+        "operationId": "discard_policy_draft",
         "security": [
           {
             "HTTPBearer": []
@@ -16773,8 +16773,8 @@
         "tags": [
           "policies"
         ],
-        "summary": "Publish Draft",
-        "operationId": "publish_draft_api_policies__policy_key__draft_publish_post",
+        "summary": "Publish Policy Draft",
+        "operationId": "publish_policy_draft",
         "security": [
           {
             "HTTPBearer": []
@@ -16821,7 +16821,7 @@
           "settings"
         ],
         "summary": "Get Settings",
-        "operationId": "get_settings_api_settings_get",
+        "operationId": "get_settings",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -16840,7 +16840,7 @@
           "settings"
         ],
         "summary": "Update Settings",
-        "operationId": "update_settings_api_settings_put",
+        "operationId": "update_settings",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16886,7 +16886,7 @@
           "integration-clients"
         ],
         "summary": "List Integration Clients",
-        "operationId": "list_integration_clients_api_integration_clients_get",
+        "operationId": "list_integration_clients",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -16897,7 +16897,7 @@
                     "$ref": "#/components/schemas/IntegrationClientOut"
                   },
                   "type": "array",
-                  "title": "Response List Integration Clients Api Integration Clients Get"
+                  "title": "Response List Integration Clients"
                 }
               }
             }
@@ -16914,7 +16914,7 @@
           "integration-clients"
         ],
         "summary": "Create Integration Client",
-        "operationId": "create_integration_client_api_integration_clients_post",
+        "operationId": "create_integration_client",
         "requestBody": {
           "content": {
             "application/json": {
@@ -16960,7 +16960,7 @@
           "integration-clients"
         ],
         "summary": "Revoke Integration Client",
-        "operationId": "revoke_integration_client_api_integration_clients__client_id__revoke_post",
+        "operationId": "revoke_integration_client",
         "security": [
           {
             "HTTPBearer": []
@@ -17007,7 +17007,7 @@
           "integration-clients"
         ],
         "summary": "Rotate Integration Client",
-        "operationId": "rotate_integration_client_api_integration_clients__client_id__rotate_post",
+        "operationId": "rotate_integration_client",
         "security": [
           {
             "HTTPBearer": []
@@ -17050,9 +17050,9 @@
     },
     "/api/mcp/capabilities": {
       "get": {
-        "summary": "Mcp Capabilities",
+        "summary": "Get Mcp Capability Manifest",
         "description": "Public capabilities manifest for the MCP server (issue #807).\n\nReports whether the MCP server is mounted and, when it is, the live\nregistered tool set with each tool's required role tier — generated\ndirectly from the local provider so it can never drift from what's\nactually registered (see ``app.mcp.capabilities.get_mcp_capabilities``).",
-        "operationId": "mcp_capabilities_api_mcp_capabilities_get",
+        "operationId": "get_mcp_capability_manifest",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -18516,7 +18516,7 @@
         "type": "object",
         "title": "Background"
       },
-      "Body_upload_album_photo_api_photo_albums__album_id__photos_post": {
+      "Body_upload_album_photo": {
         "properties": {
           "file": {
             "type": "string",
@@ -18528,9 +18528,9 @@
         "required": [
           "file"
         ],
-        "title": "Body_upload_album_photo_api_photo_albums__album_id__photos_post"
+        "title": "Body_upload_album_photo"
       },
-      "Body_upload_asset_api_signage_assets_post": {
+      "Body_upload_edition_artwork": {
         "properties": {
           "file": {
             "type": "string",
@@ -18542,9 +18542,9 @@
         "required": [
           "file"
         ],
-        "title": "Body_upload_asset_api_signage_assets_post"
+        "title": "Body_upload_edition_artwork"
       },
-      "Body_upload_edition_artwork_api_editions__edition_id__artwork__slot__post": {
+      "Body_upload_my_organization_logo": {
         "properties": {
           "file": {
             "type": "string",
@@ -18556,9 +18556,9 @@
         "required": [
           "file"
         ],
-        "title": "Body_upload_edition_artwork_api_editions__edition_id__artwork__slot__post"
+        "title": "Body_upload_my_organization_logo"
       },
-      "Body_upload_logo_api_me_organizations__organization_id__logo_post": {
+      "Body_upload_news_image": {
         "properties": {
           "file": {
             "type": "string",
@@ -18570,9 +18570,9 @@
         "required": [
           "file"
         ],
-        "title": "Body_upload_logo_api_me_organizations__organization_id__logo_post"
+        "title": "Body_upload_news_image"
       },
-      "Body_upload_logo_api_organizations__organization_id__logo_post": {
+      "Body_upload_organization_logo": {
         "properties": {
           "file": {
             "type": "string",
@@ -18584,9 +18584,9 @@
         "required": [
           "file"
         ],
-        "title": "Body_upload_logo_api_organizations__organization_id__logo_post"
+        "title": "Body_upload_organization_logo"
       },
-      "Body_upload_news_image_api_news__item_id__image_post": {
+      "Body_upload_press_kit_file": {
         "properties": {
           "file": {
             "type": "string",
@@ -18598,9 +18598,9 @@
         "required": [
           "file"
         ],
-        "title": "Body_upload_news_image_api_news__item_id__image_post"
+        "title": "Body_upload_press_kit_file"
       },
-      "Body_upload_press_kit_file_api_press_kit__item_id__file_post": {
+      "Body_upload_signage_asset": {
         "properties": {
           "file": {
             "type": "string",
@@ -18612,7 +18612,7 @@
         "required": [
           "file"
         ],
-        "title": "Body_upload_press_kit_file_api_press_kit__item_id__file_post"
+        "title": "Body_upload_signage_asset"
       },
       "BookingRequestCreate": {
         "properties": {

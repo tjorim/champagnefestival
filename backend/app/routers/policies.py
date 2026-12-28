@@ -36,7 +36,7 @@ async def _call(operation):
 
 
 @router.get("/{policy_key}/current", response_model=PolicyPublicOut)
-async def get_current(
+async def get_current_policy(
     policy_key: str,
     locale: FaqLocale = Query(default="nl"),
     db: AsyncSession = Depends(get_db),
@@ -59,7 +59,7 @@ async def get_current(
 
 
 @router.post("/render", response_model=PolicyRenderOut, dependencies=[Depends(require_admin)])
-async def render_preview(body: PolicyRenderRequest) -> PolicyRenderOut:
+async def render_policy_preview(body: PolicyRenderRequest) -> PolicyRenderOut:
     """Admin: render not-yet-saved Markdown with the exact same renderer/sanitizer
     used for public output, for live preview while editing a draft."""
     return PolicyRenderOut(html=render_markdown(body.markdown))
@@ -81,7 +81,7 @@ async def get_policy(policy_key: str, db: AsyncSession = Depends(get_db)) -> dic
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_admin)],
 )
-async def create_draft(
+async def create_policy_draft(
     policy_key: str,
     body: PolicyDraftCreate,
     request: Request,
@@ -96,7 +96,7 @@ async def create_draft(
 
 
 @router.put("/{policy_key}/draft", response_model=PolicyVersionOut, dependencies=[Depends(require_admin)])
-async def update_draft(
+async def update_policy_draft(
     policy_key: str,
     body: PolicyDraftUpdate,
     request: Request,
@@ -111,7 +111,7 @@ async def update_draft(
 
 
 @router.delete("/{policy_key}/draft", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)])
-async def discard_draft(
+async def discard_policy_draft(
     policy_key: str,
     request: Request,
     db: AsyncSession = Depends(get_db),
@@ -125,7 +125,7 @@ async def discard_draft(
 
 
 @router.post("/{policy_key}/draft/publish", response_model=PolicyVersionOut, dependencies=[Depends(require_admin)])
-async def publish_draft(
+async def publish_policy_draft(
     policy_key: str,
     request: Request,
     db: AsyncSession = Depends(get_db),

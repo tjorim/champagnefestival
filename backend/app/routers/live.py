@@ -74,7 +74,7 @@ async def _sse_generator(
 
 
 @router.get("/stream", **binary_response("text/event-stream", "Server-sent events"))
-async def live_stream(
+async def stream_live_updates(
     edition_id: str | None = None,
     event_id: str | None = None,
     _: None = Depends(require_volunteer),

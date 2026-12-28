@@ -52,7 +52,7 @@ def serve(request: Request, path: Path, *, cache_control: str) -> Response:
     "/{photo_id}/{filename}",
     **binary_response(album_photo_files.MEDIA_TYPE, "A resized photo of a published album"),
 )
-async def public_album_photo(
+async def get_album_photo(
     photo_id: str, filename: str, request: Request, db: AsyncSession = Depends(get_db)
 ) -> Response:
     """Public: one rendition (`<width>.webp`) of a photo of a **public** album. Anything else is a 404."""

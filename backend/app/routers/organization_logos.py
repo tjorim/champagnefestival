@@ -10,7 +10,7 @@ router = APIRouter(tags=["organizations"])
 
 
 @router.get(PREFIX + "{name}", **binary_response("image/png", "Organization logo"))
-async def public_logo(name: str) -> Response:
+async def get_organization_logo(name: str) -> Response:
     if not NAME.fullmatch(name):
         raise HTTPException(404, "Logo not found.")
     directory = roots()[0].resolve()

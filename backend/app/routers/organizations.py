@@ -32,14 +32,14 @@ router = APIRouter(prefix="/api/organizations", tags=["organizations"])
 
 
 @router.get("/translation", response_model=translation.TranslationCapabilities, dependencies=[Depends(require_admin)])
-async def translation_capabilities(response: Response) -> translation.TranslationCapabilities:
+async def get_organization_translation_capabilities(response: Response) -> translation.TranslationCapabilities:
     """Configured draft languages; never contacts the service or publishes text."""
     response.headers["Cache-Control"] = "no-store"
     return translation.capabilities()
 
 
 @router.post("/translation", response_model=translation.TranslationDraft, dependencies=[Depends(require_admin)])
-async def suggest_translation(
+async def suggest_organization_translation(
     body: translation.TranslationRequest, response: Response, actor: str = Depends(get_actor_id)
 ) -> translation.TranslationDraft:
     """Request an editable draft only. Nothing is saved; no automatic retry."""
@@ -88,7 +88,7 @@ async def create_organization(
 
 
 @router.get("/changes", response_model=list[OrganizationChangeOut], dependencies=[Depends(require_admin)])
-async def pending_changes(db: AsyncSession = Depends(get_db)) -> list[OrganizationChangeOut]:
+async def list_pending_organization_changes(db: AsyncSession = Depends(get_db)) -> list[OrganizationChangeOut]:
     """List private pending proposals with current values for side-by-side review."""
     return await organization_changes.list_pending(db)
 
@@ -96,7 +96,7 @@ async def pending_changes(db: AsyncSession = Depends(get_db)) -> list[Organizati
 @router.post(
     "/changes/{change_id}/decision", response_model=OrganizationChangeOut, dependencies=[Depends(require_admin)]
 )
-async def decide_change(
+async def decide_organization_change(
     change_id: str,
     body: OrganizationChangeDecision,
     db: AsyncSession = Depends(get_db),
@@ -181,7 +181,7 @@ async def delete_organization(
 
 
 @router.post("/{organization_id}/logo", response_model=OrganizationOut, dependencies=[Depends(require_admin)])
-async def upload_logo(
+async def upload_organization_logo(
     organization_id: int,
     file: UploadFile,
     db: AsyncSession = Depends(get_db),
@@ -204,7 +204,7 @@ async def upload_logo(
     dependencies=[Depends(require_admin)],
     **binary_response("image/png", "Proposed logo"),
 )
-async def preview_logo(change_id: str, db: AsyncSession = Depends(get_db)) -> Response:
+async def get_organization_change_logo(change_id: str, db: AsyncSession = Depends(get_db)) -> Response:
     change = await db.get(OrganizationChange, change_id)
     if change is None:
         raise HTTPException(404, "Pending logo not found.")

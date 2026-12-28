@@ -91,7 +91,7 @@ async def register_my_volunteer_identity(
 
 
 @router.post("/eid-correction", response_model=VolunteerIdentityOut)
-async def update_my_eid_document_number(
+async def correct_my_eid_document_number(
     body: VolunteerEidCorrectionRequest,
     subject: str = Depends(get_actor_id),
     db: AsyncSession = Depends(get_db),
