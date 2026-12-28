@@ -1,10 +1,16 @@
+import { getVideoExportCapability, listVideoExports } from "@/api-client/signage";
 import { formatDateTime } from "@/lib/format/dateUtils";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { AdminField, AdminLabel, AdminSelect, AdminOption } from "@/components/admin/AdminFields";
-import { signageRequest, fetchJsonOrThrow, downloadFileOrThrow } from "@/lib/api/adminApi";
+import {
+  adminTransport,
+  signageRequest,
+  fetchJsonOrThrow,
+  downloadFileOrThrow,
+} from "@/lib/api/adminApi";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import { getLocale } from "@/paraglide/runtime";
 import { m } from "@/paraglide/messages";
@@ -32,17 +38,12 @@ export default function SignageVideoExports({ channels }: { channels: Channel[] 
   const capability = useQuery({
     queryKey: [...queryKey, "capability"],
     queryFn: ({ signal }) =>
-      signageRequest<import("@/api-types").VideoExportCapabilityOut>(
-        "video-exports/capability",
-
-        "GET",
-        undefined,
-        signal,
-      ),
+      getVideoExportCapability({ request: adminTransport(m.signage_channels_error()), signal }),
   });
   const jobs = useQuery({
     queryKey,
-    queryFn: ({ signal }) => signageRequest<Job[]>("video-exports", "GET", undefined, signal),
+    queryFn: ({ signal }) =>
+      listVideoExports({ request: adminTransport(m.signage_channels_error()), signal }),
     refetchInterval: 3000,
   });
   useEffect(() => () => controller.current?.abort(), []);

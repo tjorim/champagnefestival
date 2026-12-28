@@ -1,15 +1,18 @@
+import { listEditions } from "@/api-client/editions";
+import { listSignageChannels } from "@/api-client/signage";
+import { readSlides, readTemplates } from "../signageReads";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import {
+  adminTransport,
   signageRequest,
   signageOperationErrorMessage,
-  fetchJsonOrThrow,
   fetchVoidOrThrow,
 } from "@/lib/api/adminApi";
 import { m } from "@/paraglide/messages";
-import { missingBindings, type Template } from "../editorModel";
+import { missingBindings } from "../editorModel";
 import {
   emptySlide,
   validSlide,
@@ -57,7 +60,8 @@ export function useSignageChannelsEditor() {
   const [at, setAt] = useState(() => new Date().toISOString());
   const channels = useQuery({
     queryKey: ["admin", "signage", "channels"],
-    queryFn: ({ signal }) => signageRequest<Channel[]>("channels", "GET", undefined, signal),
+    queryFn: ({ signal }) =>
+      listSignageChannels({ request: adminTransport(m.signage_channels_error()), signal }),
   });
   const channelId = channels.data?.some((item) => item.id === requestedChannelId)
     ? requestedChannelId
@@ -91,20 +95,18 @@ export function useSignageChannelsEditor() {
   }
   const slides = useQuery({
     queryKey: ["admin", "signage", "slides"],
-    queryFn: ({ signal }) => signageRequest<Slide[]>("slides", "GET", undefined, signal),
+    queryFn: ({ signal }) =>
+      readSlides({ request: adminTransport(m.signage_channels_error()), signal }),
   });
   const templates = useQuery({
     queryKey: ["admin", "signage", "templates"],
-    queryFn: ({ signal }) => signageRequest<Template[]>("templates", "GET", undefined, signal),
+    queryFn: ({ signal }) =>
+      readTemplates({ request: adminTransport(m.signage_channels_error()), signal }),
   });
   const editions = useQuery({
     queryKey: ["admin", "signage", "editions"],
     queryFn: ({ signal }) =>
-      fetchJsonOrThrow<{ id: string; edition_type: string; year: number; month: string }[]>(
-        "/api/editions",
-        { signal },
-        m.admin_error_load_data(),
-      ),
+      listEditions({}, { request: adminTransport(m.admin_error_load_data()), signal }),
   });
   const rows = (slides.data ?? [])
     .filter((item) => item.channel_id === channelId)

@@ -1,7 +1,9 @@
+import { listOrganizations } from "@/api-client/organizations";
+import { listSignageSlides } from "@/api-client/signage";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AdminField, AdminLabel, AdminSelect, AdminOption } from "@/components/admin/AdminFields";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
@@ -61,16 +63,15 @@ export function useTemplateEditor({ template, onSaved, initialKind }: TemplateEd
   const organizations = useQuery({
     queryKey: ["admin", "signage", "samples", "organizations"],
     queryFn: ({ signal }) =>
-      fetchJsonOrThrow<Organization[]>(
-        "/api/organizations?limit=1000",
-        { signal },
-        m.admin_error_load_data(),
+      listOrganizations(
+        { limit: 1000 },
+        { request: adminTransport(m.admin_error_load_data()), signal },
       ),
   });
   const notices = useQuery({
     queryKey: ["admin", "signage", "samples", "notices"],
     queryFn: ({ signal }) =>
-      fetchJsonOrThrow<Notice[]>("/api/signage/slides", { signal }, m.admin_error_load_data()),
+      listSignageSlides({ request: adminTransport(m.admin_error_load_data()), signal }),
   });
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) =>
