@@ -1,3 +1,5 @@
+import { getVapidPublicKey as readVapidPublicKey } from "@/api-client/push";
+import { publicTransport } from "@/lib/api/publicTransport";
 import type { VapidPublicKeyOut, PushSubscriptionOut } from "@/api-types";
 import { fetchVoidOrThrow } from "./adminApi";
 import { m } from "@/paraglide/messages";
@@ -6,9 +8,9 @@ import { apiErrorFromResponse } from "./apiErrors";
 export type VapidPublicKeyResponse = VapidPublicKeyOut;
 
 export async function getVapidPublicKey(): Promise<VapidPublicKeyResponse> {
-  const response = await fetch("/api/push/vapid-public-key");
-  if (!response.ok) throw await apiErrorFromResponse(response, m.push_error_generic());
-  return response.json();
+  return readVapidPublicKey({
+    request: publicTransport((response) => apiErrorFromResponse(response, m.push_error_generic())),
+  });
 }
 
 export interface PushSubscribeInput {

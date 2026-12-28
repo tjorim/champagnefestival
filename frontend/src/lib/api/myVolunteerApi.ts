@@ -1,3 +1,9 @@
+import {
+  getMyPoll as readMyPoll,
+  getMyVolunteerIdentity as readMyVolunteerIdentity,
+} from "@/api-client/me";
+import { bearer, publicTransport } from "@/lib/api/publicTransport";
+import type { Locale } from "@/paraglide/runtime";
 import type {
   VolunteerIdentityOut,
   VolunteerPollOptionOut,
@@ -11,11 +17,9 @@ export type MyVolunteerIdentity = VolunteerIdentityOut;
 
 /** Fetch the signed-in volunteer's own linked identity (GET /api/me/volunteer). */
 export async function getMyVolunteerIdentity(accessToken: string): Promise<MyVolunteerIdentity> {
-  const response = await fetch("/api/me/volunteer", {
-    headers: { Authorization: `Bearer ${accessToken}` },
+  return readMyVolunteerIdentity({
+    request: publicTransport(() => new Error(m.my_eid_load_error()), bearer(accessToken)),
   });
-  if (!response.ok) throw new Error(m.my_eid_load_error());
-  return response.json();
 }
 
 /**
@@ -79,22 +83,28 @@ async function pollRequest(
   path: string,
   locale: string,
   fallback: string,
-  body?: unknown,
+  body: unknown,
 ): Promise<MyPoll> {
   const response = await fetch(`${POLL_URL}${path}?locale=${encodeURIComponent(locale)}`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    ...(body === undefined ? {} : { method: "PUT", body: JSON.stringify(body) }),
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(body),
   });
   if (!response.ok) throw await apiErrorFromResponse(response, fallback);
   return response.json();
 }
 
 /** Fetch the active edition's poll questions (in `locale`) and what this volunteer answered. */
-export function getMyPoll(accessToken: string, locale: string): Promise<MyPoll> {
-  return pollRequest(accessToken, "", locale, m.my_poll_load_error());
+export function getMyPoll(accessToken: string, locale: Locale): Promise<MyPoll> {
+  return readMyPoll(
+    { locale },
+    {
+      request: publicTransport(
+        (response) => apiErrorFromResponse(response, m.my_poll_load_error()),
+        bearer(accessToken),
+      ),
+    },
+  );
 }
 
 /** Replace the volunteer's picks for one meals question; an option with no quantity is dropped. */

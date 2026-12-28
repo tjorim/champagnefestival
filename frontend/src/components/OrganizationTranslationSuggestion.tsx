@@ -1,3 +1,4 @@
+import type { TranslationCapabilities } from "@/api-types";
 import { adminRequest } from "@/lib/api/adminApi";
 import { useEffect, useLayoutEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +10,7 @@ import { captureAdminOrganizationsFence } from "@/lib/collections/adminOrganizat
 
 export default function OrganizationTranslationSuggestion({
   url,
+  loadCapabilities,
   headers,
   source,
   target,
@@ -19,6 +21,8 @@ export default function OrganizationTranslationSuggestion({
   maxLength = 600,
 }: {
   url: string;
+  /** Reads which languages the endpoint at `url` can draft. */
+  loadCapabilities: (signal: AbortSignal) => Promise<TranslationCapabilities>;
   headers?: () => Record<string, string>;
   source: string;
   target: string;
@@ -42,14 +46,7 @@ export default function OrganizationTranslationSuggestion({
     queryKey: ["translation-capabilities", instance, url],
     retry: false,
     gcTime: 0,
-    queryFn: async ({ signal }) => {
-      const response = await (headers ? fetch : adminRequest)(url, {
-        headers: headers?.(),
-        signal,
-      });
-      if (!response.ok) throw new Error("Translation capabilities unavailable");
-      return (await response.json()) as import("@/api-types").TranslationCapabilities;
-    },
+    queryFn: ({ signal }) => loadCapabilities(signal),
   });
   const languages = capabilities.data?.languages ?? [];
   if (
