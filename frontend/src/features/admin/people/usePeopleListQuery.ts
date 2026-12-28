@@ -1,6 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { getPeopleCounts } from "@/api-client/people";
+import { adminTransport } from "@/lib/api/adminApi";
+import { m } from "@/paraglide/messages";
 import {
-  fetchPeopleCounts,
   fetchPeoplePage,
   type PeopleCountParams,
   type PeopleListParams,
@@ -23,7 +25,7 @@ export function usePeopleListQuery(
   return { ...query, data: enabled ? query.data : undefined };
 }
 
-/** Omit a facet's own filter to obtain counts for its alternative tabs. */
+/** Full-result facets, independent of the visible page. Omit a facet's own filter to obtain counts for its alternative tabs. */
 export function usePeopleCountsQuery(
   params: PeopleCountParams,
 
@@ -31,7 +33,8 @@ export function usePeopleCountsQuery(
 ) {
   const query = useQuery({
     queryKey: queryKeys.admin.peopleCounts(params),
-    queryFn: ({ signal }) => fetchPeopleCounts(params, signal),
+    queryFn: ({ signal }) =>
+      getPeopleCounts(params, { request: adminTransport(m.admin_error_load_data()), signal }),
     enabled,
   });
   return { ...query, data: enabled ? query.data : undefined };
