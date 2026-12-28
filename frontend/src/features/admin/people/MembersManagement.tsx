@@ -1,9 +1,10 @@
+import { getSettings } from "@/api-client/settings";
 import MemberStampCards from "./MemberStampCards";
 import PersonEmailConsents from "./PersonEmailConsents";
 import StampCardTypes from "./StampCardTypes";
 import { useQuery } from "@tanstack/react-query";
 import { usePeopleCountsQuery } from "./usePeopleListQuery";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 import { PeopleDataTable, PersonName } from "./PeopleDataTable";
 import { Button } from "@/components/ui/button";
@@ -58,12 +59,7 @@ export default function MembersManagement({
   const counts = usePeopleCountsQuery({ role: "member" });
   const settings = useQuery({
     queryKey: queryKeys.admin.settings,
-    queryFn: () =>
-      fetchJsonOrThrow<import("@/api-types").AppSettingsOut>(
-        "/api/settings",
-        {},
-        m.admin_error_load_settings(),
-      ),
+    queryFn: () => getSettings({ request: adminTransport(m.admin_error_load_settings()) }),
   });
   const limit = settings.data?.member_limit;
   const full = limit != null && counts.data != null && counts.data.active >= limit;

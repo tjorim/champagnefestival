@@ -1,8 +1,9 @@
+import { listProducts } from "@/api-client/products";
 import type { Product, ProductCreate, ProductUpdate } from "@/api-types";
 import type { ProductChangePreviewOut as ProductChangePreview } from "@/api-types";
 import type { Language, LocalizedText } from "@/components/admin/LocalizedFields";
 import { m } from "@/paraglide/messages";
-import { adminRequest } from "./adminApi";
+import { adminListTransport, adminRequest } from "./adminApi";
 
 /**
  * `<field>_nl/_fr/_en` request fields for a per-language text; a blank
@@ -18,13 +19,10 @@ function localizedBody<Field extends string>(field: Field, text: LocalizedText) 
 }
 
 export async function fetchEventProducts(eventId: string): Promise<Product[]> {
-  const response = await adminRequest(
-    `/api/products?event_id=${encodeURIComponent(eventId)}`,
-    {},
-    m.admin_content_error_load(),
+  return listProducts(
+    { event_id: eventId },
+    { request: adminListTransport(m.admin_content_error_load()) },
   );
-  const data = (await response.json()) as Product[];
-  return Array.isArray(data) ? data : [];
 }
 
 /** UI command: generated product fields plus grouped translation controls and propagation choices. */

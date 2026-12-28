@@ -1,3 +1,5 @@
+import { listComposedMessages } from "@/api-client/composer";
+import { listEmailCategories } from "@/api-client/email-categories";
 import { ActorName } from "@/components/admin/ActorName";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import {
@@ -26,11 +28,11 @@ import {
   TableCell,
 } from "@/components/ui/table";
 
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 import AdminEditorDialog from "@/components/admin/AdminEditorDialog";
 import { emailConsentErrorMessage } from "@/lib/api/emailConsentErrors";
-import { emailConsentKeys, emailRequest, type EmailCategory } from "./emailCategories";
+import { emailConsentKeys } from "./emailCategories";
 import { getLocale } from "@/paraglide/runtime";
 import { m } from "@/paraglide/messages";
 import ComposerSendReview from "./ComposerSendReview";
@@ -106,8 +108,7 @@ export default function ComposerManagement() {
   const key = queryKeys.admin.composerMessages;
   const query = useQuery({
     queryKey: key,
-    queryFn: () =>
-      fetchJsonOrThrow<ComposedMessage[]>("/api/composer", {}, m.admin_composer_error_load()),
+    queryFn: () => listComposedMessages({ request: adminTransport(m.admin_composer_error_load()) }),
     refetchInterval: 10_000,
   });
   const items = query.data ?? [];
@@ -161,11 +162,9 @@ export default function ComposerManagement() {
     // shared prefix keeps that screen's invalidation matching.
     queryKey: [...emailConsentKeys.categories, getLocale()],
     queryFn: ({ signal }) =>
-      emailRequest<EmailCategory[]>(
-        `/api/email-categories?locale=${encodeURIComponent(getLocale())}`,
-
-        m.email_category_load_error(),
-        signal,
+      listEmailCategories(
+        { locale: getLocale() },
+        { request: adminTransport(m.email_category_load_error()), signal },
       ),
     enabled: editor !== null || needsCategoryNames,
   });

@@ -1,3 +1,5 @@
+import { listPersonEmailConsents } from "@/api-client/people";
+import { adminTransport } from "@/lib/api/adminApi";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDate } from "@/lib/format/dateUtils";
 import { useState } from "react";
@@ -42,12 +44,10 @@ export default function PersonEmailConsents({
   const consents = useQuery({
     queryKey,
     queryFn: ({ signal }) =>
-      emailRequest<EmailConsentRecord[]>(
-        `/api/people/${encodeURIComponent(person.id)}/email-consents`,
-
-        m.admin_email_consents_error(),
+      listPersonEmailConsents(person.id, {
+        request: adminTransport(m.admin_email_consents_error()),
         signal,
-      ),
+      }),
   });
   const [optOut, setOptOut] = useState<EmailConsentRecord | null>(null);
 

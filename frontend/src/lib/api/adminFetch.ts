@@ -1,3 +1,34 @@
+import { listAreas } from "@/api-client/areas";
+import {
+  listAuditActions,
+  listAuditActors,
+  listAuditEntries,
+  listAuditResourceTypes,
+} from "@/api-client/audit";
+import { listContentPages } from "@/api-client/content-pages";
+import { listEditionAttendanceStats } from "@/api-client/editions";
+import { getCheckinStats } from "@/api-client/events";
+import { listFaqItems } from "@/api-client/faq";
+import {
+  compareLayoutRevisions as compareLayouts,
+  listLayoutRevisions,
+  listLayouts,
+} from "@/api-client/layouts";
+import { listNewsItems } from "@/api-client/news";
+import { getPhotoAlbum, getPhotoStorage, listPhotoAlbums } from "@/api-client/photo-albums";
+import { listPressKitItems } from "@/api-client/press-kit";
+import {
+  getRegistration,
+  getRegistrationDashboardStats,
+  listPaymentTransactions,
+  listPaymentTransactionsFiltered,
+  listRegistrations,
+} from "@/api-client/registrations";
+import { listRooms } from "@/api-client/rooms";
+import { listTableTypes } from "@/api-client/table-types";
+import { getTable, listTables } from "@/api-client/tables";
+import { listVenues } from "@/api-client/venues";
+import { getVolunteer } from "@/api-client/volunteers";
 import type {
   AreaOut,
   AuditActorOut,
@@ -23,7 +54,6 @@ import type {
   PaymentTransactionLedgerEnvelope,
   RegistrationDashboardStats,
   RegistrationListEnvelope,
-  RegistrationOutWithToken,
   Room,
   TableCreate,
   TableOut,
@@ -34,7 +64,8 @@ import type { Registration } from "@/types/registration";
 import type { VolunteerOut } from "@/api-types";
 import {
   downloadFileOrThrow,
-  fetchArrayOrThrow,
+  adminListTransport,
+  adminTransport,
   fetchJsonOrThrow,
   fetchVoidOrThrow,
 } from "./adminApi";
@@ -45,9 +76,6 @@ import { toTableRecord } from "../collections/tableOccupancy";
 export type RegistrationsPage = Omit<RegistrationListEnvelope, "items"> & {
   registrations: Registration[];
 };
-
-// Partial on purpose: the check below rejects the pre-#931 bare array instead of trusting the type.
-type RegistrationListPayload = Partial<RegistrationListEnvelope>;
 
 export type RegistrationSortKey =
   | "name"
@@ -83,26 +111,24 @@ export interface RegistrationsPageOptions {
 export async function fetchRegistrationsPage(
   options: RegistrationsPageOptions = {},
 ): Promise<RegistrationsPage> {
-  const params = new URLSearchParams();
-  const trimmedQuery = options.query?.trim();
-  if (trimmedQuery) params.set("q", trimmedQuery);
-  if (options.status) params.set("status", options.status);
-  if (options.eventId) params.set("event_id", options.eventId);
-  if (options.tableId) params.set("table_id", options.tableId);
-  if (options.personId) params.set("person_id", options.personId);
-  if (options.editionId) params.set("edition_id", options.editionId);
-  if (options.editionType) params.set("edition_type", options.editionType);
-  if (options.editionCategory) params.set("edition_category", options.editionCategory);
-  if (options.eventDate) params.set("event_date", options.eventDate);
-  if (options.sort) params.set("sort", options.sort);
-  if (options.sortDir) params.set("sort_dir", options.sortDir);
-  if (options.limit) params.set("limit", String(options.limit));
-  if (options.page) params.set("page", String(options.page));
-  const suffix = params.toString() ? `?${params.toString()}` : "";
-  const payload = await fetchJsonOrThrow<RegistrationListPayload>(
-    `/api/registrations${suffix}`,
-    { signal: options.signal },
-    m.admin_error_load_data(),
+  // Partial on purpose: the check below rejects the pre-#931 bare array instead of trusting the type.
+  const payload: Partial<RegistrationListEnvelope> = await listRegistrations(
+    {
+      q: options.query?.trim() || undefined,
+      status: options.status || undefined,
+      event_id: options.eventId || undefined,
+      table_id: options.tableId || undefined,
+      person_id: options.personId || undefined,
+      edition_id: options.editionId || undefined,
+      edition_type: options.editionType || undefined,
+      edition_category: options.editionCategory,
+      event_date: options.eventDate || undefined,
+      sort: options.sort,
+      sort_dir: options.sortDir,
+      limit: options.limit || undefined,
+      page: options.page || undefined,
+    },
+    { request: adminTransport(m.admin_error_load_data()), signal: options.signal },
   );
   if (
     !Array.isArray(payload.items) ||
@@ -169,25 +195,18 @@ export function fetchAllRegistrations(
 }
 
 export async function fetchRegistration(registrationId: string): Promise<Registration> {
-  const payload = await fetchJsonOrThrow<RegistrationOutWithToken>(
-    `/api/registrations/${encodeURIComponent(registrationId)}`,
-    {},
-    m.admin_error_load_data(),
-  );
-  return payload;
+  return getRegistration(registrationId, { request: adminTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchTables(): Promise<FloorTableRecord[]> {
-  const payload = await fetchArrayOrThrow<TableOut>("/api/tables", {}, m.admin_error_load_data());
+  const payload = await listTables({}, { request: adminListTransport(m.admin_error_load_data()) });
   return payload.map(toTableRecord);
 }
 
 export async function fetchTable(tableId: string): Promise<FloorTableRecord> {
-  const payload = await fetchJsonOrThrow<TableOut>(
-    `/api/tables/${encodeURIComponent(tableId)}`,
-    {},
-    m.admin_error_load_data(),
-  );
+  const payload = await getTable(tableId, {
+    request: adminTransport(m.admin_error_load_data()),
+  });
   return toTableRecord(payload);
 }
 
@@ -272,19 +291,19 @@ export async function updateArea(areaId: string, changes: AreaUpdateChanges): Pr
 }
 
 export async function fetchVenues(): Promise<Venue[]> {
-  return fetchArrayOrThrow<Venue>("/api/venues", {}, m.admin_error_load_data());
+  return listVenues({}, { request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchRooms(): Promise<Room[]> {
-  return fetchArrayOrThrow<Room>("/api/rooms", {}, m.admin_error_load_data());
+  return listRooms({}, { request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchTableTypes(): Promise<TableType[]> {
-  return fetchArrayOrThrow<TableType>("/api/table-types", {}, m.admin_error_load_data());
+  return listTableTypes({}, { request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchLayouts(): Promise<Layout[]> {
-  return fetchArrayOrThrow<Layout>("/api/layouts", {}, m.admin_error_load_data());
+  return listLayouts({}, { request: adminListTransport(m.admin_error_load_data()) });
 }
 
 /** List one layout's saved revisions, newest first (#1021). */
@@ -292,11 +311,10 @@ export async function fetchLayoutRevisions(
   layoutId: string,
   signal?: AbortSignal,
 ): Promise<LayoutRevision[]> {
-  return fetchArrayOrThrow<LayoutRevision>(
-    `/api/layouts/${encodeURIComponent(layoutId)}/revisions`,
-    { signal },
-    m.admin_error_load_layout_revisions(),
-  );
+  return listLayoutRevisions(layoutId, {
+    request: adminListTransport(m.admin_error_load_layout_revisions()),
+    signal,
+  });
 }
 
 /** Save an immutable, named snapshot of a layout's current tables/areas (#1021). */
@@ -327,11 +345,10 @@ export async function compareLayoutRevisions(
   toRef: string,
   signal?: AbortSignal,
 ): Promise<LayoutRevisionDiff> {
-  const params = new URLSearchParams({ from: fromRef, to: toRef });
-  return fetchJsonOrThrow<LayoutRevisionDiff>(
-    `/api/layouts/${encodeURIComponent(layoutId)}/revisions/compare?${params.toString()}`,
-    { signal },
-    m.admin_error_compare_layout_revisions(),
+  return compareLayouts(
+    layoutId,
+    { from: fromRef, to: toRef },
+    { request: adminTransport(m.admin_error_compare_layout_revisions()), signal },
   );
 }
 
@@ -368,17 +385,12 @@ export async function restoreLayoutRevision(
 }
 
 export async function fetchAreas(): Promise<FloorArea[]> {
-  return fetchArrayOrThrow<FloorArea>("/api/areas", {}, m.admin_error_load_data());
+  return listAreas({}, { request: adminListTransport(m.admin_error_load_data()) });
 }
 
 /** One volunteer with their help periods (`GET /api/volunteers/{id}`). */
 export async function fetchVolunteer(id: string): Promise<VolunteerOut> {
-  const payload = await fetchJsonOrThrow<VolunteerOut>(
-    `/api/volunteers/${encodeURIComponent(id)}`,
-    {},
-    m.admin_error_load_data(),
-  );
-  return payload;
+  return getVolunteer(id, { request: adminTransport(m.admin_error_load_data()) });
 }
 
 export interface AuditEntryFilters {
@@ -395,17 +407,19 @@ export interface AuditEntryFilters {
 }
 
 export async function fetchAuditEntries(filters: AuditEntryFilters = {}): Promise<AuditEntryOut[]> {
-  const params = new URLSearchParams();
-  if (filters.resourceType) params.set("resource_type", filters.resourceType);
-  if (filters.resourceId) params.set("resource_id", filters.resourceId);
-  if (filters.actor) params.set("actor", filters.actor);
-  if (filters.action) params.set("action", filters.action);
-  if (filters.since) params.set("since", filters.since);
-  if (filters.until) params.set("until", filters.until);
-  params.set("limit", String(filters.limit ?? 50));
-  params.set("page", String(filters.page ?? 1));
-
-  return fetchArrayOrThrow(`/api/audit?${params.toString()}`, {}, m.admin_error_load_data());
+  return listAuditEntries(
+    {
+      resource_type: filters.resourceType || undefined,
+      resource_id: filters.resourceId || undefined,
+      actor: filters.actor || undefined,
+      action: filters.action || undefined,
+      since: filters.since || undefined,
+      until: filters.until || undefined,
+      limit: filters.limit ?? 50,
+      page: filters.page ?? 1,
+    },
+    { request: adminListTransport(m.admin_error_load_data()) },
+  );
 }
 
 /** The chronological payment ledger for one booking (#1019) — the accounting
@@ -413,20 +427,13 @@ export async function fetchAuditEntries(filters: AuditEntryFilters = {}): Promis
 export async function fetchPaymentTransactions(
   registrationId: string,
 ): Promise<PaymentTransaction[]> {
-  return fetchArrayOrThrow<PaymentTransaction>(
-    `/api/registrations/${encodeURIComponent(registrationId)}/transactions`,
-    {},
-    m.admin_error_load_data(),
-  );
+  return listPaymentTransactions(registrationId, {
+    request: adminListTransport(m.admin_error_load_data()),
+  });
 }
 
 export async function fetchAuditResourceTypes(): Promise<string[]> {
-  const payload = await fetchJsonOrThrow<string[]>(
-    "/api/audit/resource-types",
-    {},
-    m.admin_error_load_data(),
-  );
-  return Array.isArray(payload) ? payload : [];
+  return listAuditResourceTypes({ request: adminListTransport(m.admin_error_load_data()) });
 }
 
 /**
@@ -434,8 +441,10 @@ export async function fetchAuditResourceTypes(): Promise<string[]> {
  * registrations the client happens to hold. Optionally scoped to one edition.
  */
 export async function fetchEventCheckInStats(editionId?: string): Promise<EventCheckInStats[]> {
-  const suffix = editionId ? `?edition_id=${encodeURIComponent(editionId)}` : "";
-  return fetchArrayOrThrow(`/api/events/checkin-stats${suffix}`, {}, m.admin_error_load_data());
+  return getCheckinStats(
+    { edition_id: editionId || undefined },
+    { request: adminListTransport(m.admin_error_load_data()) },
+  );
 }
 
 export async function fetchRegistrationDashboardStats(
@@ -443,49 +452,42 @@ export async function fetchRegistrationDashboardStats(
   eventDate: string,
   signal: AbortSignal,
 ): Promise<RegistrationDashboardStats> {
-  const params = new URLSearchParams({ event_date: eventDate });
-  if (editionId) params.set("edition_id", editionId);
-  return fetchJsonOrThrow(
-    `/api/registrations/stats?${params}`,
-    { signal },
-    m.admin_error_load_data(),
+  return getRegistrationDashboardStats(
+    { event_date: eventDate, edition_id: editionId || undefined },
+    { request: adminTransport(m.admin_error_load_data()), signal },
   );
 }
 
 export async function fetchEditionStats(): Promise<EditionAttendanceStats[]> {
-  return fetchArrayOrThrow("/api/editions/stats", {}, m.admin_error_load_data());
+  return listEditionAttendanceStats({}, { request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchContentPagesAdmin(): Promise<ContentPageOut[]> {
-  return fetchArrayOrThrow("/api/content-pages", {}, m.admin_error_load_data());
+  return listContentPages({ request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchNewsItemsAdmin(): Promise<NewsItemOut[]> {
-  return fetchArrayOrThrow("/api/news", {}, m.admin_error_load_data());
+  return listNewsItems({ request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchPressKitItemsAdmin(): Promise<PressKitItemOut[]> {
-  return fetchArrayOrThrow("/api/press-kit", {}, m.admin_error_load_data());
+  return listPressKitItems({ request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchPhotoAlbumsAdmin(): Promise<PhotoAlbumOut[]> {
-  return fetchArrayOrThrow("/api/photo-albums", {}, m.admin_error_load_data());
+  return listPhotoAlbums({}, { request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchPhotoAlbumAdmin(albumId: string): Promise<PhotoAlbumDetailOut> {
-  return fetchJsonOrThrow(
-    `/api/photo-albums/${encodeURIComponent(albumId)}`,
-    {},
-    m.admin_error_load_data(),
-  );
+  return getPhotoAlbum(albumId, { request: adminTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchPhotoStorageAdmin(): Promise<PhotoStorageOut> {
-  return fetchJsonOrThrow("/api/photo-albums/storage", {}, m.admin_error_load_data());
+  return getPhotoStorage({ request: adminTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchFaqItemsAdmin(): Promise<FaqItemOut[]> {
-  return fetchArrayOrThrow("/api/faq", {}, m.admin_error_load_data());
+  return listFaqItems({ request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function downloadRegistrationsCsv(eventId: string): Promise<void> {
@@ -529,17 +531,16 @@ type LedgerEnvelope = Partial<PaymentTransactionLedgerEnvelope>;
 export async function fetchPaymentTransactionsLedger(
   filters: PaymentTransactionsLedgerFilters,
 ): Promise<PaymentTransactionsLedgerPage> {
-  const params = new URLSearchParams();
-  if (filters.editionId) params.set("edition_id", filters.editionId);
-  if (filters.personId) params.set("person_id", filters.personId);
-  if (filters.sort) params.set("sort", filters.sort);
-  if (filters.sortDir) params.set("sort_dir", filters.sortDir);
-  params.set("limit", String(filters.limit ?? LEDGER_PAGE_SIZE));
-  params.set("page", String(filters.page ?? 1));
-  const payload = await fetchJsonOrThrow<LedgerEnvelope>(
-    `/api/registrations/transactions?${params.toString()}`,
-    {},
-    m.admin_error_load_data(),
+  const payload: LedgerEnvelope = await listPaymentTransactionsFiltered(
+    {
+      edition_id: filters.editionId || undefined,
+      person_id: filters.personId || undefined,
+      sort: filters.sort,
+      sort_dir: filters.sortDir,
+      limit: filters.limit ?? LEDGER_PAGE_SIZE,
+      page: filters.page ?? 1,
+    },
+    { request: adminTransport(m.admin_error_load_data()) },
   );
   if (
     !Array.isArray(payload.items) ||
@@ -579,9 +580,9 @@ export async function downloadPaymentTransactionsCsv(filters: {
 }
 
 export async function fetchAuditActions(): Promise<string[]> {
-  return fetchArrayOrThrow("/api/audit/actions", {}, m.admin_error_load_data());
+  return listAuditActions({ request: adminListTransport(m.admin_error_load_data()) });
 }
 
 export async function fetchAuditActors(): Promise<AuditActorOut[]> {
-  return fetchArrayOrThrow("/api/audit/actors", {}, m.admin_error_load_data());
+  return listAuditActors({ request: adminListTransport(m.admin_error_load_data()) });
 }

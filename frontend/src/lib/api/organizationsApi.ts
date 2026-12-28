@@ -1,15 +1,12 @@
+import { listOrganizations } from "@/api-client/organizations";
 import type { Organization, OrganizationCreate } from "@/api-types";
 import { m } from "@/paraglide/messages";
-import { adminRequest, fetchArrayOrThrow } from "./adminApi";
+import { adminListTransport, adminRequest } from "./adminApi";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
 export async function fetchOrganizations(): Promise<Organization[]> {
-  return fetchArrayOrThrow<Organization>(
-    "/api/organizations",
-    {},
-    m.admin_api_load_organizations(),
-  );
+  return listOrganizations({}, { request: adminListTransport(m.admin_api_load_organizations()) });
 }
 
 /**

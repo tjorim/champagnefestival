@@ -7,13 +7,11 @@ import type {
   OrderItemOut,
   PaymentTransactionCreate,
   RegistrationOut,
-  RegistrationOutWithToken,
   TableAllocation,
 } from "@/api-types";
 import { toAmount } from "../shared/money";
 import type { BookingUpdate, Registration, RegistrationStatus } from "@/types/registration";
 import { useRegistrationAdminMutations } from "../registrations/useRegistrationAdminMutations";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
 import { fetchRegistration } from "@/lib/api/adminFetch";
 import { toLocalDateKey } from "@/lib/format/dateUtils";
 import { devError } from "@/lib/devLog";
@@ -170,12 +168,7 @@ export function useAdminRegistrationActions({
       // clean return, and a retry after a thrown error reuses a fresh
       // idempotency key, which would record this same payment a second time.
       try {
-        const data = await fetchJsonOrThrow<RegistrationOutWithToken>(
-          `/api/registrations/${registrationId}`,
-          {},
-          m.admin_error_load_data(),
-        );
-        const updated = data;
+        const updated = await fetchRegistration(registrationId);
         queryClient.setQueryData<Registration[]>(registrationsQueryKey, (prev) =>
           prev?.map((registration) =>
             registration.id === registrationId ? updated : registration,
@@ -341,12 +334,7 @@ export function useAdminRegistrationActions({
   const handleViewDetail = useCallback(
     async (registration: Registration) => {
       try {
-        const data = await fetchJsonOrThrow<RegistrationOutWithToken>(
-          `/api/registrations/${registration.id}`,
-          {},
-          m.admin_error_load_data(),
-        );
-        setDetailRegistration(data);
+        setDetailRegistration(await fetchRegistration(registration.id));
       } catch (err) {
         devError("Failed to fetch registration detail, falling back to list data", err);
         setDetailRegistration(registration);

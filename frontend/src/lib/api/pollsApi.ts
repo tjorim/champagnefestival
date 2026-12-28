@@ -1,3 +1,5 @@
+import { listPollOrders, listPollQuestions } from "@/api-client/poll-questions";
+import type { Locale } from "@/paraglide/runtime";
 import type {
   PollOptionOut,
   PollOptionUpdate,
@@ -8,7 +10,7 @@ import type { PollOrdersOut } from "@/api-types";
 import { m } from "@/paraglide/messages";
 import type { DietaryTag } from "../editions/dietaryTags";
 import { type PollQuestionKind } from "../editions/pollKinds";
-import { adminRequest } from "./adminApi";
+import { adminListTransport, adminRequest, adminTransport } from "./adminApi";
 
 export const DIETARY_TAGS: readonly DietaryTag[] = [
   "vegetarian",
@@ -75,13 +77,10 @@ function jsonRequest(method: string, body: unknown) {
 }
 
 export async function fetchPollQuestions(editionId: string): Promise<PollQuestion[]> {
-  const response = await adminRequest(
-    `/api/poll-questions?edition_id=${encodeURIComponent(editionId)}`,
-    {},
-    m.admin_content_error_load(),
+  return listPollQuestions(
+    { edition_id: editionId },
+    { request: adminListTransport(m.admin_content_error_load()) },
   );
-  const data: PollQuestion[] = await response.json();
-  return Array.isArray(data) ? data : [];
 }
 
 export async function createPollQuestion(
@@ -273,11 +272,9 @@ export async function setVolunteerPollOrder(
   );
 }
 
-export async function fetchPollOrders(editionId: string, locale: string): Promise<PollOrders> {
-  const response = await adminRequest(
-    `/api/poll-questions/orders?edition_id=${encodeURIComponent(editionId)}&locale=${encodeURIComponent(locale)}`,
-    {},
-    m.admin_content_error_load(),
+export async function fetchPollOrders(editionId: string, locale: Locale): Promise<PollOrders> {
+  return listPollOrders(
+    { edition_id: editionId, locale },
+    { request: adminTransport(m.admin_content_error_load()) },
   );
-  return response.json();
 }

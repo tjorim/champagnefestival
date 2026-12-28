@@ -1,4 +1,5 @@
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { listPendingOrganizationChanges } from "@/api-client/organizations";
+import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
 import OrganizationLogoPreview from "@/components/OrganizationLogoPreview";
 import ResponsiveImage from "@/components/ResponsiveImage";
 import { useAuth } from "@/app/providers/AuthContext";
@@ -155,11 +156,7 @@ export default function OrganizationChangeReview({ onDecided }: { onDecided: () 
     gcTime: 0,
     retry: false,
     queryFn: ({ signal }) =>
-      fetchJsonOrThrow<OrganizationChange[]>(
-        "/api/organizations/changes",
-        { signal },
-        m.manager_error(),
-      ),
+      listPendingOrganizationChanges({ request: adminTransport(m.manager_error()), signal }),
   });
   return (
     <section className="mb-4 flex flex-col gap-3">

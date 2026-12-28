@@ -1,20 +1,18 @@
+import { listEvents } from "@/api-client/events";
 import type { Event, EventCreate, EventUpdate } from "@/api-types";
 import { m } from "@/paraglide/messages";
 import { type EventFormData } from "@/types/event";
-import { adminRequest } from "./adminApi";
+import { adminListTransport, adminRequest, adminTransport } from "./adminApi";
 
 function datetimeLocalToIso(value: string): string {
   return new Date(value).toISOString();
 }
 
 export async function fetchEditionEvents(editionId: string): Promise<Event[]> {
-  const response = await adminRequest(
-    `/api/events?edition_id=${encodeURIComponent(editionId)}`,
-    {},
-    m.admin_content_error_load(),
+  return listEvents(
+    { edition_id: editionId },
+    { request: adminListTransport(m.admin_content_error_load()) },
   );
-  const data = (await response.json()) as Event[];
-  return Array.isArray(data) ? data : [];
 }
 
 export function eventTextBody(formData: EventFormData) {
@@ -89,7 +87,6 @@ export async function deleteEditionEvent(eventId: string): Promise<void> {
 }
 
 export async function fetchVolunteerPollEvents(): Promise<Event[]> {
-  const response = await adminRequest("/api/events", {}, m.admin_content_error_load());
-  const events = (await response.json()) as Event[];
+  const events = await listEvents({}, { request: adminTransport(m.admin_content_error_load()) });
   return events.filter((event) => event.volunteers_only);
 }

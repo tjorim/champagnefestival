@@ -1,3 +1,6 @@
+import { listStampCardTypes } from "@/api-client/stamp-cards";
+import { getSettings } from "@/api-client/settings";
+import { adminTransport } from "@/lib/api/adminApi";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
@@ -166,12 +169,12 @@ export default function StampCardTypes() {
   const client = useQueryClient();
   const types = useQuery({
     queryKey: stampKeys.types,
-    queryFn: ({ signal }) => stampRequest<StampCardType[]>("/api/stamp-cards/types", signal),
+    queryFn: ({ signal }) =>
+      listStampCardTypes({ request: adminTransport(m.stamp_error()), signal }),
   });
   const settings = useQuery({
     queryKey: queryKeys.admin.settings,
-    queryFn: ({ signal }) =>
-      stampRequest<{ stamp_card_type_id: string | null }>("/api/settings", signal),
+    queryFn: ({ signal }) => getSettings({ request: adminTransport(m.stamp_error()), signal }),
   });
   const [editing, setEditing] = useState<StampCardType | null | undefined>(undefined);
   const [archivedShown, setArchivedShown] = useState(false);
