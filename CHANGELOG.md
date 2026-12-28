@@ -67,6 +67,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Internal
 
+- `pnpm api:generate` also writes one typed function per JSON API operation to `frontend/src/api-client/`, and `pnpm api:check` fails when they are stale. Nothing uses them yet, so the website is unchanged. A failed generation now leaves the committed files alone (first step of #1925).
 - Every OpenAPI operation ID is its route's name (`list_announcements`), so moving a route no longer renames its generated types. Vague or clashing handlers have clearer names; paths, methods, authorization and payloads are unchanged (#1924).
 - Five quick taps on the logo of the maintenance page open the admin dashboard, which asks for a sign-in as usual.
 - Frontend unit tests get more time on a slow CI runner, and the browser test of the product editor no longer presses a key while the dialog is still moving the focus.

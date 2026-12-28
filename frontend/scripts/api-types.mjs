@@ -1,36 +1,45 @@
-// The frontend's API types come from the backend's OpenAPI document.
+// The frontend's API types and client functions come from the backend's OpenAPI document.
 //
-//   node scripts/api-types.mjs generate   rewrite openapi.json from the backend (needs uv) and src/api-schema/
-//   node scripts/api-types.mjs check      fail when src/api-schema/ is not what openapi.json generates
+//   node scripts/api-types.mjs generate   rewrite openapi.json from the backend (needs uv), src/api-schema/ and
+//                                         src/api-client/
+//   node scripts/api-types.mjs check      fail when either directory is not what openapi.json generates
 //
 // `generate` runs the backend with `uv run --frozen`, so it never rewrites backend/uv.lock.
 // `check` needs no Python, so `pnpm typecheck` can run it anywhere. The backend tests fail when openapi.json
 // no longer matches the application, so the two checks together catch a stale type in either place.
-// Orval (see `orval.config.mjs`) writes one file per schema plus an `index.ts`, so `./api-schema` resolves.
+// Orval (see `orval.config.mjs`) always writes to a scratch directory; `generate` replaces the committed files
+// only after it succeeded, which also drops the file of a schema or tag that left the API.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const generated = join(root, "src", "api-schema");
+const source = join(root, "src");
+const snapshot = join(root, "openapi.json");
+const directories = ["api-schema", "api-client"];
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: "inherit", cwd: root, ...options });
-  if (result.status !== 0) {
-    process.stderr.write(`${command} ${args.join(" ")} failed.\n`);
-    process.exit(result.status ?? 1);
-  }
+  if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed.`);
 }
 
-// Orval keeps stale files in its output directory, so empty it first: a schema dropped from the API must
-// not leave its file behind.
 function generate(output) {
-  rmSync(output, { recursive: true, force: true });
   run("pnpm", ["exec", "orval", "--config", "orval.config.mjs"], {
-    env: { ...process.env, API_SCHEMA_DIR: output },
+    env: { ...process.env, API_OUTPUT_DIR: output },
   });
+  for (const directory of directories) {
+    if (read(join(output, directory)).size === 0) throw new Error(`Orval wrote no ${directory}/.`);
+  }
 }
 
 // File name -> contents, so two directories compare without caring how they were written.
@@ -49,24 +58,39 @@ function same(a, b) {
 }
 
 const mode = process.argv[2];
-if (mode === "generate") {
-  run("uv", ["run", "--frozen", "--project", "../backend", "python", "-m", "app.openapi_export"]);
-  generate(generated);
-} else if (mode === "check") {
-  const scratch = mkdtempSync(join(tmpdir(), "api-types-"));
-  try {
-    const fresh = join(scratch, "api-schema");
-    generate(fresh);
-    if (!same(read(fresh), read(generated))) {
-      process.stderr.write(
-        "src/api-schema/ is stale: run `pnpm api:generate` and commit the result.\n",
-      );
-      process.exit(1);
-    }
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
-  }
-} else {
+if (mode !== "generate" && mode !== "check") {
   process.stderr.write("Usage: node scripts/api-types.mjs generate|check\n");
   process.exit(2);
+}
+
+const scratch = mkdtempSync(join(tmpdir(), "api-types-"));
+const previousSnapshot = readFileSync(snapshot);
+try {
+  if (mode === "generate") {
+    run("uv", ["run", "--frozen", "--project", "../backend", "python", "-m", "app.openapi_export"]);
+    try {
+      generate(scratch);
+    } catch (error) {
+      writeFileSync(snapshot, previousSnapshot);
+      throw error;
+    }
+    for (const directory of directories) {
+      rmSync(join(source, directory), { recursive: true, force: true });
+      cpSync(join(scratch, directory), join(source, directory), { recursive: true });
+    }
+  } else {
+    generate(scratch);
+    const stale = directories.filter(
+      (directory) => !same(read(join(scratch, directory)), read(join(source, directory))),
+    );
+    if (stale.length > 0) {
+      const names = stale.map((directory) => `src/${directory}/`).join(" and ");
+      throw new Error(`Stale: ${names}. Run \`pnpm api:generate\` and commit the result.`);
+    }
+  }
+} catch (error) {
+  process.stderr.write(`${error.message}\n`);
+  process.exitCode = 1;
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
 }
