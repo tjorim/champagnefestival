@@ -111,7 +111,7 @@ async def create_registration(
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_admin)],
 )
-async def admin_create_registration(
+async def create_registration_as_admin(
     body: RegistrationAdminCreate,
     request: Request,
     db: AsyncSession = Depends(get_db),

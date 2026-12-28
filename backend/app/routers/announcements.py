@@ -24,7 +24,9 @@ router = APIRouter(prefix="/api/announcements", tags=["announcements"])
 
 
 @router.get("/active", response_model=list[AnnouncementPublicOut])
-async def active(locale: FaqLocale = Query(default="nl"), db: AsyncSession = Depends(get_db)) -> list[dict]:
+async def list_active_announcements(
+    locale: FaqLocale = Query(default="nl"), db: AsyncSession = Depends(get_db)
+) -> list[dict]:
     """Published announcements inside their schedule window in display order, in `locale` (Dutch
     when that locale has no text)."""
     now = datetime.now(UTC)
@@ -50,7 +52,7 @@ async def active(locale: FaqLocale = Query(default="nl"), db: AsyncSession = Dep
 
 
 @router.get("", response_model=list[AnnouncementOut], dependencies=[Depends(require_admin)])
-async def list_all(db: AsyncSession = Depends(get_db)) -> list[AnnouncementOut]:
+async def list_announcements(db: AsyncSession = Depends(get_db)) -> list[AnnouncementOut]:
     return await service.list_all(db)
 
 
@@ -64,7 +66,7 @@ async def _call(operation):
 @router.post(
     "", response_model=AnnouncementOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)]
 )
-async def create(
+async def create_announcement(
     body: AnnouncementCreate, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ) -> dict:
     return await _call(
@@ -73,7 +75,7 @@ async def create(
 
 
 @router.put("/{item_id}", response_model=AnnouncementOut, dependencies=[Depends(require_admin)])
-async def update(
+async def update_announcement(
     item_id: str,
     body: AnnouncementUpdate,
     request: Request,
@@ -88,7 +90,7 @@ async def update(
 
 
 @router.post("/reorder", response_model=list[AnnouncementOut], dependencies=[Depends(require_admin)])
-async def reorder(
+async def reorder_announcements(
     body: AnnouncementReorder, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ) -> list[dict]:
     return await _call(
@@ -99,7 +101,7 @@ async def reorder(
 
 
 @router.delete("/{item_id}", status_code=204, dependencies=[Depends(require_admin)])
-async def delete(
+async def delete_announcement(
     item_id: str, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ) -> None:
     await _call(service.delete(db, actor=actor, item_id=item_id, request_id=getattr(request.state, "request_id", None)))

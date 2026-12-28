@@ -47,7 +47,7 @@ async def _discover(issuer: str) -> OidcDiscoveryConfig:
 
 
 @router.get("/oidc-config", response_model=OidcDiscoveryConfig)
-async def oidc_config() -> OidcDiscoveryConfig:
+async def get_oidc_config() -> OidcDiscoveryConfig:
     """Return public OIDC endpoints for native clients.
 
     Endpoints come from the provider's standard discovery document so any

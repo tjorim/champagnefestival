@@ -325,7 +325,7 @@ async def update_volunteer_registration(
 
 
 @router.post("/registrations/{registration_id}/check-in", response_model=CheckInOut)
-async def volunteer_check_in_registration(
+async def check_in_registration_as_volunteer(
     registration_id: str,
     body: VolunteerCheckInRequest,
     request: Request,

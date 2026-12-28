@@ -21,12 +21,12 @@ router = APIRouter(prefix="/api/composer", tags=["composer"], dependencies=[Depe
 
 
 @router.get("", response_model=list[ComposedMessageOut])
-async def list_messages(db: AsyncSession = Depends(get_db)) -> list[ComposedMessageOut]:
+async def list_composed_messages(db: AsyncSession = Depends(get_db)) -> list[ComposedMessageOut]:
     return await service.list_messages(db)
 
 
 @router.get("/{message_id}", response_model=ComposedMessageOut)
-async def get_message(message_id: str, db: AsyncSession = Depends(get_db)) -> ComposedMessageOut:
+async def get_composed_message(message_id: str, db: AsyncSession = Depends(get_db)) -> ComposedMessageOut:
     try:
         return await service.to_out(db, await service.get_message(db, message_id))
     except ServiceError as exc:
@@ -34,7 +34,7 @@ async def get_message(message_id: str, db: AsyncSession = Depends(get_db)) -> Co
 
 
 @router.post("", response_model=ComposedMessageOut, status_code=status.HTTP_201_CREATED)
-async def create_draft(
+async def create_message_draft(
     body: ComposedMessageCreate,
     request: Request,
     db: AsyncSession = Depends(get_db),
@@ -49,7 +49,7 @@ async def create_draft(
 
 
 @router.put("/{message_id}", response_model=ComposedMessageOut)
-async def update_draft(
+async def update_message_draft(
     message_id: str,
     body: ComposedMessageUpdate,
     request: Request,
@@ -69,7 +69,7 @@ async def update_draft(
 
 
 @router.post("/{message_id}/schedule", response_model=ComposedMessageOut)
-async def schedule_send(
+async def schedule_message(
     message_id: str,
     body: ComposedMessageScheduleRequest,
     request: Request,

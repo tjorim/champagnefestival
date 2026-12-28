@@ -212,7 +212,7 @@ async def redeem_visitor_magic_link(
 
 
 @router.get("/status", response_model=VisitorSessionStatus)
-async def visitor_session_status(
+async def get_visitor_session_status(
     request: Request, response: Response, db: AsyncSession = Depends(get_db)
 ) -> VisitorSessionStatus:
     """Report whether the caller currently holds a valid visitor session.

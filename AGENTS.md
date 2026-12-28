@@ -193,6 +193,10 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
   `ResponseModel` in `backend/app/schemas/base.py` so a field with a default is required in the generated type), run
   `pnpm api:generate` in `frontend/` (it needs `uv`), commit `openapi.json` and `src/api-schema/`, and alias the
   generated record for the screens in `frontend/src/api-types.ts`.
+- An operation ID is the route's name (`operation_id` in `backend/app/main.py`), and generated names follow it: name a
+  handler `verb_noun`, unique across all routers and clear without its module (`list_announcements`, not `list_all`).
+  Give a second route on the same handler its own `name=`, and never set `operation_id=`.
+  `backend/tests/test_operation_ids.py` holds the allowed first words per HTTP method.
 - `pnpm typecheck` runs `pnpm api:check` and fails when `src/api-schema/` is stale; the backend test
   `test_openapi_snapshot` fails when `openapi.json` is stale. `backend/tests/test_response_models.py` fails on a JSON
   route without a documented response schema, and on an optional response field without a per-field

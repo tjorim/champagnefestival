@@ -33,19 +33,19 @@ class CreateExport(BaseModel):
 
 
 @router.get("/capability", response_model=VideoExportCapabilityOut)
-async def capability():
+async def get_video_export_capability():
     return VideoExportCapabilityOut(
         available=service.configured(), max_slides=service.MAX_SLIDES, max_seconds=service.MAX_SECONDS
     )
 
 
 @router.get("", response_model=list[VideoExportOut])
-async def list_exports(db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
+async def list_video_exports(db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
     return await service.list_owned(db, actor)
 
 
 @router.post("", status_code=201, response_model=VideoExportCreatedOut)
-async def create_export(
+async def create_video_export(
     body: CreateExport,
     idempotency_key: str = Header(),
     db: AsyncSession = Depends(get_db),
@@ -56,12 +56,12 @@ async def create_export(
 
 
 @router.get("/{job_id}", response_model=VideoExportOut)
-async def get_export(job_id: str, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
+async def get_video_export(job_id: str, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
     return service.summary(await service.owned(db, job_id, actor))
 
 
 @router.put("/{job_id}/slides/{index}", response_model=VideoExportOut)
-async def upload_slide(
+async def upload_video_export_slide(
     job_id: str, index: int, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ):
     job = await service.owned(db, job_id, actor, lock=True)
@@ -84,14 +84,14 @@ async def upload_slide(
 
 
 @router.post("/{job_id}/submit", response_model=VideoExportOut)
-async def submit_export(job_id: str, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
+async def submit_video_export(job_id: str, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
     job = await service.owned(db, job_id, actor, lock=True)
     await service.submit(db, job)
     return service.summary(job)
 
 
 @router.post("/{job_id}/cancel", response_model=VideoExportOut)
-async def cancel_export(job_id: str, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
+async def cancel_video_export(job_id: str, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
     return await service.cancel(db, job_id, actor)
 
 
@@ -100,7 +100,7 @@ async def cancel_export(job_id: str, db: AsyncSession = Depends(get_db), actor: 
     response_class=StreamingResponse,
     responses={200: {"content": {"video/mp4": {"schema": {"type": "string", "format": "binary"}}}}},
 )
-async def download(job_id: str, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
+async def download_video_export(job_id: str, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)):
     job = await service.owned(db, job_id, actor)
     if service.summary(job).state != "ready" or not job.artifact:
         service.fail(410, "not_ready")

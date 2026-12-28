@@ -99,14 +99,14 @@ async def get_checkin_stats(
 
 
 @router.get("/translation", response_model=translation.TranslationCapabilities, dependencies=[Depends(require_admin)])
-async def translation_capabilities(response: Response) -> translation.TranslationCapabilities:
+async def get_event_translation_capabilities(response: Response) -> translation.TranslationCapabilities:
     """Configured draft languages; never contacts the service or publishes text."""
     response.headers["Cache-Control"] = "no-store"
     return translation.capabilities()
 
 
 @router.post("/translation", response_model=translation.TranslationDraft, dependencies=[Depends(require_admin)])
-async def suggest_translation(
+async def suggest_event_translation(
     body: translation.EventTranslationRequest, response: Response, actor: str = Depends(get_actor_id)
 ) -> translation.TranslationDraft:
     """Request an editable draft of an event title or description only.
@@ -170,7 +170,7 @@ async def delete_event(
 
 
 @router.put("/{event_id}/order-questions", response_model=list[OrderQuestionOut], dependencies=[Depends(require_admin)])
-async def set_order_questions(
+async def set_event_order_questions(
     event_id: str,
     body: OrderQuestionList,
     request: Request,

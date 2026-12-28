@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from fastmcp.utilities.lifespan import combine_lifespans
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -187,8 +188,17 @@ lifespan = combine_lifespans(_app_lifespan, _mcp_app.lifespan) if _mcp_app is no
 # the per-visitor allowance of the API on their own; they are cached for an hour and cheap to serve (#1807).
 general_rate_limiter = GeneralRateLimiter(
     settings,
-    exempt_routes=(check_in.lookup_check_in, check_in.post_check_in, photo_album_files.public_album_photo),
+    exempt_routes=(check_in.lookup_check_in, check_in.check_in_registration, photo_album_files.get_album_photo),
 )
+
+
+def operation_id(route: APIRoute) -> str:
+    """The OpenAPI operation ID is the route's name: its handler, or ``name=`` when one handler serves two routes.
+
+    Paths, prefixes, tags and modules are left out, so moving a route keeps its ID (``tests/test_operation_ids.py``).
+    """
+    return route.name
+
 
 app = FastAPI(
     dependencies=[Depends(general_rate_limiter)],
@@ -199,6 +209,7 @@ app = FastAPI(
         "See the /docs endpoint for the interactive OpenAPI explorer."
     ),
     lifespan=lifespan,
+    generate_unique_id_function=operation_id,
 )
 
 add_cors_middleware(app, settings, mcp_enabled=_mcp_app is not None)
@@ -357,7 +368,7 @@ app.include_router(integration_clients.router)
 
 
 @app.get("/api/mcp/capabilities", response_model=McpCapabilitiesOut)
-async def mcp_capabilities() -> dict[str, object]:
+async def get_mcp_capability_manifest() -> dict[str, object]:
     """Public capabilities manifest for the MCP server (issue #807).
 
     Reports whether the MCP server is mounted and, when it is, the live

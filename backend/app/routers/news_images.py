@@ -10,7 +10,7 @@ router = APIRouter(tags=["news"])
 
 
 @router.get(PREFIX + "{name}", **binary_response("image/jpeg", "Image of a press mention"))
-async def public_news_image(name: str) -> Response:
+async def get_news_image(name: str) -> Response:
     if not NAME.fullmatch(name):
         raise HTTPException(404, "Image not found.")
     directory = public_root().resolve()

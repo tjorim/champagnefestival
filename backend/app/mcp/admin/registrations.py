@@ -1,7 +1,7 @@
 """Admin MCP tool implementations for registration management.
 
 Mirrors the admin-only endpoints of ``app.routers.registrations``
-(``list_registrations``, ``admin_create_registration``, ``update_registration``,
+(``list_registrations``, ``create_registration_as_admin``, ``update_registration``,
 ``delete_registration``). Business logic lives in
 ``app.services.registrations_service`` and is shared with the REST router.
 The public self-service endpoints (guest-facing creation with spam/rate-limit

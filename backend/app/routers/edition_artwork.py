@@ -10,7 +10,7 @@ router = APIRouter(tags=["editions"])
 
 
 @router.get(PREFIX + "{name}", **binary_response("image/jpeg", "Edition artwork"))
-async def public_edition_artwork(name: str) -> Response:
+async def get_edition_artwork(name: str) -> Response:
     if not NAME.fullmatch(name):
         raise HTTPException(404, "Image not found.")
     directory = public_root().resolve()

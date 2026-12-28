@@ -32,13 +32,13 @@ assets_router = APIRouter(tags=["signage"])
 
 
 @router.get("/time", response_model=ServerTimeOut)
-async def server_time(response: Response) -> ServerTimeOut:
+async def get_server_time(response: Response) -> ServerTimeOut:
     response.headers["Cache-Control"] = "no-store"
     return ServerTimeOut(server_time=datetime.now(UTC))
 
 
 @router.get("/{channel}/playlist", response_model=Playlist)
-async def public_playlist(
+async def get_signage_playlist(
     channel: str, request: Request, response: Response, locale: FaqLocale = "nl", db: AsyncSession = Depends(get_db)
 ):
     result = await service.playlist(db, channel, locale)
@@ -61,7 +61,7 @@ def asset_root() -> Path:
 
 
 @router.post("/assets", dependencies=[Depends(require_admin)], status_code=201, response_model=SignageAssetOut)
-async def upload_asset(
+async def upload_signage_asset(
     file: UploadFile, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ):
     from app.services.audit_service import write_audit_entry
@@ -88,7 +88,7 @@ async def upload_asset(
 
 
 @assets_router.get("/uploads/signage/{name}", **binary_response("image/jpeg", "Signage image"))
-async def public_asset(name: str):
+async def get_signage_asset(name: str):
     from app.services.errors import ApiHTTPException
 
     if not edition_artwork.NAME.fullmatch(name):
@@ -114,7 +114,7 @@ async def public_asset(name: str):
 
 
 @router.post("/channels/{channel_id}/reorder", response_model=list[SlideOut], dependencies=[Depends(require_admin)])
-async def reorder(
+async def reorder_signage_channel_slides(
     channel_id: str,
     body: Reorder,
     request: Request,
@@ -125,19 +125,19 @@ async def reorder(
 
 
 @router.get("/channels", response_model=list[ChannelOut], dependencies=[Depends(require_admin)])
-async def list_channels(db: AsyncSession = Depends(get_db)):
+async def list_signage_channels(db: AsyncSession = Depends(get_db)):
     return await service.list_all(db, "channels")
 
 
 @router.post("/channels", response_model=ChannelOut, status_code=201, dependencies=[Depends(require_admin)])
-async def create_channels(
+async def create_signage_channel(
     body: ChannelWrite, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ):
     return await service.save(db, "channels", body, actor, getattr(request.state, "request_id", None))
 
 
 @router.put("/channels/{item_id}", response_model=ChannelOut, dependencies=[Depends(require_admin)])
-async def update_channels(
+async def update_signage_channel(
     item_id: str,
     body: ChannelWrite,
     request: Request,
@@ -148,26 +148,26 @@ async def update_channels(
 
 
 @router.delete("/channels/{item_id}", status_code=204, dependencies=[Depends(require_admin)])
-async def delete_channels(
+async def delete_signage_channel(
     item_id: str, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ):
     await service.delete(db, "channels", item_id, actor, getattr(request.state, "request_id", None))
 
 
 @router.get("/templates", response_model=list[TemplateOut], dependencies=[Depends(require_admin)])
-async def list_templates(db: AsyncSession = Depends(get_db)):
+async def list_signage_templates(db: AsyncSession = Depends(get_db)):
     return await service.list_all(db, "templates")
 
 
 @router.post("/templates", response_model=TemplateOut, status_code=201, dependencies=[Depends(require_admin)])
-async def create_templates(
+async def create_signage_template(
     body: TemplateWrite, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ):
     return await service.save(db, "templates", body, actor, getattr(request.state, "request_id", None))
 
 
 @router.put("/templates/{item_id}", response_model=TemplateOut, dependencies=[Depends(require_admin)])
-async def update_templates(
+async def update_signage_template(
     item_id: str,
     body: TemplateWrite,
     request: Request,
@@ -178,26 +178,26 @@ async def update_templates(
 
 
 @router.delete("/templates/{item_id}", status_code=204, dependencies=[Depends(require_admin)])
-async def delete_templates(
+async def delete_signage_template(
     item_id: str, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ):
     await service.delete(db, "templates", item_id, actor, getattr(request.state, "request_id", None))
 
 
 @router.get("/slides", response_model=list[SlideOut], dependencies=[Depends(require_admin)])
-async def list_slides(db: AsyncSession = Depends(get_db)):
+async def list_signage_slides(db: AsyncSession = Depends(get_db)):
     return await service.list_all(db, "slides")
 
 
 @router.post("/slides", response_model=SlideOut, status_code=201, dependencies=[Depends(require_admin)])
-async def create_slides(
+async def create_signage_slide(
     body: SlideWrite, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ):
     return await service.save(db, "slides", body, actor, getattr(request.state, "request_id", None))
 
 
 @router.put("/slides/{item_id}", response_model=SlideOut, dependencies=[Depends(require_admin)])
-async def update_slides(
+async def update_signage_slide(
     item_id: str,
     body: SlideWrite,
     request: Request,
@@ -208,29 +208,29 @@ async def update_slides(
 
 
 @router.delete("/slides/{item_id}", status_code=204, dependencies=[Depends(require_admin)])
-async def delete_slides(
+async def delete_signage_slide(
     item_id: str, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ):
     await service.delete(db, "slides", item_id, actor, getattr(request.state, "request_id", None))
 
 
 @router.get("/channels/{item_id}", response_model=ChannelOut, dependencies=[Depends(require_admin)])
-async def get_channels(item_id: str, db: AsyncSession = Depends(get_db)):
+async def get_signage_channel(item_id: str, db: AsyncSession = Depends(get_db)):
     return await service.get(db, "channels", item_id)
 
 
 @router.get("/templates/{item_id}", response_model=TemplateOut, dependencies=[Depends(require_admin)])
-async def get_templates(item_id: str, db: AsyncSession = Depends(get_db)):
+async def get_signage_template(item_id: str, db: AsyncSession = Depends(get_db)):
     return await service.get(db, "templates", item_id)
 
 
 @router.get("/slides/{item_id}", response_model=SlideOut, dependencies=[Depends(require_admin)])
-async def get_slides(item_id: str, db: AsyncSession = Depends(get_db)):
+async def get_signage_slide(item_id: str, db: AsyncSession = Depends(get_db)):
     return await service.get(db, "slides", item_id)
 
 
 @router.post("/preview", response_model=Playlist, dependencies=[Depends(require_admin)])
-async def preview_playlist(
+async def preview_signage_playlist(
     body: PlaylistPreview, response: Response, locale: FaqLocale = "nl", db: AsyncSession = Depends(get_db)
 ):
     response.headers["Cache-Control"] = "no-store"
