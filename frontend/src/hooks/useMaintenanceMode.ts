@@ -17,6 +17,7 @@ import type { AppSettingsOut } from "@/api-types";
  */
 
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { queryKeys } from "@/lib/query/queryKeys";
 
 export type ApiAppSettings = AppSettingsOut;
@@ -71,13 +72,26 @@ export function usePublicSettings(): ApiAppSettings {
   return query.data ?? FALLBACK_APP_SETTINGS;
 }
 
-export function useMaintenanceMode(): { isMaintenanceMode: boolean; isLoaded: boolean } {
+export function useMaintenanceMode(): {
+  isMaintenanceMode: boolean;
+  /** An administrator turned maintenance mode on, as opposed to the fail-closed case. */
+  isSwitchedOn: boolean;
+  isLoaded: boolean;
+} {
   const query = useSettingsQuery();
+  // Whether the last failure closes the site: a server or network error does, a client error does not.
+  const failure = query.isError
+    ? !(query.error instanceof SettingsHttpError && query.error.status < 500)
+    : undefined;
+  // A retry with nothing loaded clears the error while it runs, so the last answer has to be
+  // remembered. Without that the page swaps during every retry, and the page swapped in requests
+  // the settings again.
+  const [lastFailure, setLastFailure] = useState(false);
+  if (failure !== undefined && failure !== lastFailure) setLastFailure(failure);
 
   return {
-    isMaintenanceMode:
-      query.data?.maintenance_mode ??
-      (query.error instanceof SettingsHttpError ? query.error.status >= 500 : query.isError),
+    isMaintenanceMode: query.data?.maintenance_mode ?? failure ?? lastFailure,
+    isSwitchedOn: query.data?.maintenance_mode === true,
     isLoaded: query.status !== "pending",
   };
 }

@@ -1,3 +1,5 @@
+import { codeFromErrorBody } from "@/lib/api/apiErrors";
+import { publicFormHeaders } from "@/lib/api/publicRegistrationApi";
 import { CircleAlertIcon, SendIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/Icon";
@@ -55,9 +57,7 @@ async function submitContactForm(form: FormData, submissionId: string): Promise<
   if (!navigator.onLine) throw new ContactSubmissionError(m.public_offline_write());
   const response = await fetch("/api/contact", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: publicFormHeaders(),
     body: JSON.stringify({
       submission_id: submissionId,
       name: form.name,
@@ -71,7 +71,11 @@ async function submitContactForm(form: FormData, submissionId: string): Promise<
   const result = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new ContactSubmissionError(contactErrorMessage(result));
+    throw new ContactSubmissionError(
+      codeFromErrorBody(result) === "maintenance_mode"
+        ? m.api_error_maintenance_mode()
+        : contactErrorMessage(result),
+    );
   }
 }
 

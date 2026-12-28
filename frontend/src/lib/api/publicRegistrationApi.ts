@@ -1,3 +1,4 @@
+import { getStoredAccessToken } from "@/config/oidc";
 import type {
   CheckInGuestOut,
   CheckInOut,
@@ -298,6 +299,18 @@ export async function signOutVisitorSession(): Promise<void> {
   }
 }
 
+/**
+ * Headers for a public form. A signed-in administrator's token goes along, because the server
+ * refuses these forms to everyone else during maintenance.
+ */
+export function publicFormHeaders(): Record<string, string> {
+  const token = getStoredAccessToken();
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
 export class RegistrationSubmitError extends Error {
   constructor(message: string) {
     super(message);
@@ -366,7 +379,7 @@ export async function submitWaitlistEntry(
   if (!navigator.onLine) throw new RegistrationSubmitError(m.public_offline_write());
   const response = await fetch("/api/waitlist", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: publicFormHeaders(),
     body: JSON.stringify({
       submission_id: submissionId,
       product_id: payload.productId,

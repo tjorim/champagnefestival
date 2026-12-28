@@ -15,7 +15,7 @@ from app.core.oidc import OIDCTokenError, decode_token
 logger = logging.getLogger(__name__)
 
 _bearer_scheme = HTTPBearer(auto_error=True)
-_optional_bearer_scheme = HTTPBearer(auto_error=False)
+optional_bearer_scheme = HTTPBearer(auto_error=False)
 
 
 class AuthType(StrEnum):
@@ -154,7 +154,7 @@ async def get_current_claims(
 
 async def get_optional_claims(
     request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer_scheme),
 ) -> dict[str, Any] | None:
     """Return claims for a supplied Bearer token, or ``None`` when absent."""
     if credentials is None:
@@ -162,6 +162,21 @@ async def get_optional_claims(
     claims = await _decode_or_401(credentials)
     _set_request_principal(request, claims)
     return claims
+
+
+async def is_admin_token(credentials: HTTPAuthorizationCredentials | None) -> bool:
+    """Whether an optional Bearer token is a valid admin token.
+
+    For public routes that treat an administrator differently: it never rejects
+    the request, so a missing, stale or foreign token is just "not an admin".
+    """
+    if credentials is None:
+        return False
+    try:
+        claims = await decode_token(credentials.credentials)
+    except OIDCTokenError:
+        return False
+    return "admin" in _extract_roles(claims)
 
 
 def get_actor_id(request: Request) -> str:

@@ -17,6 +17,15 @@ vi.mock("@/app/layout/usePublishedPages", () => ({
   usePublishedPages: () => new Set(["editions", "history"]),
 }));
 
+vi.mock("@/app/providers/AuthContext", () => ({
+  useAuth: () => ({
+    isAuthenticated: false,
+    isLoading: false,
+    hasRole: () => false,
+    renewSession: vi.fn(),
+  }),
+}));
+
 function renderAt(path: string, isHome = false) {
   window.history.pushState({}, "", path);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

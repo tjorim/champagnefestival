@@ -37,7 +37,7 @@ Rules:
 - Import across folders with the `@/` alias (`@/features/admin/people/PeopleSection`); use relative imports only inside
   one feature folder (at most one `../`).
 - A feature does not import another feature, with three deliberate exceptions: `app/` composes the pages of every
-  feature (route components and the route tree), `features/site/` embeds the registration modal and the maintenance page,
+  feature (route components and the route tree), `features/site/` embeds the registration modal,
   and `features/admin/shell/` embeds the signage section. Anything else two features need goes to a shared folder.
 - API shapes come from `@/api-types` (generated types). Never declare an API response type by hand.
 - Component files are `PascalCase.tsx`, hooks `useThing.ts`, other modules `camelCase.ts`.
@@ -67,7 +67,7 @@ Rules:
 | `email-preferences`         | `/email-consent` and `/email-unsubscribe` landing pages                               |
 | `legal`                     | `/privacy`                                                                            |
 | `pebble`                    | `/pebble-pair`                                                                        |
-| `maintenance`               | the maintenance page (the `useMaintenanceMode` hook is shared and lives in `hooks/`)   |
+| `maintenance`               | the maintenance page (the `useMaintenanceMode` and `useMaintenanceGate` hooks live in `hooks/`)    |
 | `signage`                   | the signage player (`/signage/$channel`), the editor, the export and its model        |
 | `admin/shell`               | the `/admin` dashboard, sidebar, login and the hooks that load its data               |
 | `admin/shared`              | admin tables, composers and helpers used by several admin sections                    |

@@ -34,8 +34,6 @@ import SectionHeading from "@/features/site/SectionHeading";
 import SuspenseWithBoundary from "@/components/SuspenseWithBoundary";
 import LoadWhenVisible from "@/features/site/LoadWhenVisible";
 import LazyRegistrationModal from "@/features/registration/LazyRegistrationModal";
-import MaintenancePage from "@/features/maintenance/MaintenancePage";
-import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { useVisualTheme } from "@/app/theme/useVisualTheme";
 import { getFestivalDateRange, useActiveEdition } from "@/hooks/useActiveEdition";
 import { useEditionHeroImage } from "@/features/site/useEditionHeroImage";
@@ -104,12 +102,11 @@ function SuspendedLogoWall({
 
 export function HomePage() {
   const { variant } = useVisualTheme();
-  const { isMaintenanceMode } = useMaintenanceMode();
 
   // Fetch live edition data; keep an empty fallback shape on API errors.
   const { edition, hasEdition, hasLoadError, isLoaded } = useActiveEdition();
   // A link from an inner page (`/en#faq`) arrives before the sections have rendered.
-  useScrollToHash(isLoaded && !isMaintenanceMode);
+  useScrollToHash(isLoaded);
   const { producers, sponsors, vendors = [] } = edition;
   useEditionHeroImage(edition.hero_image);
   // Stand labels are an enhancement: a failed or empty lookup just shows no stand lines.
@@ -192,10 +189,6 @@ export function HomePage() {
         : undefined,
     note: registrationOpensOn ? m.registration_opens_on({ date: registrationOpensOn }) : null,
   };
-
-  if (isMaintenanceMode) {
-    return <MaintenancePage flyerImage={edition.flyer_image} />;
-  }
 
   // --- Main marketing page ---
 

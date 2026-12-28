@@ -104,6 +104,8 @@ declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     /** Set on the landing page's routes: the public shell then frames the home page. */
     publicHome?: boolean;
+    /** Set on public pages that maintenance mode does not replace. */
+    openDuringMaintenance?: boolean;
   }
 }
 
@@ -260,6 +262,7 @@ export function createAppRouter({
   const privacyPolicyRoute = createRoute({
     getParentRoute: () => publicLayoutRoute,
     path: "/privacy",
+    staticData: { openDuringMaintenance: true },
     component: PrivacyPolicyRoute,
   });
 
@@ -311,6 +314,7 @@ export function createAppRouter({
         createRoute({
           getParentRoute: () => publicLayoutRoute,
           path,
+          staticData: { openDuringMaintenance: true },
           component: PrivacyPolicyRoute,
         }),
       ),

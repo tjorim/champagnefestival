@@ -1,11 +1,24 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Outlet, RouterProvider } from "@tanstack/react-router";
 import { render, screen, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as Api from "@/api-types";
+import { FALLBACK_APP_SETTINGS } from "@/hooks/useMaintenanceMode";
+import { server } from "@/mocks/server";
 import { setLocale } from "@/paraglide/runtime";
 import { createAppRouter } from "@/app/router";
 import { PublicPage } from "@/app/layout/PublicPage";
 import { PublicShell, PublicShellFrame } from "@/app/layout/PublicShell";
+
+vi.mock("@/app/providers/AuthContext", () => ({
+  useAuth: () => ({
+    isAuthenticated: false,
+    isLoading: false,
+    hasRole: () => false,
+    renewSession: vi.fn(),
+  }),
+}));
 
 function Home() {
   return (
@@ -141,6 +154,41 @@ describe("PublicShell", () => {
 
     expect(await screen.findByRole("heading", { name: "Home page" })).toBeInTheDocument();
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+  });
+
+  describe("maintenance mode", () => {
+    beforeEach(() => {
+      setLocale("en", { reload: false });
+      server.use(
+        http.get("/api/settings", () =>
+          HttpResponse.json<Api.AppSettingsOut>({
+            ...FALLBACK_APP_SETTINGS,
+            maintenance_mode: true,
+          }),
+        ),
+      );
+    });
+
+    it.each(["/en", "/en/photos", "/en/history", "/en/editions/edition-1", "/no-such-page"])(
+      "replaces %s with the maintenance page",
+      async (path) => {
+        renderAt(path);
+
+        expect(
+          await screen.findByRole("heading", { level: 1, name: "We'll be back soon" }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+      },
+    );
+
+    it.each(["/privacy", "/en/privacy", "/fr/privacy"])("keeps %s open", async (path) => {
+      renderAt(path);
+
+      expect(await screen.findByText("Inner content")).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+      expect(screen.getByText("Inner content")).toBeInTheDocument();
+    });
   });
 
   describe("offline", () => {

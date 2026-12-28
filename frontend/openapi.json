@@ -5099,6 +5099,11 @@
         ],
         "summary": "Submit Contact",
         "operationId": "submit_contact_api_contact_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -5302,6 +5307,11 @@
         ],
         "summary": "Submit Waitlist Entry",
         "operationId": "submit_waitlist_entry_api_waitlist_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {

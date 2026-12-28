@@ -31,6 +31,7 @@ from app.core.ratelimit import check_rate_limit, get_client_ip
 from app.core.spam import check_form_timing, check_honeypot
 from app.db.session import get_db
 from app.models import Edition, Event, Person, Registration, Table
+from app.routers.dependencies import require_public_intake_open
 from app.schemas import (
     PaymentTransactionCreate,
     PaymentTransactionLedgerEnvelope,
@@ -73,7 +74,12 @@ _SORT_COLUMNS: dict[RegistrationSortKey, Any] = {
 }
 
 
-@router.post("", response_model=RegistrationPublicOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=RegistrationPublicOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_public_intake_open)],
+)
 async def create_registration(
     body: RegistrationCreate,
     request: Request,

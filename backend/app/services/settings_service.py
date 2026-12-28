@@ -63,6 +63,12 @@ async def get_or_create_settings(db: AsyncSession) -> AppSettings:
     return settings
 
 
+async def is_maintenance_mode(db: AsyncSession) -> bool:
+    """Whether maintenance mode is on. Reads only; no settings row means it never was."""
+    settings = await db.get(AppSettings, _SETTINGS_ID)
+    return settings is not None and settings.maintenance_mode
+
+
 async def get_settings(db: AsyncSession) -> AppSettingsOut:
     settings = await get_or_create_settings(db)
     await db.commit()  # persist a freshly-created default row; a no-op otherwise
