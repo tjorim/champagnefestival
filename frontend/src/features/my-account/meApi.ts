@@ -1,3 +1,5 @@
+import { getCommunicationPreference as readCommunicationPreference } from "@/api-client/me";
+import { bearer, publicTransport } from "@/lib/api/publicTransport";
 import { m } from "@/paraglide/messages";
 import { apiErrorFromResponse } from "@/lib/api/apiErrors";
 
@@ -6,11 +8,9 @@ export type CommunicationLanguage = "nl" | "fr" | "en";
 export async function getCommunicationPreference(
   accessToken: string,
 ): Promise<CommunicationLanguage | null> {
-  const response = await fetch("/api/me/communication-preference", {
-    headers: { Authorization: `Bearer ${accessToken}` },
+  const data = await readCommunicationPreference({
+    request: publicTransport(() => new Error(m.my_account_preference_error()), bearer(accessToken)),
   });
-  if (!response.ok) throw new Error(m.my_account_preference_error());
-  const data = (await response.json()) as import("@/api-types").CommunicationPreferenceOut;
   return data.preferred_language === "nl" ||
     data.preferred_language === "fr" ||
     data.preferred_language === "en"

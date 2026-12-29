@@ -1,3 +1,6 @@
+import { getEmailPreferences as readEmailPreferences } from "@/api-client/me";
+import { bearer, publicTransport } from "@/lib/api/publicTransport";
+import type { Locale } from "@/paraglide/runtime";
 import type { EmailPreferenceOut, EmailPreferencesOut } from "@/api-types";
 import { m } from "@/paraglide/messages";
 import { apiErrorFromResponse } from "./apiErrors";
@@ -8,16 +11,20 @@ export type EmailPreferences = EmailPreferencesOut;
 
 export async function getEmailPreferences(
   accessToken: string | null | undefined,
-  locale: string,
+  locale: Locale,
   signal?: AbortSignal,
 ): Promise<EmailPreferences> {
-  const response = await fetch(`/api/me/email-preferences?locale=${encodeURIComponent(locale)}`, {
-    signal,
-    // An OIDC bearer token, or without one the emailed-link session cookie, authenticates this.
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-  });
-  if (!response.ok) throw await apiErrorFromResponse(response, m.email_preferences_load_error());
-  return response.json();
+  // An OIDC bearer token, or without one the emailed-link session cookie, authenticates this.
+  return readEmailPreferences(
+    { locale },
+    {
+      request: publicTransport(
+        (response) => apiErrorFromResponse(response, m.email_preferences_load_error()),
+        bearer(accessToken),
+      ),
+      signal,
+    },
+  );
 }
 
 /** Absolute state per listed category; the others are left as they are. Safe to repeat. */

@@ -1,3 +1,9 @@
+import {
+  getMyOrganizationTranslationCapabilities,
+  listMyOrganizationChanges,
+} from "@/api-client/me";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
+import { apiErrorFromResponse } from "@/lib/api/apiErrors";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ResponsiveImage from "@/components/ResponsiveImage";
 import { getLocale } from "@/paraglide/runtime";
@@ -122,6 +128,12 @@ function ProposalForm({
                 />
                 <OrganizationTranslationSuggestion
                   url={`/api/me/organizations/${row.id}/translation`}
+                  loadCapabilities={(signal) =>
+                    getMyOrganizationTranslationCapabilities(row.id, {
+                      request: publicTransport(failedToLoad("translation capabilities"), headers()),
+                      signal,
+                    })
+                  }
                   headers={headers}
                   source="nl"
                   target={language}
@@ -165,11 +177,13 @@ function ManagedOrganizationEditor({
     gcTime: 0,
     retry: false,
     queryFn: ({ signal }) =>
-      organizationChangesRequest<OrganizationChange[]>(
-        `/api/me/organizations/${row.id}/changes`,
-        headers(),
+      listMyOrganizationChanges(row.id, {
+        request: publicTransport(
+          (response) => apiErrorFromResponse(response, m.manager_error()),
+          headers(),
+        ),
         signal,
-      ),
+      }),
   });
   const pending = history.data?.find((change) => change.status === "pending");
   const currentRow = history.data?.[0]

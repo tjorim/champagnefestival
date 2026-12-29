@@ -1,3 +1,4 @@
+import { getPolicy } from "@/api-client/policies";
 import { ActorName } from "@/components/admin/ActorName";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDateTime, formatDate } from "@/lib/format/dateUtils";
@@ -22,7 +23,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 
-import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport, fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 import { m } from "@/paraglide/messages";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
@@ -31,8 +32,6 @@ type Locale = "nl" | "en" | "fr";
 const LOCALES: Locale[] = ["nl", "en", "fr"];
 
 type PolicyVersion = import("@/api-types").PolicyVersionOut;
-
-type Policy = import("@/api-types").PolicyOut;
 
 const POLICY_KEY = "privacy";
 
@@ -89,8 +88,7 @@ export default function PolicyManagement() {
   const key = queryKeys.admin.policy(POLICY_KEY);
   const query = useQuery({
     queryKey: key,
-    queryFn: () =>
-      fetchJsonOrThrow<Policy>(`/api/policies/${POLICY_KEY}`, {}, m.admin_error_load_policy()),
+    queryFn: () => getPolicy(POLICY_KEY, { request: adminTransport(m.admin_error_load_policy()) }),
   });
   const refresh = () => client.invalidateQueries({ queryKey: key });
 

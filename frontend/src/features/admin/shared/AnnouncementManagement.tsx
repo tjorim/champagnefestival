@@ -1,3 +1,4 @@
+import { listAnnouncements } from "@/api-client/announcements";
 import { auditRecordId, focusAuditRecord } from "@/features/admin/shared/auditRecordLink";
 import { useNow } from "@/hooks/useNow";
 import {
@@ -32,7 +33,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 
-import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport, fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 import AdminEditorDialog from "@/components/admin/AdminEditorDialog";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
@@ -99,11 +100,10 @@ export default function AnnouncementManagement() {
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) =>
-      fetchJsonOrThrow<Announcement[]>(
-        "/api/announcements",
-        { signal },
-        m.admin_error_load_announcements(),
-      ),
+      listAnnouncements({
+        request: adminTransport(m.admin_error_load_announcements()),
+        signal,
+      }),
   });
   const items = useMemo(() => query.data ?? [], [query.data]);
   // Keep the editor baseline independent of list refetches while it is open.

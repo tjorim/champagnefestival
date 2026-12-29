@@ -1,3 +1,4 @@
+import { getEditionScratchpad } from "@/api-client/editions";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { Button } from "@/components/ui/button";
 import { AdminField, AdminTextarea } from "@/components/admin/AdminFields";
@@ -10,7 +11,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 
 type ApiScratchpad = import("@/api-types").EditionScratchpadOut;
@@ -38,11 +39,9 @@ export default function ScratchpadManagement({
   const query = useQuery({
     queryKey: scratchpadQueryKey,
     queryFn: () =>
-      fetchJsonOrThrow<ApiScratchpad>(
-        `/api/editions/${editionId}/scratchpad`,
-        {},
-        m.admin_error_load_scratchpad(),
-      ),
+      getEditionScratchpad(editionId, {
+        request: adminTransport(m.admin_error_load_scratchpad()),
+      }),
     enabled: editionId !== "",
   });
 

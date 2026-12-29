@@ -1,7 +1,8 @@
+import { readTemplates } from "./signageReads";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { m } from "@/paraglide/messages";
 import { type Template } from "./editorModel";
 import { PencilIcon } from "lucide-react";
@@ -14,7 +15,7 @@ export default function SignageTemplates() {
   const templates = useQuery({
     queryKey: ["admin", "signage", "templates"],
     queryFn: ({ signal }) =>
-      fetchJsonOrThrow<Template[]>("/api/signage/templates", { signal }, m.admin_error_load_data()),
+      readTemplates({ request: adminTransport(m.admin_error_load_data()), signal }),
   });
   return (
     <div className="space-y-4">

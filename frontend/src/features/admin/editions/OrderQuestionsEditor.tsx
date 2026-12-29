@@ -1,3 +1,4 @@
+import { getEvent } from "@/api-client/events";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AdminField, AdminLabel, AdminOption, AdminSelect } from "@/components/admin/AdminFields";
@@ -8,7 +9,7 @@ import { ArchiveRestoreButton } from "@/components/admin/RowActions";
 import { ShowArchivedToggle } from "@/components/admin/ShowArchivedToggle";
 import { isArchived } from "@/lib/archive";
 import { m } from "@/paraglide/messages";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import {
   orderQuestionsBody,
@@ -26,11 +27,9 @@ function Configuration({ eventId }: { eventId: string }) {
   const query = useQuery({
     queryKey: ["event-order-questions", eventId],
     queryFn: async () => {
-      const event = await fetchJsonOrThrow<import("@/api-types").EventOut>(
-        `/api/events/${encodeURIComponent(eventId)}`,
-        {},
-        m.admin_content_error_load(),
-      );
+      const event = await getEvent(eventId, {
+        request: adminTransport(m.admin_content_error_load()),
+      });
       return parseOrderQuestions(event.order_questions);
     },
   });

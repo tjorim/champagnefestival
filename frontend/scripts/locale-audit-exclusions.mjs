@@ -3,8 +3,8 @@
 export const excludedFiles = {
   "mocks/": "MSW development fixtures, loaded only when VITE_MSW is set",
 };
-// Functions that only log for developers; their string arguments are not interface copy.
-export const diagnosticCallees = ["devError"];
+// Functions that only log for developers or build an Error message; their string arguments are not interface copy.
+export const diagnosticCallees = ["devError", "failedToLoad"];
 // Exact source/value exclusions. Never approve a whole component or directory for visible copy.
 export const exclusions = {
   "components/ui/sidebar.tsx": {
@@ -25,9 +25,6 @@ export const exclusions = {
   },
   "features/check-in/CheckInCard.tsx": {
     "×": "multiplication sign before a quantity",
-  },
-  "features/my-account/MyMembership.tsx": {
-    Bearer: "HTTP authorization scheme",
   },
   "features/my-account/MyRegistrationsPage.tsx": {
     Nederlands: "language autonym",
@@ -180,16 +177,13 @@ export const exclusions = {
   "features/pebble/PebblePairPage.tsx": {
     Bearer: "HTTP authorization scheme",
   },
-  "features/admin/shell/AdminDashboard.tsx": {
-    Bearer: "HTTP authorization scheme",
-  },
   "app/router.tsx": {
     Bearer: "HTTP authorization scheme",
   },
-  "app/providers/LiveUpdatesProvider.tsx": {
+  "lib/api/emailConsentApi.ts": {
     Bearer: "HTTP authorization scheme",
   },
-  "lib/api/emailConsentApi.ts": {
+  "lib/api/publicTransport.ts": {
     Bearer: "HTTP authorization scheme",
   },
   "lib/api/liveStream.ts": {

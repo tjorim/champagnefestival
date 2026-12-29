@@ -1,4 +1,5 @@
-import type { MembershipSummary } from "@/api-types";
+import { getMyMembership } from "@/api-client/me";
+import { bearer, failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import { useQuery } from "@tanstack/react-query";
 import { LoadErrorAlert } from "@/components/LoadErrorAlert";
 import { m } from "@/paraglide/messages";
@@ -14,15 +15,11 @@ export default function MyMembership({
     queryKey: ["my-membership", accountId],
     gcTime: 0,
     retry: false,
-    queryFn: async ({ signal }): Promise<MembershipSummary> => {
-      const token = getAccessToken();
-      const response = await fetch("/api/me/membership", {
+    queryFn: ({ signal }) =>
+      getMyMembership({
+        request: publicTransport(failedToLoad("the membership"), bearer(getAccessToken())),
         signal,
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (!response.ok) throw new Error("Membership read failed");
-      return response.json();
-    },
+      }),
   });
   return (
     <section aria-label={m.membership_title()} className="mb-6 rounded border border-border p-4">

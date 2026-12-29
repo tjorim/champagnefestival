@@ -1,4 +1,9 @@
 import { seedOrganizations } from "@/mocks/data/organizations";
+import type { OrganizationOut } from "@/api-types";
+import { OIDC_USER_STORAGE_KEY } from "@/config/oidc";
+import { jsonResponse } from "@/mocks/response";
+import { server } from "@/mocks/server";
+import { http, HttpResponse } from "msw/http";
 import { describe, expect, it, vi } from "vitest";
 import {
   applyAdminOrganizationContactsMerged,
@@ -10,6 +15,7 @@ import {
   registerAdminOrganizationsCollection,
   resetAdminOrganizationsCollection,
 } from "@/lib/collections/adminOrganizationsCollection";
+import { collectionError } from "@/lib/collections/adminCollectionFactory";
 import { createTestQueryClient } from "../../utils/queryClient";
 
 async function setup() {
@@ -28,6 +34,43 @@ async function setup() {
 }
 
 describe("admin organizations collection", () => {
+  it("keeps a refused read as an error and loads with the renewed token", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const tokens: (string | null)[] = [];
+    server.use(
+      http.get("/api/organizations", ({ request }) => {
+        const token = request.headers.get("Authorization");
+        tokens.push(token);
+        return token === "Bearer renewed-token"
+          ? jsonResponse<OrganizationOut[]>([seedOrganizations[0]!])
+          : new HttpResponse(null, { status: 401 });
+      }),
+    );
+    const collection = createAdminOrganizationsCollection({
+      queryClient: createTestQueryClient(),
+      enabled: true,
+      syncMode: "eager",
+    });
+    collection.startSyncImmediate();
+    try {
+      await vi.waitFor(() =>
+        expect(collectionError(collection)).toMatchObject({ message: "session_expired" }),
+      );
+      expect(collection.size).toBe(0);
+
+      localStorage.setItem(
+        OIDC_USER_STORAGE_KEY,
+        JSON.stringify({ access_token: "renewed-token" }),
+      );
+      await collection.utils.refetch();
+      expect(collection.toArray.map((row) => row.id)).toEqual([seedOrganizations[0]!.id]);
+      expect(tokens).toEqual(["Bearer mock-access-token", "Bearer renewed-token"]);
+    } finally {
+      await collection.cleanup();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("is keyed by the numeric organization id", async () => {
     const { collection, unregister } = await setup();
 

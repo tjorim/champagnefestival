@@ -1,12 +1,7 @@
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
 import type { AdminTableState } from "./adminTableState";
 
 /** Which part of a queue is showing; an absent URL filter means the actionable default. */
 export type QueueStatus = "unhandled" | "handled" | "all";
-
-export type QueuePage<T> = Omit<import("@/api-types").ContactMessageListEnvelope, "items"> & {
-  items: T[];
-};
 
 export function queueStatus(state: AdminTableState): QueueStatus {
   const value = state.filters.status;
@@ -14,25 +9,18 @@ export function queueStatus(state: AdminTableState): QueueStatus {
 }
 
 /** Server paging and filtering parameters; the server owns the totals. */
-export function queueSearchParams(
-  state: AdminTableState,
-  extra: Record<string, string | undefined> = {},
-): string {
-  const params = new URLSearchParams({
+export function queueParams(state: AdminTableState) {
+  return {
     status: queueStatus(state),
-    page: String(state.page + 1),
-    limit: String(state.pageSize),
-  });
-  if (state.search) params.set("q", state.search);
-  for (const [name, value] of Object.entries(extra)) if (value) params.set(name, value);
-  return params.toString();
+    page: state.page + 1,
+    limit: state.pageSize,
+    ...(state.search ? { q: state.search } : {}),
+  };
 }
 
-export async function fetchQueuePage<T>(
-  path: string,
-  query: string,
-  signal: AbortSignal,
-  fallbackMessage: string,
-): Promise<QueuePage<T>> {
-  return fetchJsonOrThrow<QueuePage<T>>(`${path}?${query}`, { signal }, fallbackMessage);
+/** The part of a queue page's query key that names its parameters. */
+export function queueKey(params: Record<string, string | number>): string {
+  return new URLSearchParams(
+    Object.entries(params).map(([name, value]) => [name, String(value)]),
+  ).toString();
 }

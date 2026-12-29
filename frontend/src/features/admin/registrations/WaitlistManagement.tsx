@@ -1,3 +1,4 @@
+import { listWaitlistEntries, listWaitlistScopes } from "@/api-client/waitlist";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDateTime } from "@/lib/format/dateUtils";
 import { useCallback, useMemo, useState } from "react";
@@ -8,14 +9,9 @@ import { Button } from "@/components/ui/button";
 import ConfirmModal from "@/components/ConfirmModal";
 import { createAppColumnHelper } from "../shared/useAdminTable";
 import { m } from "@/paraglide/messages";
-import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport, fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
 import { ApiError } from "@/lib/api/apiErrors";
-import {
-  fetchQueuePage,
-  queueSearchParams,
-  queueStatus,
-  type QueueStatus,
-} from "../shared/adminQueue";
+import { queueKey, queueParams, queueStatus, type QueueStatus } from "../shared/adminQueue";
 import type { AdminTableState } from "../shared/adminTableState";
 import { queryKeys } from "@/lib/query/queryKeys";
 import { AdminDataTable, type AdminTableFilter } from "../shared/AdminDataTable";
@@ -45,11 +41,10 @@ function useWaitlistScopes() {
   return useQuery({
     queryKey: queryKeys.admin.waitlistScopes,
     queryFn: async ({ signal }) => {
-      const body = await fetchJsonOrThrow<import("@/api-types").WaitlistScopes>(
-        "/api/waitlist/scopes",
-        { signal },
-        m.admin_error_load_waitlist(),
-      );
+      const body = await listWaitlistScopes({
+        request: adminTransport(m.admin_error_load_waitlist()),
+        signal,
+      });
       return {
         events: body.events.map((event): WaitlistScope => ({
           id: event.id,
@@ -81,20 +76,19 @@ export default function WaitlistManagement() {
 
   const useDataSource = useCallback(function useDataSource(state: AdminTableState) {
     const status = queueStatus(state);
-    const query = queueSearchParams(state, {
-      event_id: state.filters.event,
-      product_id: state.filters.product,
-    });
+    const { event, product } = state.filters;
+    const params = {
+      ...queueParams(state),
+      ...(event ? { event_id: event } : {}),
+      ...(product ? { product_id: product } : {}),
+    };
     const page = useQuery({
-      queryKey: queryKeys.admin.waitlistEntriesPage(query),
+      queryKey: queryKeys.admin.waitlistEntriesPage(queueKey(params)),
       queryFn: ({ signal }) =>
-        fetchQueuePage<WaitlistEntry>(
-          "/api/waitlist",
-          query,
-
+        listWaitlistEntries(params, {
+          request: adminTransport(m.admin_error_load_waitlist()),
           signal,
-          m.admin_error_load_waitlist(),
-        ),
+        }),
       placeholderData: keepPreviousData,
     });
     const scopes = useWaitlistScopes();

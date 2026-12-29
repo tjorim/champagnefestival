@@ -1,3 +1,4 @@
+import type { CheckInGuestOut } from "@/api-types";
 import { jsonResponse } from "@/mocks/response";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { axe } from "jest-axe";
@@ -578,6 +579,23 @@ describe("CheckInPage", () => {
       await waitFor(() => expect(button).toBeEnabled());
       expect(submit).not.toHaveBeenCalled();
       expect(screen.queryByText("Checked in successfully!")).not.toBeInTheDocument();
+    });
+
+    it("holds a guest search while offline and runs it on reconnect", async () => {
+      const search = vi.fn(() => jsonResponse<CheckInGuestOut[]>([]));
+      server.use(http.get("/api/volunteer/registrations", search));
+      await renderPage("/check-in");
+      Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+      fireEvent(window, new Event("offline"));
+      fireEvent.change(screen.getByLabelText("Guest name or email"), {
+        target: { value: SEED_REG_NAME },
+      });
+      // Longer than the search field's debounce, so an unheld search would have been sent.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      expect(search).not.toHaveBeenCalled();
+      Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+      fireEvent(window, new Event("online"));
+      await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
     });
 
     it("shows an offline banner when the connection drops and hides it when it returns", async () => {

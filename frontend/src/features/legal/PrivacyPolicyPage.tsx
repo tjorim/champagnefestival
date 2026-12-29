@@ -1,20 +1,22 @@
+import { getCurrentPolicy } from "@/api-client/policies";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import { formatDate } from "@/lib/format/dateUtils";
 import { useQuery } from "@tanstack/react-query";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert } from "@/components/ui/alert";
 import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
+import { getLocale, type Locale } from "@/paraglide/runtime";
 import { usePublicSettings } from "@/hooks/useMaintenanceMode";
 import { queryKeys } from "@/lib/query/queryKeys";
 
 type PublicPolicy = import("@/api-types").PolicyPublicOut;
 
-async function fetchCurrentPolicy(policyKey: string, locale: string): Promise<PublicPolicy> {
-  const response = await fetch(
-    `/api/policies/${policyKey}/current?locale=${encodeURIComponent(locale)}`,
+async function fetchCurrentPolicy(policyKey: string, locale: Locale): Promise<PublicPolicy> {
+  return getCurrentPolicy(
+    policyKey,
+    { locale },
+    { request: publicTransport(failedToLoad("the privacy policy")) },
   );
-  if (!response.ok) throw new Error("Could not load the privacy policy.");
-  return response.json() as Promise<PublicPolicy>;
 }
 
 export default function PrivacyPolicyPage() {
@@ -46,7 +48,7 @@ export default function PrivacyPolicyPage() {
                 <Spinner role="status" aria-label={m.ui_loading()} />
               </div>
             )}
-            {query.isError && <Alert variant="danger">{String(query.error)}</Alert>}
+            {query.isError && <Alert variant="danger">{m.content_page_error()}</Alert>}
 
             {query.data && (
               // Trusted: the backend renders and sanitizes this Markdown with

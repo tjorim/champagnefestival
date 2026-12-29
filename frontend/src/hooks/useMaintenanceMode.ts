@@ -1,3 +1,5 @@
+import { getSettings } from "@/api-client/settings";
+import { publicTransport } from "@/lib/api/publicTransport";
 import type { AppSettingsOut } from "@/api-types";
 /**
  * useMaintenanceMode — whether the public site should show the maintenance
@@ -44,11 +46,9 @@ export class SettingsHttpError extends Error {
 }
 
 export async function fetchAppSettings(): Promise<ApiAppSettings> {
-  const res = await fetch("/api/settings");
-  if (!res.ok) {
-    throw new SettingsHttpError(res.status);
-  }
-  const api = (await res.json()) as Partial<ApiAppSettings>;
+  const api = await getSettings({
+    request: publicTransport(({ status }) => new SettingsHttpError(status)),
+  });
   return { ...FALLBACK_APP_SETTINGS, ...api };
 }
 

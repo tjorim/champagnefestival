@@ -1,3 +1,5 @@
+import { listPersonStampCards } from "@/api-client/stamp-cards";
+import { adminTransport } from "@/lib/api/adminApi";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDate } from "@/lib/format/dateUtils";
 import { useState } from "react";
@@ -9,7 +11,6 @@ import {
   stampLabel,
   stampLabelText,
   stampRequest,
-  type StampCard,
   type StampReward,
 } from "@/lib/editions/stampCards";
 import { queryKeys } from "@/lib/query/queryKeys";
@@ -38,11 +39,7 @@ export default function MemberStampCards({
   const cards = useQuery({
     queryKey: stampKeys.cards(person.id),
     queryFn: ({ signal }) =>
-      stampRequest<StampCard[]>(
-        `/api/stamp-cards/people/${encodeURIComponent(person.id)}`,
-
-        signal,
-      ),
+      listPersonStampCards(person.id, { request: adminTransport(m.stamp_error()), signal }),
   });
   const [reward, setReward] = useState<StampReward | null>(null);
   return (

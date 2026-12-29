@@ -1,3 +1,5 @@
+import { adminTransport } from "@/lib/api/adminApi";
+import { getOrganizationTranslationCapabilities } from "@/api-client/organizations";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import OrganizationTranslationSuggestion from "@/components/OrganizationTranslationSuggestion";
 import OrganizationLogoUpload from "@/components/OrganizationLogoUpload";
@@ -50,6 +52,13 @@ interface OrganizationModalProps {
   /** An uploaded logo changed the organisation on the server. */
   onLogoSaved: () => void;
   onHide: () => void;
+}
+
+function loadTranslationCapabilities(signal: AbortSignal) {
+  return getOrganizationTranslationCapabilities({
+    request: adminTransport(m.admin_api_request_failed()),
+    signal,
+  });
 }
 
 export default function OrganizationModal({
@@ -406,6 +415,7 @@ export default function OrganizationModal({
                         <OrganizationTranslationSuggestion
                           key={`${show}-${initial?.id ?? "new"}-${language}`}
                           url="/api/organizations/translation"
+                          loadCapabilities={loadTranslationCapabilities}
 
                           source="nl"
                           target={language}

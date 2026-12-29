@@ -1,11 +1,12 @@
+import { listEvents } from "@/api-client/events";
+import { getPersonPaymentSummary, listPeople, listPersonRegistrations } from "@/api-client/people";
 import { orderAnswersBody, type OrderAnswer } from "@/lib/editions/orderQuestions";
 import { m } from "@/paraglide/messages";
-import { adminRequest } from "@/lib/api/adminApi";
+import { adminRequest, adminTransport } from "@/lib/api/adminApi";
 import type { Event } from "@/api-types";
 import type { Registration } from "@/types/registration";
 import type {
   RegistrationOut,
-  PersonListEnvelope,
   PersonListItemOut,
   PersonOut,
   PersonSummaryOut,
@@ -56,9 +57,10 @@ function isPersonRegistrationRecord(value: unknown): value is RegistrationOut {
 }
 
 export async function fetchRegistrableEvents(): Promise<EditionEvent[]> {
-  const response = await adminRequest("/api/events?registration_required=true", {});
-
-  const data = (await response.json()) as Event[];
+  const data = await listEvents(
+    { registration_required: true },
+    { request: adminTransport(m.admin_api_request_failed()) },
+  );
   // A malformed response is an error, not "no registrable events".
   if (!Array.isArray(data)) throw new Error("Invalid /api/events response: expected an array.");
   return data;
@@ -69,13 +71,13 @@ export async function fetchAdminPersonOptions(
 
   signal?: AbortSignal,
 ): Promise<PersonOption[]> {
-  const response = await adminRequest(`/api/people?q=${encodeURIComponent(query)}&active=true`, {
-    signal,
-  });
+  const payload = await listPeople(
+    { q: query, active: true },
+    { request: adminTransport(m.admin_api_request_failed()), signal },
+  );
   // GET /api/people answers with a {items, total, limit, page} envelope (see
   // backend/app/routers/people.py). A bare array or any other shape is rejected
   // instead of being read as "no matches".
-  const payload = (await response.json()) as PersonListEnvelope;
   if (!Array.isArray(payload.items)) {
     throw new Error("Invalid /api/people response: expected {items, total, limit, page}.");
   }
@@ -110,11 +112,10 @@ export async function fetchAdminPersonRegistrations(
 
   signal?: AbortSignal,
 ): Promise<PersonRegistration[]> {
-  const response = await adminRequest(`/api/people/${encodeURIComponent(personId)}/registrations`, {
+  const raw: unknown = await listPersonRegistrations(personId, {
+    request: adminTransport(m.admin_api_request_failed()),
     signal,
   });
-
-  const raw: unknown = await response.json();
   if (!Array.isArray(raw) || !raw.every(isPersonRegistrationRecord))
     throw new Error(`Invalid registrations payload for person ${personId}.`);
 
@@ -128,14 +129,10 @@ export async function fetchPersonPaymentSummary(
 
   signal?: AbortSignal,
 ): Promise<PersonPaymentSummary> {
-  const response = await adminRequest(
-    `/api/people/${encodeURIComponent(personId)}/payment-summary`,
-    {
-      signal,
-    },
-  );
-
-  return (await response.json()) as PersonPaymentSummary;
+  return getPersonPaymentSummary(personId, {
+    request: adminTransport(m.admin_api_request_failed()),
+    signal,
+  });
 }
 
 export async function createAdminRegistration(

@@ -1,3 +1,5 @@
+import { listEmailCategories } from "@/api-client/email-categories";
+import { adminTransport } from "@/lib/api/adminApi";
 import { auditRecordId, focusAuditRecord } from "@/features/admin/shared/auditRecordLink";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -241,12 +243,7 @@ export default function EmailCategoryManagement() {
   const categories = useQuery({
     queryKey: emailConsentKeys.categories,
     queryFn: ({ signal }) =>
-      emailRequest<EmailCategory[]>(
-        "/api/email-categories",
-
-        m.email_category_load_error(),
-        signal,
-      ),
+      listEmailCategories({}, { request: adminTransport(m.email_category_load_error()), signal }),
   });
   const [editing, setEditing] = useState<EmailCategory | null | undefined>(undefined);
   const [rowError, setRowError] = useState("");

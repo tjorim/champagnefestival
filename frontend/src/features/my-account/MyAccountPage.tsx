@@ -1,9 +1,11 @@
+import { listMyOrganizations } from "@/api-client/me";
+import { bearer, publicTransport } from "@/lib/api/publicTransport";
 import { useSearch } from "@tanstack/react-router";
 import { accountTabs, useLocationChoice } from "@/hooks/useLocationChoice";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import MyMembership from "./MyMembership";
 import EmailPreferences from "./EmailPreferences";
-import MyOrganizationsSection, { type ManagedOrganization } from "./MyOrganizationsSection";
+import MyOrganizationsSection from "./MyOrganizationsSection";
 import { signOutVisitorSession, type GuestRegistration } from "@/lib/api/publicRegistrationApi";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -80,15 +82,11 @@ export default function MyAccountPage() {
     enabled: isAuthenticated || emailRegistrations !== null,
     gcTime: 0,
     retry: false,
-    queryFn: async ({ signal }): Promise<ManagedOrganization[]> => {
-      const accessToken = getAccessToken();
-      const response = await fetch("/api/me/organizations", {
+    queryFn: ({ signal }) =>
+      listMyOrganizations({
+        request: publicTransport(() => new Error(m.manager_error()), bearer(getAccessToken())),
         signal,
-        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-      });
-      if (!response.ok) throw new Error(m.manager_error());
-      return response.json();
-    },
+      }),
   });
   const organizations =
     !isAuthenticated && emailRegistrations === null ? [] : (organizationsQuery.data ?? []);

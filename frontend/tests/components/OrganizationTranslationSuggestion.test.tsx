@@ -1,3 +1,5 @@
+import { getOrganizationTranslationCapabilities } from "@/api-client/organizations";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import { jsonResponse } from "@/mocks/response";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -13,6 +15,11 @@ import type { Organization } from "@/api-types";
 const url = "/api/organizations/translation";
 const props = {
   url,
+  loadCapabilities: (signal: AbortSignal) =>
+    getOrganizationTranslationCapabilities({
+      request: publicTransport(failedToLoad("translation capabilities")),
+      signal,
+    }),
   headers: () => ({}),
   source: "nl",
   target: "en",

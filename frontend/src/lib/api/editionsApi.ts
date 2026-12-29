@@ -1,16 +1,13 @@
+import { listEditions } from "@/api-client/editions";
 import type { Edition, EditionCreate, EditionLineupEntryIn } from "@/api-types";
 import { m } from "@/paraglide/messages";
-import { adminRequest } from "./adminApi";
+import { adminListTransport, adminRequest } from "./adminApi";
 
 export async function fetchEditions(): Promise<Edition[]> {
-  const response = await adminRequest(
-    "/api/editions?include_not_current=true",
-    {},
-    m.admin_api_load_editions(),
+  return listEditions(
+    { include_not_current: true },
+    { request: adminListTransport(m.admin_api_load_editions()) },
   );
-
-  const data = (await response.json()) as Edition[];
-  return Array.isArray(data) ? data : [];
 }
 
 export async function saveEdition(

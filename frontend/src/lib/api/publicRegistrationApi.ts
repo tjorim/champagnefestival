@@ -1,3 +1,7 @@
+import { lookupCheckIn } from "@/api-client/check-in";
+import { listClaimableRegistrations, listMyRegistrations } from "@/api-client/me";
+import { getVisitorSessionStatus as readVisitorSessionStatus } from "@/api-client/visitor-sessions";
+import { bearer, failedToLoad, publicTransport, ResponseError } from "@/lib/api/publicTransport";
 import { getStoredAccessToken } from "@/config/oidc";
 import type {
   CheckInGuestOut,
@@ -22,32 +26,24 @@ export class CheckInError extends Error {
   }
 }
 
+async function checkInLookupError(response: Response): Promise<CheckInError> {
+  if (response.status === 401) return new CheckInError("invalid_token", m.checkin_invalid_token());
+  if (response.status === 404) return new CheckInError("not_found", m.checkin_not_found());
+  return new CheckInError(
+    "request_failed",
+    apiErrorMessage(await apiErrorFromResponse(response, m.checkin_error()), m.checkin_error()),
+  );
+}
+
 export async function fetchCheckInRegistration(
   registrationId: string,
   checkInToken: string,
 ): Promise<CheckInData> {
-  const response = await fetch(`/api/check-in/${encodeURIComponent(registrationId)}/lookup`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token: checkInToken }),
-  });
-
-  if (response.status === 401) {
-    throw new CheckInError("invalid_token", m.checkin_invalid_token());
-  }
-
-  if (response.status === 404) {
-    throw new CheckInError("not_found", m.checkin_not_found());
-  }
-
-  if (!response.ok) {
-    throw new CheckInError(
-      "request_failed",
-      apiErrorMessage(await apiErrorFromResponse(response, m.checkin_error()), m.checkin_error()),
-    );
-  }
-
-  return (await response.json()) as CheckInGuestOut;
+  return lookupCheckIn(
+    registrationId,
+    { token: checkInToken },
+    { request: publicTransport(checkInLookupError) },
+  );
 }
 
 export async function submitCheckIn(
@@ -165,24 +161,25 @@ function parseRegistrationLookupRequestAccepted(
   return value as RegistrationLookupRequestAcceptedResponse;
 }
 
+function registrationLookupError({ status }: Response): RegistrationLookupError {
+  return status === 401
+    ? new RegistrationLookupError("invalid_token", m.my_registrations_invalid_token())
+    : new RegistrationLookupError("request_failed", m.my_registrations_error());
+}
+
 async function parseRegistrationLookupResponse(response: Response): Promise<GuestRegistration[]> {
-  if (!response.ok) {
-    throw new RegistrationLookupError(
-      response.status === 401 ? "invalid_token" : "request_failed",
-      response.status === 401 ? m.my_registrations_invalid_token() : m.my_registrations_error(),
-    );
-  }
+  if (!response.ok) throw registrationLookupError(response);
 
   const data = parseGuestRegistrationsResponse(await response.json());
   return data;
 }
 
 export async function fetchOwnedRegistrations(accessToken: string): Promise<GuestRegistration[]> {
-  const response = await fetch("/api/me/registrations", {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-
-  return parseRegistrationLookupResponse(response);
+  return parseGuestRegistrationsResponse(
+    await listMyRegistrations({
+      request: publicTransport(registrationLookupError, bearer(accessToken)),
+    }),
+  );
 }
 
 /** Preview registrations under the caller's own verified email — read-only,
@@ -191,11 +188,11 @@ export async function fetchOwnedRegistrations(accessToken: string): Promise<Gues
 export async function fetchClaimableRegistrations(
   accessToken: string,
 ): Promise<GuestRegistration[]> {
-  const response = await fetch("/api/me/registrations/claimable", {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-
-  return parseRegistrationLookupResponse(response);
+  return parseGuestRegistrationsResponse(
+    await listClaimableRegistrations({
+      request: publicTransport(registrationLookupError, bearer(accessToken)),
+    }),
+  );
 }
 
 /** Link the registrations previewed by `fetchClaimableRegistrations` — only
@@ -277,16 +274,23 @@ export async function redeemVisitorMagicLink(token: string): Promise<GuestRegist
 }
 
 export async function fetchOwnedRegistrationsViaSession(): Promise<GuestRegistration[]> {
-  const response = await fetch("/api/me/registrations");
-  return parseRegistrationLookupResponse(response);
+  return parseGuestRegistrationsResponse(
+    await listMyRegistrations({ request: publicTransport(registrationLookupError) }),
+  );
 }
 
 export type VisitorSessionStatus = ApiVisitorSessionStatus;
 
 export async function getVisitorSessionStatus(): Promise<VisitorSessionStatus> {
-  const response = await fetch("/api/visitor-sessions/status");
-  if (!response.ok) return { authenticated: false, expires_at: null };
-  return (await response.json()) as VisitorSessionStatus;
+  try {
+    return await readVisitorSessionStatus({
+      request: publicTransport(failedToLoad("the visitor session")),
+    });
+  } catch (error) {
+    // A refused read means "not signed in"; a lost connection stays an error.
+    if (error instanceof ResponseError) return { authenticated: false, expires_at: null };
+    throw error;
+  }
 }
 
 export async function signOutVisitorSession(): Promise<void> {

@@ -1,5 +1,7 @@
+import { listPeople, listPeopleByEmail } from "@/api-client/people";
+import { listVolunteers } from "@/api-client/volunteers";
 import type { Person, PersonListEnvelope, VolunteerListEnvelope } from "@/api-types";
-import { fetchJsonOrThrow } from "../api/adminApi";
+import { adminTransport } from "../api/adminApi";
 import { m } from "@/paraglide/messages";
 
 export interface PeopleListParams {
@@ -16,11 +18,15 @@ export interface PeopleListParams {
 export type PeoplePage = Omit<PersonListEnvelope, "items"> & { items: Person[] };
 
 /** Only the list contract is accepted: unsupported predicates must not be ignored. */
-export function peopleListSearchParams(params: PeopleListParams): URLSearchParams {
+function rejectUnsupportedParams(params: PeopleListParams): void {
   const allowed = ["page", "limit", "q", "sort", "sort_dir", "role", "active", "reward_due"];
   for (const key of Object.keys(params)) {
     if (!allowed.includes(key)) throw new Error(`Unsupported people list parameter: ${key}`);
   }
+}
+
+export function peopleListSearchParams(params: PeopleListParams): URLSearchParams {
+  rejectUnsupportedParams(params);
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined) search.set(key, String(value));
@@ -32,20 +38,19 @@ export async function fetchPeoplePage(
   params: PeopleListParams,
   signal: AbortSignal,
 ): Promise<PeoplePage> {
-  // Volunteers use their own endpoint so help periods belong to this bounded page.
-  const path = params.role === "volunteer" ? "/api/volunteers" : "/api/people";
-  const search = peopleListSearchParams(params);
-  if (path === "/api/volunteers") {
-    search.delete("role");
-    if (params.sort === "email" || params.sort === "registration_count") {
-      throw new Error(`Unsupported volunteer sort: ${params.sort}`);
+  rejectUnsupportedParams(params);
+  const options = { request: adminTransport(m.admin_error_load_data()), signal };
+  let payload: PersonListEnvelope | VolunteerListEnvelope;
+  if (params.role === "volunteer") {
+    // Volunteers use their own endpoint so help periods belong to this bounded page.
+    const { role: _role, sort, ...rest } = params;
+    if (sort === "email" || sort === "registration_count" || sort === "last_attended") {
+      throw new Error(`Unsupported volunteer sort: ${sort}`);
     }
+    payload = await listVolunteers({ ...rest, sort }, options);
+  } else {
+    payload = await listPeople(params, options);
   }
-  const payload = await fetchJsonOrThrow<PersonListEnvelope | VolunteerListEnvelope>(
-    `${path}?${search}`,
-    { signal },
-    m.admin_error_load_data(),
-  );
   signal.throwIfAborted();
   if (
     !Array.isArray(payload.items) ||
@@ -65,16 +70,9 @@ export async function fetchPeopleByEmail(
   excludePersonId: string,
   signal: AbortSignal,
 ): Promise<PeoplePage> {
-  const search = new URLSearchParams({
-    email,
-    exclude_person_id: excludePersonId,
-    limit: "100",
-    page: "1",
-  });
-  const page = await fetchJsonOrThrow<PersonListEnvelope>(
-    `/api/people/by-email?${search}`,
-    { signal },
-    m.admin_error_load_data(),
+  const page = await listPeopleByEmail(
+    { email, exclude_person_id: excludePersonId, limit: 100, page: 1 },
+    { request: adminTransport(m.admin_error_load_data()), signal },
   );
   signal.throwIfAborted();
   return page;

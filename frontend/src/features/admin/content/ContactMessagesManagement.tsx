@@ -1,3 +1,4 @@
+import { listContactMessages } from "@/api-client/contact";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDateTime } from "@/lib/format/dateUtils";
 import { useCallback, useMemo, useState } from "react";
@@ -7,8 +8,8 @@ import { Icon } from "@/components/Icon";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createAppColumnHelper } from "../shared/useAdminTable";
 import { m } from "@/paraglide/messages";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
-import { fetchQueuePage, queueSearchParams, queueStatus } from "../shared/adminQueue";
+import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { queueKey, queueParams, queueStatus } from "../shared/adminQueue";
 import type { AdminTableState } from "../shared/adminTableState";
 import { queryKeys } from "@/lib/query/queryKeys";
 import { AdminDataTable, type AdminTableFilter } from "../shared/AdminDataTable";
@@ -40,17 +41,14 @@ export default function ContactMessagesManagement() {
   );
 
   const useDataSource = useCallback(function useDataSource(state: AdminTableState) {
-    const query = queueSearchParams(state);
+    const params = queueParams(state);
     const page = useQuery({
-      queryKey: queryKeys.admin.contactMessagesPage(query),
+      queryKey: queryKeys.admin.contactMessagesPage(queueKey(params)),
       queryFn: ({ signal }) =>
-        fetchQueuePage<ContactMessage>(
-          "/api/contact",
-          query,
-
+        listContactMessages(params, {
+          request: adminTransport(m.admin_error_load_contact_messages()),
           signal,
-          m.admin_error_load_contact_messages(),
-        ),
+        }),
       placeholderData: keepPreviousData,
     });
     return { ...page, filters: contactMessageFilters() };

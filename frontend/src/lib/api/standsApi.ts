@@ -1,3 +1,5 @@
+import { getEditionStands } from "@/api-client/editions";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import { formatDate } from "@/lib/format/dateUtils";
 import type { StandOut, OrganizationStandsOut, EditionStandsOut } from "@/api-types";
 import { queryOptions } from "@tanstack/react-query";
@@ -15,9 +17,7 @@ export type EditionStands = EditionStandsOut;
  * of the lineup, so callers treat a failure as "no stands" rather than an error.
  */
 export async function fetchEditionStands(editionId: string): Promise<EditionStands> {
-  const res = await fetch(`/api/editions/${encodeURIComponent(editionId)}/stands`);
-  if (!res.ok) throw new Error(`Failed to load stands: ${res.status}`);
-  return (await res.json()) as EditionStands;
+  return getEditionStands(editionId, { request: publicTransport(failedToLoad("stands")) });
 }
 
 export function editionStandsQueryOptions(editionId: string) {

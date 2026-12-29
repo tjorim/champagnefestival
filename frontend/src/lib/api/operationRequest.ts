@@ -1,8 +1,16 @@
+/** What a generated operation asks its transport to send; `fetch` accepts it as it is. */
+export interface OperationInit {
+  method: string;
+  headers?: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+}
+
 /**
  * Sends one request and returns its parsed JSON body. The caller supplies it on every call, so authorization,
  * session renewal and error handling stay in the transport the screen already uses.
  */
-export type OperationTransport = <T>(url: string, init: RequestInit) => Promise<T>;
+export type OperationTransport = <T>(url: string, init: OperationInit) => Promise<T>;
 
 export interface OperationOptions {
   request: OperationTransport;
@@ -17,7 +25,7 @@ interface OperationConfig {
   /** Orval passes the operation's generated `...Params` type. */
   params?: Record<string, QueryValue | readonly QueryValue[]>;
   data?: unknown;
-  headers?: HeadersInit;
+  headers?: Record<string, string>;
 }
 
 function withQuery(url: string, params: OperationConfig["params"]): string {

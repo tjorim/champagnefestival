@@ -1,9 +1,9 @@
+import { readPlaylist } from "../signageReads";
 import { LinkIcon, PencilIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
-import type { Playlist } from "../types";
 import { AdminAddButton, RowActionButton, RowActions } from "@/components/admin/RowActions";
 import { type SignageChannelsEditor, channelPath } from "./useSignageChannelsEditor";
 
@@ -58,11 +58,9 @@ export function ChannelList({ editor }: ChannelListProps) {
                 variant="outline"
                 onClick={() =>
                   void run(async () => {
-                    const playlist = await fetchJsonOrThrow<Playlist>(
-                      `/api/signage/${encodeURIComponent(item.slug)}/playlist?locale=${getLocale()}`,
-                      {},
-                      m.signage_export_error(),
-                    );
+                    const playlist = await readPlaylist(item.slug, getLocale(), {
+                      request: adminTransport(m.signage_export_error()),
+                    });
                     const { downloadExport } = await import("../export");
                     await downloadExport(playlist, item.slug, bundle, {
                       start: m.signage_start(),

@@ -1,11 +1,15 @@
+import { listPublishedNews } from "@/api-client/news";
+import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
+import type { Locale } from "@/paraglide/runtime";
 import type { NewsItemPublicOut } from "@/api-types";
 
 /**
  * The published press mentions (#1805), newest article first, with the title and excerpt in
  * `locale`. Empty while nothing is published.
  */
-export async function fetchPublishedNews(locale: string): Promise<NewsItemPublicOut[]> {
-  const response = await fetch(`/api/news/published?locale=${encodeURIComponent(locale)}`);
-  if (!response.ok) throw new Error(`Failed to load the press mentions: ${response.status}`);
-  return (await response.json()) as NewsItemPublicOut[];
+export async function fetchPublishedNews(locale: Locale): Promise<NewsItemPublicOut[]> {
+  return listPublishedNews(
+    { locale },
+    { request: publicTransport(failedToLoad("the press mentions")) },
+  );
 }

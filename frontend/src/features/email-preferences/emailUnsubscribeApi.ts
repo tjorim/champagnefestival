@@ -1,3 +1,5 @@
+import { getUnsubscribeCategory as readUnsubscribeCategory } from "@/api-client/member-mail";
+import { publicTransport } from "@/lib/api/publicTransport";
 import { m } from "@/paraglide/messages";
 import { apiErrorFromResponse } from "@/lib/api/apiErrors";
 
@@ -7,10 +9,15 @@ export async function getUnsubscribeCategory(
   locale: string,
   signal?: AbortSignal,
 ): Promise<import("@/api-types").MemberMailUnsubscribeCategoryOut> {
-  const query = new URLSearchParams({ token, locale });
-  const response = await fetch(`/api/mail/unsubscribe/category?${query}`, { signal });
-  if (!response.ok) throw await apiErrorFromResponse(response, m.email_unsubscribe_error());
-  return response.json();
+  return readUnsubscribeCategory(
+    { token, locale },
+    {
+      request: publicTransport((response) =>
+        apiErrorFromResponse(response, m.email_unsubscribe_error()),
+      ),
+      signal,
+    },
+  );
 }
 
 /** End the consent the signed token names. Safe to repeat. */

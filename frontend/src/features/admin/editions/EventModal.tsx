@@ -1,3 +1,5 @@
+import { adminTransport } from "@/lib/api/adminApi";
+import { getEventTranslationCapabilities } from "@/api-client/events";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import OrderQuestionsEditor from "./OrderQuestionsEditor";
 import {
@@ -34,6 +36,13 @@ import { categoryLabel, useEventCategories } from "@/hooks/useCategories";
 import type { Edition } from "@/api-types";
 
 /** Longest event text the draft endpoint translates; mirrors `EVENT_TEXT_LIMIT` in the backend. */
+function loadTranslationCapabilities(signal: AbortSignal) {
+  return getEventTranslationCapabilities({
+    request: adminTransport(m.admin_api_request_failed()),
+    signal,
+  });
+}
+
 const EVENT_TRANSLATION_LIMIT = 2000;
 
 const TEXT_LANGUAGES = [
@@ -488,6 +497,7 @@ export default function EventModal({
                         <OrganizationTranslationSuggestion
                           key={`${show}-${initial?.id ?? "new"}-title-${language}`}
                           url="/api/events/translation"
+                          loadCapabilities={loadTranslationCapabilities}
 
                           maxLength={EVENT_TRANSLATION_LIMIT}
                           source="nl"
@@ -525,6 +535,7 @@ export default function EventModal({
                         <OrganizationTranslationSuggestion
                           key={`${show}-${initial?.id ?? "new"}-description-${language}`}
                           url="/api/events/translation"
+                          loadCapabilities={loadTranslationCapabilities}
 
                           maxLength={EVENT_TRANSLATION_LIMIT}
                           source="nl"
