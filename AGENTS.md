@@ -195,7 +195,8 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
 - To add or change an endpoint: give the route a `response_model` (a test enforces it; a response model derives from
   `ResponseModel` in `backend/app/schemas/base.py` so a field with a default is required in the generated type), run
   `pnpm api:generate` in `frontend/` (it needs `uv`), commit `openapi.json`, `src/api-schema/` and `src/api-client/`, and alias the
-  generated record for the screens in `frontend/src/api-types.ts`.
+  generated record for the screens in `frontend/src/api-types.ts`. Then call the generated function from the screen's
+  query or mutation, as described below; do not write the request by hand.
 - An operation ID is the route's name (`operation_id` in `backend/app/main.py`), and generated names follow it: name a
   handler `verb_noun`, unique across all routers and clear without its module (`list_announcements`, not `list_all`).
   Give a second route on the same handler its own `name=`, and never set `operation_id=`.
@@ -210,6 +211,10 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
   reads as `undefined`. Operations that do not send JSON and answer JSON or a 204 get no function:
   `frontend/scripts/api-client-filter.mjs` holds the rule and `api-client-filter.test.mjs` lists each of them, so update
   that list when you add such an endpoint.
+- `frontend/tests/lib/api/handwrittenRequests.test.ts` fails on `fetch`, `adminRequest` or any other handwritten request, and
+  on an `/api/` address, outside its list of exceptions. Uploads, downloads, the live stream and the signage player are
+  on it, each with its reason. Add an entry only for a request that no generated function can send, and remove it when it is
+  no longer needed (the test fails on that too).
 - `pnpm typecheck` runs `pnpm api:check` and fails when `src/api-schema/` or `src/api-client/` is stale; the backend test
   `test_openapi_snapshot` fails when `openapi.json` is stale. `backend/tests/test_response_models.py` fails on a JSON
   route without a documented response schema, and on an optional response field without a per-field
