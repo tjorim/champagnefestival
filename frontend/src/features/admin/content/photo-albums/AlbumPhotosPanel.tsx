@@ -4,6 +4,7 @@
  * first one is the cover) and delete them. The server resizes each upload, strips its metadata and keeps only the
  * resized renditions, and refuses an upload over the edition's budget with a reason shown here.
  */
+import { deleteAlbumPhoto, reorderAlbumPhotos, updateAlbumPhoto } from "@/api-client/photo-albums";
 
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,14 +35,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import type {
-  AlbumPhotoOut,
-  AlbumPhotoUpdate,
-  PhotoAlbumDetailOut,
-  PhotoAlbumOut,
-} from "@/api-types";
+import type { AlbumPhotoOut, AlbumPhotoUpdate, PhotoAlbumOut } from "@/api-types";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
-import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { fetchPhotoAlbumAdmin, fetchPhotoStorageAdmin } from "@/lib/api/adminFetch";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import { formatFileSize } from "@/lib/press-kit/pressKitFile";
@@ -195,21 +191,19 @@ export function AlbumPhotosPanel({
 
   const textsMutation = useMutation({
     mutationFn: ({ photoId, data }: { photoId: string; data: AlbumPhotoUpdate }) =>
-      fetchJsonOrThrow<AlbumPhotoOut>(
-        `/api/photo-albums/${encodeURIComponent(album.id)}/photos/${encodeURIComponent(photoId)}`,
-        { method: "PUT", body: JSON.stringify(data) },
-        m.admin_error_update_album_photo(),
-      ),
+      updateAlbumPhoto(album.id, photoId, data, {
+        request: adminTransport(m.admin_error_update_album_photo()),
+      }),
     onSettled: refresh,
     retry: false,
   });
 
   const reorderMutation = useMutation({
     mutationFn: (orderedIds: string[]) =>
-      fetchJsonOrThrow<PhotoAlbumDetailOut>(
-        `/api/photo-albums/${encodeURIComponent(album.id)}/photos/reorder`,
-        { method: "POST", body: JSON.stringify({ ordered_ids: orderedIds }) },
-        m.admin_error_reorder_album_photos(),
+      reorderAlbumPhotos(
+        album.id,
+        { ordered_ids: orderedIds },
+        { request: adminTransport(m.admin_error_reorder_album_photos()) },
       ),
     onSettled: refresh,
     retry: false,
@@ -217,11 +211,9 @@ export function AlbumPhotosPanel({
 
   const deleteMutation = useMutation({
     mutationFn: (photoId: string) =>
-      fetchVoidOrThrow(
-        `/api/photo-albums/${encodeURIComponent(album.id)}/photos/${encodeURIComponent(photoId)}`,
-        { method: "DELETE" },
-        m.admin_error_delete_album_photo(),
-      ),
+      deleteAlbumPhoto(album.id, photoId, {
+        request: adminTransport(m.admin_error_delete_album_photo()),
+      }),
     onSettled: refresh,
     retry: false,
   });

@@ -1,4 +1,4 @@
-import { listAreas } from "@/api-client/areas";
+import { listAreas, updateArea as updateAreaOperation } from "@/api-client/areas";
 import {
   listAuditActions,
   listAuditActors,
@@ -13,6 +13,9 @@ import {
   compareLayoutRevisions as compareLayouts,
   listLayoutRevisions,
   listLayouts,
+  previewLayoutRestore as previewLayoutRestoreOperation,
+  restoreLayoutRevision as restoreLayoutRevisionOperation,
+  saveLayoutRevision as saveLayoutRevisionOperation,
 } from "@/api-client/layouts";
 import { listNewsItems } from "@/api-client/news";
 import { getPhotoAlbum, getPhotoStorage, listPhotoAlbums } from "@/api-client/photo-albums";
@@ -26,11 +29,16 @@ import {
 } from "@/api-client/registrations";
 import { listRooms } from "@/api-client/rooms";
 import { listTableTypes } from "@/api-client/table-types";
-import { getTable, listTables } from "@/api-client/tables";
+import {
+  createTable as createTableOperation,
+  deleteTable as deleteTableOperation,
+  getTable,
+  listTables,
+  updateTable as updateTableOperation,
+} from "@/api-client/tables";
 import { listVenues } from "@/api-client/venues";
 import { getVolunteer } from "@/api-client/volunteers";
 import type {
-  AreaOut,
   AuditActorOut,
   AuditEntryOut,
   EditionAttendanceStats,
@@ -56,19 +64,12 @@ import type {
   RegistrationListEnvelope,
   Room,
   TableCreate,
-  TableOut,
   TableType,
   Venue,
 } from "@/api-types";
 import type { Registration } from "@/types/registration";
 import type { VolunteerOut } from "@/api-types";
-import {
-  downloadFileOrThrow,
-  adminListTransport,
-  adminTransport,
-  fetchJsonOrThrow,
-  fetchVoidOrThrow,
-} from "./adminApi";
+import { adminListTransport, adminTransport, downloadFileOrThrow } from "./adminApi";
 import { m } from "@/paraglide/messages";
 import { toTableRecord } from "../collections/tableOccupancy";
 
@@ -217,14 +218,9 @@ export async function createTable({
   layout_id,
   table_type_id,
 }: TableCreateInput): Promise<FloorTableRecord> {
-  const payload = await fetchJsonOrThrow<TableOut>(
-    "/api/tables",
-    {
-      method: "POST",
-
-      body: JSON.stringify({ name, x: 10, y: 10, rotation: 0, layout_id, table_type_id }),
-    },
-    m.admin_error_add_table(),
+  const payload = await createTableOperation(
+    { name, x: 10, y: 10, rotation: 0, layout_id, table_type_id },
+    { request: adminTransport(m.admin_error_add_table()) },
   );
   return toTableRecord(payload);
 }
@@ -244,23 +240,13 @@ function tableUpdateErrorMessage(changes: TableUpdateChanges): string {
 }
 
 export async function updateTable(tableId: string, changes: TableUpdateChanges): Promise<void> {
-  await fetchJsonOrThrow<TableOut>(
-    `/api/tables/${encodeURIComponent(tableId)}`,
-    {
-      method: "PUT",
-
-      body: JSON.stringify(changes),
-    },
-    tableUpdateErrorMessage(changes),
-  );
+  await updateTableOperation(tableId, changes, {
+    request: adminTransport(tableUpdateErrorMessage(changes)),
+  });
 }
 
 export async function deleteTable(tableId: string): Promise<void> {
-  await fetchVoidOrThrow(
-    `/api/tables/${encodeURIComponent(tableId)}`,
-    { method: "DELETE" },
-    m.admin_error_delete_table(),
-  );
+  await deleteTableOperation(tableId, { request: adminTransport(m.admin_error_delete_table()) });
 }
 
 /** The fields an admin can change on an existing area (the canvas edits, not the organization assignment). */
@@ -279,15 +265,9 @@ function areaUpdateErrorMessage(changes: AreaUpdateChanges): string {
 
 /** One `PUT` carrying only the changed fields (see `docs/retry-safety.md`: not retry safe). */
 export async function updateArea(areaId: string, changes: AreaUpdateChanges): Promise<void> {
-  await fetchJsonOrThrow<AreaOut>(
-    `/api/areas/${encodeURIComponent(areaId)}`,
-    {
-      method: "PUT",
-
-      body: JSON.stringify(changes),
-    },
-    areaUpdateErrorMessage(changes),
-  );
+  await updateAreaOperation(areaId, changes, {
+    request: adminTransport(areaUpdateErrorMessage(changes)),
+  });
 }
 
 export async function fetchVenues(): Promise<Venue[]> {
@@ -323,17 +303,13 @@ export async function saveLayoutRevision(
   label: string,
   changeNote?: string,
 ): Promise<LayoutRevision> {
-  return fetchJsonOrThrow<LayoutRevision>(
-    `/api/layouts/${encodeURIComponent(layoutId)}/revisions`,
+  return saveLayoutRevisionOperation(
+    layoutId,
     {
-      method: "POST",
-
-      body: JSON.stringify({
-        label,
-        ...(changeNote?.trim() ? { change_note: changeNote.trim() } : {}),
-      }),
+      label,
+      ...(changeNote?.trim() ? { change_note: changeNote.trim() } : {}),
     },
-    m.admin_error_save_layout_revision(),
+    { request: adminTransport(m.admin_error_save_layout_revision()) },
   );
 }
 
@@ -358,11 +334,9 @@ export async function previewLayoutRestore(
   layoutId: string,
   revisionNumber: number,
 ): Promise<LayoutRestorePreview> {
-  return fetchJsonOrThrow<LayoutRestorePreview>(
-    `/api/layouts/${encodeURIComponent(layoutId)}/revisions/${revisionNumber}/restore/preview`,
-    { method: "POST" },
-    m.admin_error_preview_layout_restore(),
-  );
+  return previewLayoutRestoreOperation(layoutId, revisionNumber, {
+    request: adminTransport(m.admin_error_preview_layout_restore()),
+  });
 }
 
 /** Apply a saved revision's snapshot back onto the layout's tables/areas
@@ -373,14 +347,11 @@ export async function restoreLayoutRevision(
   revisionNumber: number,
   resolveAllocations = false,
 ): Promise<LayoutWithTablesOut> {
-  return fetchJsonOrThrow<LayoutWithTablesOut>(
-    `/api/layouts/${encodeURIComponent(layoutId)}/revisions/${revisionNumber}/restore`,
-    {
-      method: "POST",
-
-      body: JSON.stringify({ resolve_allocations: resolveAllocations }),
-    },
-    m.admin_error_restore_layout_revision(),
+  return restoreLayoutRevisionOperation(
+    layoutId,
+    revisionNumber,
+    { resolve_allocations: resolveAllocations },
+    { request: adminTransport(m.admin_error_restore_layout_revision()) },
   );
 }
 

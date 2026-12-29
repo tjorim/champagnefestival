@@ -1,10 +1,10 @@
+import { createSignageChannel, updateSignageChannel } from "@/api-client/signage";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { AdminInput, AdminSelect, AdminOption, AdminCheck } from "@/components/admin/AdminFields";
-import { signageRequest } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import { m } from "@/paraglide/messages";
-import { type Channel } from "../playlistModel";
 import AdminEditorDialog from "@/components/admin/AdminEditorDialog";
 import { editionDisplayNameWithType } from "@/lib/editions/editionName";
 import { type SignageChannelsEditor } from "./useSignageChannelsEditor";
@@ -62,12 +62,10 @@ export function ChannelDialog({ editor }: ChannelDialogProps) {
             event.preventDefault();
             if (!channelValid) return;
             void run(async () => {
-              const saved = await signageRequest<Channel>(
-                `channels${channelId ? `/${channelId}` : ""}`,
-
-                channelId ? "PUT" : "POST",
-                channel,
-              );
+              const options = { request: adminTransport(m.signage_channels_error()) };
+              const saved = await (channelId
+                ? updateSignageChannel(channelId, channel, options)
+                : createSignageChannel(channel, options));
               setChannelId(saved.id);
               setChannelOpen(false);
               await refresh();

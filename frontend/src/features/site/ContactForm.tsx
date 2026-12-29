@@ -1,3 +1,5 @@
+import { publicTransport } from "@/lib/api/publicTransport";
+import { submitContact } from "@/api-client/contact";
 import { codeFromErrorBody } from "@/lib/api/apiErrors";
 import { publicFormHeaders } from "@/lib/api/publicRegistrationApi";
 import { CircleAlertIcon, SendIcon } from "lucide-react";
@@ -53,30 +55,28 @@ function contactErrorMessage(result: unknown): string {
   return m.contact_submission_error();
 }
 
+async function contactError(response: Response): Promise<ContactSubmissionError> {
+  const result: unknown = await response.json().catch(() => ({}));
+  return new ContactSubmissionError(
+    codeFromErrorBody(result) === "maintenance_mode"
+      ? m.api_error_maintenance_mode()
+      : contactErrorMessage(result),
+  );
+}
+
 async function submitContactForm(form: FormData, submissionId: string): Promise<void> {
   if (!navigator.onLine) throw new ContactSubmissionError(m.public_offline_write());
-  const response = await fetch("/api/contact", {
-    method: "POST",
-    headers: publicFormHeaders(),
-    body: JSON.stringify({
+  await submitContact(
+    {
       submission_id: submissionId,
       name: form.name,
       email: form.email,
       message: form.message,
       honeypot: form.honeypot,
       form_start_time: form.formStartTime,
-    }),
-  });
-
-  const result = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new ContactSubmissionError(
-      codeFromErrorBody(result) === "maintenance_mode"
-        ? m.api_error_maintenance_mode()
-        : contactErrorMessage(result),
-    );
-  }
+    },
+    { request: publicTransport(contactError, publicFormHeaders()) },
+  );
 }
 
 /**

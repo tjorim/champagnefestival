@@ -1,4 +1,12 @@
-import { getSignagePlaylist, listSignageSlides, listSignageTemplates } from "@/api-client/signage";
+import {
+  createSignageTemplate,
+  getSignagePlaylist,
+  listSignageSlides,
+  listSignageTemplates,
+  previewSignagePlaylist,
+  updateSignageTemplate,
+} from "@/api-client/signage";
+import type { PlaylistPreview, TemplateWrite } from "@/api-types";
 import type { OperationOptions } from "@/lib/api/operationRequest";
 import type { Locale } from "@/paraglide/runtime";
 import type { Template } from "./editorModel";
@@ -19,4 +27,25 @@ export function readSlides(options: OperationOptions) {
 
 export function readPlaylist(channel: string, locale: Locale, options: OperationOptions) {
   return getSignagePlaylist(channel, { locale }, options) as Promise<Playlist>;
+}
+
+/** Creates a template (`id` null) or replaces one. */
+export function saveTemplate(
+  id: string | null,
+  template: TemplateWrite,
+  options: OperationOptions,
+) {
+  return (
+    id === null
+      ? createSignageTemplate(template, options)
+      : updateSignageTemplate(id, template, options)
+  ) as Promise<Template>;
+}
+
+export function previewPlaylist(
+  preview: PlaylistPreview,
+  locale: Locale,
+  options: OperationOptions,
+) {
+  return previewSignagePlaylist(preview, { locale }, options) as Promise<Playlist>;
 }

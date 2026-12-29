@@ -7,6 +7,12 @@
  * published cannot be downloaded by anyone. The order is manual: the arrows send the complete new order in one
  * request, like the FAQ. A new download is an unpublished draft.
  */
+import {
+  deletePressKitItem,
+  reorderPressKitItems,
+  createPressKitItem,
+  updatePressKitItem,
+} from "@/api-client/press-kit";
 
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,12 +53,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import type { PressKitItemCreate, PressKitItemOut, PressKitItemUpdate } from "@/api-types";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
-import {
-  adminRequest,
-  downloadFileOrThrow,
-  fetchJsonOrThrow,
-  fetchVoidOrThrow,
-} from "@/lib/api/adminApi";
+import { adminRequest, adminTransport, downloadFileOrThrow } from "@/lib/api/adminApi";
 import { fetchPressKitItemsAdmin } from "@/lib/api/adminFetch";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import "./contentApiErrors";
@@ -137,15 +138,12 @@ export default function PressKitManagement() {
     mutationFn: ({
       id,
       data,
-    }: {
-      id: string | null;
-      data: PressKitItemCreate | PressKitItemUpdate;
-    }) =>
-      fetchJsonOrThrow<PressKitItemOut>(
-        id ? `/api/press-kit/${encodeURIComponent(id)}` : "/api/press-kit",
-        { method: id ? "PUT" : "POST", body: JSON.stringify(data) },
-        id ? m.admin_error_update_press_kit_item() : m.admin_error_add_press_kit_item(),
-      ),
+    }: { id: null; data: PressKitItemCreate } | { id: string; data: PressKitItemUpdate }) =>
+      id === null
+        ? createPressKitItem(data, { request: adminTransport(m.admin_error_add_press_kit_item()) })
+        : updatePressKitItem(id, data, {
+            request: adminTransport(m.admin_error_update_press_kit_item()),
+          }),
     onSettled: refresh,
     retry: false,
   });
@@ -166,10 +164,9 @@ export default function PressKitManagement() {
 
   const reorderMutation = useMutation({
     mutationFn: (orderedIds: string[]) =>
-      fetchJsonOrThrow<PressKitItemOut[]>(
-        "/api/press-kit/reorder",
-        { method: "POST", body: JSON.stringify({ ordered_ids: orderedIds }) },
-        m.admin_error_reorder_press_kit_items(),
+      reorderPressKitItems(
+        { ordered_ids: orderedIds },
+        { request: adminTransport(m.admin_error_reorder_press_kit_items()) },
       ),
     onSettled: refresh,
     retry: false,
@@ -177,11 +174,7 @@ export default function PressKitManagement() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) =>
-      fetchVoidOrThrow(
-        `/api/press-kit/${encodeURIComponent(id)}`,
-        { method: "DELETE" },
-        m.admin_error_delete_press_kit_item(),
-      ),
+      deletePressKitItem(id, { request: adminTransport(m.admin_error_delete_press_kit_item()) }),
     onSettled: refresh,
     retry: false,
   });
@@ -209,7 +202,9 @@ export default function PressKitManagement() {
 
     let saved: PressKitItemOut;
     try {
-      saved = await saveMutation.mutateAsync({ id: editingId, data: toPayload(form) });
+      saved = await saveMutation.mutateAsync(
+        editingId ? { id: editingId, data: toPayload(form) } : { id: null, data: toPayload(form) },
+      );
     } catch (err) {
       setError(apiErrorMessage(err, m.admin_content_error_save()));
       return;

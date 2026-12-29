@@ -1,7 +1,11 @@
-import { searchRegistrations } from "@/api-client/volunteer";
-import type { CheckInGuestOut, CheckInOut, VolunteerRegistrationUpdate } from "@/api-types";
+import {
+  checkInRegistrationAsVolunteer,
+  searchRegistrations,
+  updateVolunteerRegistration as updateRegistration,
+} from "@/api-client/volunteer";
+import type { CheckInOut, VolunteerRegistrationUpdate } from "@/api-types";
 import { m } from "@/paraglide/messages";
-import { adminListTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminListTransport, adminTransport } from "@/lib/api/adminApi";
 import type { CheckInData } from "@/lib/api/publicRegistrationApi";
 
 export async function searchVolunteerRegistrations(
@@ -19,14 +23,10 @@ export async function submitVolunteerCheckIn(
   registrationId: string,
   authHeaders: () => Record<string, string>,
 ): Promise<CheckInOut> {
-  return fetchJsonOrThrow<CheckInOut>(
-    `/api/volunteer/registrations/${encodeURIComponent(registrationId)}/check-in`,
-    {
-      method: "POST",
-      headers: authHeaders(),
-      body: JSON.stringify({ issue_strap: false }),
-    },
-    m.checkin_error(),
+  return checkInRegistrationAsVolunteer(
+    registrationId,
+    { issue_strap: false },
+    { request: adminTransport(m.checkin_error(), authHeaders()) },
   );
 }
 
@@ -46,11 +46,7 @@ export async function updateVolunteerRegistration(
     body.strap_issued = payload.strap_issued;
   }
 
-  const registration = await fetchJsonOrThrow<CheckInGuestOut>(
-    `/api/volunteer/registrations/${encodeURIComponent(registrationId)}`,
-    { method: "PUT", headers: authHeaders(), body: JSON.stringify(body) },
-    m.admin_error_update_registration(),
-  );
-
-  return registration;
+  return updateRegistration(registrationId, body, {
+    request: adminTransport(m.admin_error_update_registration(), authHeaders()),
+  });
 }

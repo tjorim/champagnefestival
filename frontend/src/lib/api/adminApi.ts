@@ -1,6 +1,6 @@
 import { getStoredAccessToken } from "@/config/oidc";
 import { m } from "@/paraglide/messages";
-import type { OperationInit, OperationTransport } from "./operationRequest";
+import { readAnswer, type OperationInit, type OperationTransport } from "./operationRequest";
 import { ApiError, apiErrorFromResponse, apiErrorMessage, hasApiErrorCode } from "./apiErrors";
 
 export const SESSION_EXPIRED_ERROR = "session_expired";
@@ -70,8 +70,14 @@ export function adminTransport(
   fallbackMessage: string,
   headers?: Record<string, string>,
 ): OperationTransport {
-  return (url, init) =>
-    fetchJsonOrThrow(url, { ...init, headers: { ...init.headers, ...headers } }, fallbackMessage);
+  return async (url, init) =>
+    readAnswer(
+      await adminRequest(
+        url,
+        { ...init, headers: { ...init.headers, ...headers } },
+        fallbackMessage,
+      ),
+    );
 }
 
 /** {@link adminTransport} for a list: an answer that is not a list reads as an empty one. */
@@ -84,14 +90,6 @@ export function adminListTransport(
     const payload = await request<T>(url, init);
     return Array.isArray(payload) ? payload : ([] as T);
   };
-}
-
-export async function fetchVoidOrThrow(
-  url: string,
-  options: RequestInit,
-  fallbackMessage: string,
-): Promise<void> {
-  await adminRequest(url, options, fallbackMessage);
 }
 
 /** Fetch a CSV (or other file) response and trigger a browser download. */
@@ -116,25 +114,6 @@ export async function downloadFileOrThrow(
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(objectUrl), 100);
-}
-
-/** Signage writes are explicit and never automatically retried (docs/retry-safety.md). */
-export function signageRequest<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
-  return fetchJsonOrThrow<T>(
-    `/api/signage/${path}`,
-    {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
-    },
-    m.signage_channels_error(),
-  );
 }
 
 /** An uncertain write may have succeeded: preserve the caller's reconciliation guidance. */

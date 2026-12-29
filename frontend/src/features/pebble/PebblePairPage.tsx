@@ -1,3 +1,5 @@
+import { bearer, publicTransport } from "@/lib/api/publicTransport";
+import { createPebbleToken } from "@/api-client/me";
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
@@ -41,12 +43,12 @@ export default function PebblePairPage() {
 
     const pair = async () => {
       try {
-        const response = await fetch("/api/me/pebble-token", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${accessToken}` },
+        const result = await createPebbleToken({
+          request: publicTransport(
+            (response) => apiErrorFromResponse(response, m.pebble_pair_error()),
+            bearer(accessToken),
+          ),
         });
-        if (!response.ok) throw await apiErrorFromResponse(response, m.pebble_pair_error());
-        const result = (await response.json()) as import("@/api-types").PebbleAccessTokenOut;
         if (!result.token) throw new Error("Pairing response did not include a token");
         const payload = encodeURIComponent(JSON.stringify({ accessToken: result.token }));
         window.location.href = `pebblejs://close#${payload}`;

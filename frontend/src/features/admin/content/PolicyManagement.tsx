@@ -1,4 +1,11 @@
-import { getPolicy } from "@/api-client/policies";
+import {
+  createPolicyDraft,
+  discardPolicyDraft,
+  getPolicy,
+  publishPolicyDraft,
+  renderPolicyPreview,
+  updatePolicyDraft,
+} from "@/api-client/policies";
 import { ActorName } from "@/components/admin/ActorName";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDateTime, formatDate } from "@/lib/format/dateUtils";
@@ -23,7 +30,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 
-import { adminTransport, fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 import { m } from "@/paraglide/messages";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
@@ -156,11 +163,7 @@ export default function PolicyManagement() {
     }
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      fetchJsonOrThrow<import("@/api-types").PolicyRenderOut>(
-        "/api/policies/render",
-        { method: "POST", body: JSON.stringify({ markdown }) },
-        m.admin_error_render_preview(),
-      )
+      renderPolicyPreview({ markdown }, { request: adminTransport(m.admin_error_render_preview()) })
         .then((result) => {
           if (!cancelled) setPreview(result.html);
         })
@@ -176,14 +179,10 @@ export default function PolicyManagement() {
 
   const createDraft = useMutation({
     mutationFn: (sourceVersionNumber?: number) =>
-      fetchJsonOrThrow<PolicyVersion>(
-        `/api/policies/${POLICY_KEY}/draft`,
-        {
-          method: "POST",
-
-          body: JSON.stringify({ source_version_number: sourceVersionNumber ?? null }),
-        },
-        m.admin_error_create_draft(),
+      createPolicyDraft(
+        POLICY_KEY,
+        { source_version_number: sourceVersionNumber ?? null },
+        { request: adminTransport(m.admin_error_create_draft()) },
       ),
     onSuccess: () => void refresh(),
     retry: false,
@@ -191,19 +190,15 @@ export default function PolicyManagement() {
 
   const saveDraft = useMutation({
     mutationFn: (payload: typeof emptyDraftForm) =>
-      fetchJsonOrThrow<PolicyVersion>(
-        `/api/policies/${POLICY_KEY}/draft`,
+      updatePolicyDraft(
+        POLICY_KEY,
         {
-          method: "PUT",
-
-          body: JSON.stringify({
-            content_nl: payload.nl || null,
-            content_en: payload.en || null,
-            content_fr: payload.fr || null,
-            change_summary: payload.changeSummary || null,
-          }),
+          content_nl: payload.nl || null,
+          content_en: payload.en || null,
+          content_fr: payload.fr || null,
+          change_summary: payload.changeSummary || null,
         },
-        m.admin_error_save_draft(),
+        { request: adminTransport(m.admin_error_save_draft()) },
       ),
     onSuccess: () => void refresh(),
     retry: false,
@@ -211,22 +206,18 @@ export default function PolicyManagement() {
 
   const discardDraft = useMutation({
     mutationFn: () =>
-      fetchVoidOrThrow(
-        `/api/policies/${POLICY_KEY}/draft`,
-        { method: "DELETE" },
-        m.admin_error_discard_draft_request(),
-      ),
+      discardPolicyDraft(POLICY_KEY, {
+        request: adminTransport(m.admin_error_discard_draft_request()),
+      }),
     onSuccess: () => void refresh(),
     retry: false,
   });
 
   const publishDraft = useMutation({
     mutationFn: () =>
-      fetchJsonOrThrow<PolicyVersion>(
-        `/api/policies/${POLICY_KEY}/draft/publish`,
-        { method: "POST" },
-        m.admin_error_publish_draft_request(),
-      ),
+      publishPolicyDraft(POLICY_KEY, {
+        request: adminTransport(m.admin_error_publish_draft_request()),
+      }),
     onSuccess: () => void refresh(),
     retry: false,
   });

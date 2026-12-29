@@ -1,9 +1,15 @@
-import { listProducts } from "@/api-client/products";
+import {
+  createProduct,
+  deleteProduct,
+  listProducts,
+  previewProduct,
+  updateProduct,
+} from "@/api-client/products";
 import type { Product, ProductCreate, ProductUpdate } from "@/api-types";
 import type { ProductChangePreviewOut as ProductChangePreview } from "@/api-types";
 import type { Language, LocalizedText } from "@/components/admin/LocalizedFields";
 import { m } from "@/paraglide/messages";
-import { adminListTransport, adminRequest } from "./adminApi";
+import { adminListTransport, adminTransport } from "./adminApi";
 
 /**
  * `<field>_nl/_fr/_en` request fields for a per-language text; a blank
@@ -41,11 +47,8 @@ export type ProductWrite = Pick<
 };
 
 export type { ProductChangePreview };
-function productWriteBody(
-  payload: ProductWrite,
-): ProductUpdate & Partial<Pick<ProductCreate, "event_id">> {
+function productFields(payload: ProductWrite) {
   return {
-    ...(!payload.id ? { event_id: payload.eventId } : {}),
     ...localizedBody("name", payload.name),
     ...localizedBody("description", payload.description),
     price: payload.price,
@@ -55,45 +58,34 @@ function productWriteBody(
     ...(payload.unit !== undefined ? { unit: payload.unit } : {}),
     ...(payload.stock !== undefined ? { stock: payload.stock } : {}),
     ...(payload.inclusions !== undefined ? { inclusions: payload.inclusions } : {}),
-    ...(payload.id
-      ? {
-          update_existing_contents: payload.updateExistingContents ?? false,
-          update_existing_prices: payload.updateExistingPrices ?? false,
-          confirm_shortage: payload.confirmShortage ?? false,
-          preview_token: payload.previewToken,
-        }
-      : {}),
   };
 }
-export async function previewEventProduct(payload: ProductWrite): Promise<ProductChangePreview> {
-  const response = await adminRequest(
-    `/api/products/${payload.id}/preview`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(productWriteBody(payload)),
-    },
-    m.admin_content_error_save(),
-  );
-  return response.json();
+
+/** The fields plus what an update may change on existing bookings. */
+function productUpdate(payload: ProductWrite): ProductUpdate {
+  return {
+    ...productFields(payload),
+    update_existing_contents: payload.updateExistingContents ?? false,
+    update_existing_prices: payload.updateExistingPrices ?? false,
+    confirm_shortage: payload.confirmShortage ?? false,
+    preview_token: payload.previewToken,
+  };
+}
+
+export async function previewEventProduct(
+  payload: ProductWrite & { id: string },
+): Promise<ProductChangePreview> {
+  return previewProduct(payload.id, productUpdate(payload), {
+    request: adminTransport(m.admin_content_error_save()),
+  });
 }
 export async function saveEventProduct(payload: ProductWrite): Promise<Product> {
-  const response = await adminRequest(
-    payload.id ? `/api/products/${payload.id}` : "/api/products",
-    {
-      method: payload.id ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(productWriteBody(payload)),
-    },
-    m.admin_content_error_save(),
-  );
-  return (await response.json()) as Product;
+  const options = { request: adminTransport(m.admin_content_error_save()) };
+  return payload.id
+    ? updateProduct(payload.id, productUpdate(payload), options)
+    : createProduct({ event_id: payload.eventId, ...productFields(payload) }, options);
 }
 
 export async function deleteEventProduct(productId: string): Promise<void> {
-  await adminRequest(
-    `/api/products/${productId}`,
-    { method: "DELETE" },
-    m.admin_content_error_save(),
-  );
+  await deleteProduct(productId, { request: adminTransport(m.admin_content_error_save()) });
 }

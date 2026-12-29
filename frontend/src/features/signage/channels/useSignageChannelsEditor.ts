@@ -1,16 +1,16 @@
 import { listEditions } from "@/api-client/editions";
-import { listSignageChannels } from "@/api-client/signage";
-import { readSlides, readTemplates } from "../signageReads";
+import {
+  listSignageChannels,
+  deleteSignageChannel,
+  deleteSignageSlide,
+  reorderSignageChannelSlides,
+} from "@/api-client/signage";
+import { readSlides, readTemplates } from "../signageApi";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
-import {
-  adminTransport,
-  signageRequest,
-  signageOperationErrorMessage,
-  fetchVoidOrThrow,
-} from "@/lib/api/adminApi";
+import { adminTransport, signageOperationErrorMessage } from "@/lib/api/adminApi";
 import { m } from "@/paraglide/messages";
 import { missingBindings } from "../editorModel";
 import {
@@ -213,10 +213,15 @@ export function useSignageChannelsEditor() {
     resetPreview();
   }
   function move(from: number, to: number) {
+    if (!channelId) return;
     void run(async () => {
-      await signageRequest(`channels/${channelId}/reorder`, "POST", {
-        ordered_ids: moveSlide(rows, from, to).map((item) => item.id),
-      });
+      await reorderSignageChannelSlides(
+        channelId,
+        {
+          ordered_ids: moveSlide(rows, from, to).map((item) => item.id),
+        },
+        { request: adminTransport(m.signage_channels_error()) },
+      );
       setDraft(null);
       resetPreview();
       await refresh();
@@ -238,11 +243,9 @@ export function useSignageChannelsEditor() {
       await run(() => remove(resource, id));
   }
   async function remove(resource: "channels" | "slides", id: string) {
-    await fetchVoidOrThrow(
-      `/api/signage/${resource}/${id}`,
-      { method: "DELETE" },
-      m.signage_channels_error(),
-    );
+    await (resource === "channels" ? deleteSignageChannel : deleteSignageSlide)(id, {
+      request: adminTransport(m.signage_channels_error()),
+    });
     if (resource === "channels") selectChannel();
     else {
       setDraft(null);

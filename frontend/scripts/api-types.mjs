@@ -8,7 +8,7 @@
 // `check` needs no Python, so `pnpm typecheck` can run it anywhere. The backend tests fail when openapi.json
 // no longer matches the application, so the two checks together catch a stale type in either place.
 // Orval (see `orval.config.mjs`) always writes to a scratch directory; `generate` replaces the committed files
-// only after it succeeded, which also drops the file of a schema or tag that left the API.
+// only after it succeeded, which also drops the file of a schema or operation that left the API.
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -20,8 +20,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tagFiles } from "./api-client-filter.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const source = join(root, "src");
@@ -37,17 +38,22 @@ function generate(output) {
   run("pnpm", ["exec", "orval", "--config", "orval.config.mjs"], {
     env: { ...process.env, API_OUTPUT_DIR: output },
   });
+  for (const [name, text] of tagFiles(JSON.parse(readFileSync(snapshot, "utf8")))) {
+    writeFileSync(join(output, "api-client", name), text);
+  }
   for (const directory of directories) {
     if (read(join(output, directory)).size === 0) throw new Error(`Orval wrote no ${directory}/.`);
   }
 }
 
-// File name -> contents, so two directories compare without caring how they were written.
+// Relative file name -> contents, so two directories compare without caring how they were written.
 function read(directory) {
   const files = new Map();
   if (existsSync(directory)) {
-    for (const name of readdirSync(directory).sort()) {
-      files.set(name, readFileSync(join(directory, name), "utf8"));
+    for (const entry of readdirSync(directory, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const file = join(entry.parentPath, entry.name);
+      files.set(relative(directory, file), readFileSync(file, "utf8"));
     }
   }
   return files;

@@ -1,12 +1,17 @@
-import { listStampCardTypes } from "@/api-client/stamp-cards";
-import { getSettings } from "@/api-client/settings";
+import {
+  listStampCardTypes,
+  archiveStampCardType,
+  createStampCardType,
+  restoreStampCardType,
+  updateStampCardType,
+} from "@/api-client/stamp-cards";
+import { getSettings, updateSettings } from "@/api-client/settings";
 import { adminTransport } from "@/lib/api/adminApi";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import {
   stampKeys,
-  stampRequest,
   stampTypeName,
   stampTypeNameText,
   type StampCardType,
@@ -74,21 +79,19 @@ function TypeEditor({
         reward_label_en,
         box_count,
       } = draft;
-      await stampRequest(
-        `/api/stamp-cards/types${value ? `/${encodeURIComponent(value.id)}` : ""}`,
-
-        undefined,
-        {
-          name_nl,
-          name_fr,
-          name_en,
-          reward_label_nl,
-          reward_label_fr,
-          reward_label_en,
-          box_count,
-        },
-        value ? "PUT" : "POST",
-      );
+      const body = {
+        name_nl,
+        name_fr,
+        name_en,
+        reward_label_nl,
+        reward_label_fr,
+        reward_label_en,
+        box_count,
+      };
+      const options = { request: adminTransport(m.stamp_error()) };
+      await (value
+        ? updateStampCardType(value.id, body, options)
+        : createStampCardType(body, options));
       await client.invalidateQueries({ queryKey: stampKeys.types });
       onClose();
     } catch (err) {
@@ -185,12 +188,9 @@ export default function StampCardTypes() {
     setBusy(true);
     setError("");
     try {
-      await stampRequest(
-        "/api/settings",
-
-        undefined,
+      await updateSettings(
         { stamp_card_type_id: id || null },
-        "PUT",
+        { request: adminTransport(m.stamp_error()) },
       );
       await client.invalidateQueries({ queryKey: queryKeys.admin.settings });
     } catch (err) {
@@ -205,12 +205,9 @@ export default function StampCardTypes() {
     setBusy(true);
     setError("");
     try {
-      await stampRequest(
-        `/api/stamp-cards/types/${encodeURIComponent(type.id)}/${archived ? "archive" : "restore"}`,
-        undefined,
-        undefined,
-        "POST",
-      );
+      await (archived ? archiveStampCardType : restoreStampCardType)(type.id, {
+        request: adminTransport(m.stamp_error()),
+      });
       await client.invalidateQueries({ queryKey: stampKeys.types });
     } catch (err) {
       setError(apiErrorMessage(err, archived ? m.stamp_error_archive() : m.stamp_error_restore()));

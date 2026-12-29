@@ -1,5 +1,4 @@
-import type { TranslationCapabilities } from "@/api-types";
-import { adminRequest } from "@/lib/api/adminApi";
+import type { TranslationCapabilities, TranslationDraft, TranslationRequest } from "@/api-types";
 import { useEffect, useLayoutEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -9,9 +8,9 @@ import { ApiError } from "@/lib/api/apiErrors";
 import { captureAdminOrganizationsFence } from "@/lib/collections/adminOrganizationsCollection";
 
 export default function OrganizationTranslationSuggestion({
-  url,
+  scope,
   loadCapabilities,
-  headers,
+  suggestDraft,
   source,
   target,
   text,
@@ -20,12 +19,14 @@ export default function OrganizationTranslationSuggestion({
   admin = false,
   maxLength = 600,
 }: {
-  url: string;
-  /** Reads which languages the endpoint at `url` can draft. */
+  /** Which record or form the drafts are for; a draft that arrives after it changed is dropped. */
+  scope: string;
+  /** Reads which languages can be drafted. */
   loadCapabilities: (signal: AbortSignal) => Promise<TranslationCapabilities>;
-  headers?: () => Record<string, string>;
-  source: string;
-  target: string;
+  /** Asks for a draft; a refused request must throw an `ApiError`. */
+  suggestDraft: (request: TranslationRequest, signal: AbortSignal) => Promise<TranslationDraft>;
+  source: TranslationRequest["source"];
+  target: TranslationRequest["target"];
   text: string;
   targetText: string;
   onDraft: (text: string) => void;
@@ -37,13 +38,13 @@ export default function OrganizationTranslationSuggestion({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
-  const latest = useRef({ source, target, text, targetText, url });
+  const latest = useRef({ source, target, text, targetText, scope });
   useLayoutEffect(() => {
-    latest.current = { source, target, text, targetText, url };
-  }, [source, target, text, targetText, url]);
+    latest.current = { source, target, text, targetText, scope };
+  }, [source, target, text, targetText, scope]);
   useEffect(() => () => request.current?.abort(), []);
   const capabilities = useQuery({
-    queryKey: ["translation-capabilities", instance, url],
+    queryKey: ["translation-capabilities", instance, scope],
     retry: false,
     gcTime: 0,
     queryFn: ({ signal }) => loadCapabilities(signal),
@@ -64,22 +65,10 @@ export default function OrganizationTranslationSuggestion({
     setPending(true);
     setError("");
     try {
-      const response = await (headers ? fetch : adminRequest)(url, {
-        method: "POST",
-        headers: { ...headers?.(), "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          text: snapshot.text,
-          source: snapshot.source,
-          target: snapshot.target,
-        }),
-      });
-      if (!response.ok) {
-        throw new Error(
-          response.status === 429 ? m.translation_rate_limit() : m.translation_error(),
-        );
-      }
-      const draft = (await response.json()) as import("@/api-types").TranslationDraft;
+      const draft = await suggestDraft(
+        { text: snapshot.text, source: snapshot.source, target: snapshot.target },
+        controller.signal,
+      );
       if (controller.signal.aborted || !isCurrent()) return;
       if (
         Object.entries(snapshot).some(
@@ -93,8 +82,7 @@ export default function OrganizationTranslationSuggestion({
     } catch (failure) {
       if (!controller.signal.aborted && isCurrent()) {
         setError(
-          (failure instanceof ApiError && failure.status === 429) ||
-            (failure instanceof Error && failure.message === m.translation_rate_limit())
+          failure instanceof ApiError && failure.status === 429
             ? m.translation_rate_limit()
             : m.translation_error(),
         );

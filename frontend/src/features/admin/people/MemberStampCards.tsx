@@ -1,4 +1,4 @@
-import { listPersonStampCards } from "@/api-client/stamp-cards";
+import { listPersonStampCards, setStampCardReward } from "@/api-client/stamp-cards";
 import { adminTransport } from "@/lib/api/adminApi";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDate } from "@/lib/format/dateUtils";
@@ -6,13 +6,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
-import {
-  stampKeys,
-  stampLabel,
-  stampLabelText,
-  stampRequest,
-  type StampReward,
-} from "@/lib/editions/stampCards";
+import { stampKeys, stampLabel, stampLabelText, type StampReward } from "@/lib/editions/stampCards";
 import { queryKeys } from "@/lib/query/queryKeys";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
@@ -114,12 +108,10 @@ export default function MemberStampCards({
           errorFallback={m.stamp_error()}
           onHide={() => setReward(null)}
           onConfirm={async () => {
-            await stampRequest(
-              `/api/stamp-cards/rewards/${encodeURIComponent(reward.id)}`,
-
-              undefined,
+            await setStampCardReward(
+              reward.id,
               { handed_out: !reward.handed_out_at },
-              "PUT",
+              { request: adminTransport(m.stamp_error()) },
             );
             await client.invalidateQueries({ queryKey: queryKeys.admin.people });
           }}

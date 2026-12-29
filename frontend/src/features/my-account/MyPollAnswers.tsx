@@ -1,3 +1,4 @@
+import type { Locale } from "@/paraglide/runtime";
 import { useState, type ComponentType } from "react";
 import ScalarAnswerFields from "@/components/ScalarAnswerFields";
 import { answerMyScalarQuestion } from "@/lib/api/myVolunteerApi";
@@ -17,7 +18,7 @@ import {
 } from "@/lib/api/myVolunteerApi";
 import type { PollQuestionKind } from "@/lib/editions/pollKinds";
 
-type SaveAnswer = (action: (accessToken: string, locale: string) => Promise<MyPoll>) => void;
+type SaveAnswer = (action: (accessToken: string, locale: Locale) => Promise<MyPoll>) => void;
 
 interface AnswerInputProps {
   question: MyPollQuestion;

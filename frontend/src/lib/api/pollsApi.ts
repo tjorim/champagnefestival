@@ -1,16 +1,12 @@
-import { listPollOrders, listPollQuestions } from "@/api-client/poll-questions";
+import * as pollOptions from "@/api-client/poll-options";
+import * as pollQuestions from "@/api-client/poll-questions";
 import type { Locale } from "@/paraglide/runtime";
-import type {
-  PollOptionOut,
-  PollOptionUpdate,
-  PollQuestionOut,
-  PollQuestionUpdate,
-} from "@/api-types";
+import type { PollOptionOut, PollQuestionOut, PollQuestionUpdate } from "@/api-types";
 import type { PollOrdersOut } from "@/api-types";
 import { m } from "@/paraglide/messages";
 import type { DietaryTag } from "../editions/dietaryTags";
 import { type PollQuestionKind } from "../editions/pollKinds";
-import { adminListTransport, adminRequest, adminTransport } from "./adminApi";
+import { adminListTransport, adminTransport } from "./adminApi";
 
 export const DIETARY_TAGS: readonly DietaryTag[] = [
   "vegetarian",
@@ -19,8 +15,6 @@ export const DIETARY_TAGS: readonly DietaryTag[] = [
   "lactose_free",
   "contains_nuts",
 ];
-
-const JSON_HEADERS = { "Content-Type": "application/json" };
 
 export type { PollQuestionKind };
 
@@ -47,7 +41,7 @@ export interface PollQuestionWrite {
   descriptionEn: string;
 }
 
-function pollOptionBody(write: PollOptionWrite): PollOptionUpdate {
+function pollOptionBody(write: PollOptionWrite) {
   return {
     label_nl: write.labelNl.trim(),
     label_fr: write.labelFr.trim() || null,
@@ -68,16 +62,8 @@ function pollQuestionBody(write: PollQuestionWrite): PollQuestionUpdate {
   };
 }
 
-function jsonRequest(method: string, body: unknown) {
-  return {
-    method,
-    headers: { ...JSON_HEADERS },
-    body: JSON.stringify(body),
-  };
-}
-
 export async function fetchPollQuestions(editionId: string): Promise<PollQuestion[]> {
-  return listPollQuestions(
+  return pollQuestions.listPollQuestions(
     { edition_id: editionId },
     { request: adminListTransport(m.admin_content_error_load()) },
   );
@@ -86,28 +72,23 @@ export async function fetchPollQuestions(editionId: string): Promise<PollQuestio
 export async function createPollQuestion(
   payload: { editionId: string; kind: PollQuestionKind } & PollQuestionWrite,
 ): Promise<PollQuestion> {
-  const response = await adminRequest(
-    "/api/poll-questions",
-    jsonRequest("POST", {
+  return pollQuestions.createPollQuestion(
+    {
       edition_id: payload.editionId,
       kind: payload.kind,
       ...pollQuestionBody(payload),
-    }),
-    m.admin_content_error_save(),
+    },
+    { request: adminTransport(m.admin_content_error_save()) },
   );
-  return response.json();
 }
 
 export async function updatePollQuestion(
   questionId: string,
   write: PollQuestionWrite,
 ): Promise<PollQuestion> {
-  const response = await adminRequest(
-    `/api/poll-questions/${questionId}`,
-    jsonRequest("PUT", pollQuestionBody(write)),
-    m.admin_content_error_save(),
-  );
-  return response.json();
+  return pollQuestions.updatePollQuestion(questionId, pollQuestionBody(write), {
+    request: adminTransport(m.admin_content_error_save()),
+  });
 }
 
 /** Set when a question closes (a past time closes it now); `null` reopens it. */
@@ -115,12 +96,11 @@ export async function setPollQuestionClosing(
   questionId: string,
   closesAt: string | null,
 ): Promise<PollQuestion> {
-  const response = await adminRequest(
-    `/api/poll-questions/${questionId}`,
-    jsonRequest("PUT", { closes_at: closesAt }),
-    m.admin_content_error_save(),
+  return pollQuestions.updatePollQuestion(
+    questionId,
+    { closes_at: closesAt },
+    { request: adminTransport(m.admin_content_error_save()) },
   );
-  return response.json();
 }
 
 /** Delete a question; `confirmAnswers` is required when volunteers already answered it. */
@@ -130,10 +110,10 @@ export async function deletePollQuestion(
   confirmAnswers = false,
   notify = true,
 ): Promise<void> {
-  await adminRequest(
-    `/api/poll-questions/${questionId}?notify=${notify}${confirmAnswers ? "&confirm_answers=true" : ""}`,
-    { method: "DELETE" },
-    m.admin_content_error_save(),
+  await pollQuestions.deletePollQuestion(
+    questionId,
+    { notify, confirm_answers: confirmAnswers || undefined },
+    { request: adminTransport(m.admin_content_error_save()) },
   );
 }
 
@@ -141,13 +121,10 @@ export async function reorderPollQuestions(
   editionId: string,
   orderedIds: string[],
 ): Promise<PollQuestion[]> {
-  const response = await adminRequest(
-    "/api/poll-questions/reorder",
-    jsonRequest("POST", { edition_id: editionId, ordered_ids: orderedIds }),
-    m.admin_content_error_save(),
+  return pollQuestions.reorderPollQuestions(
+    { edition_id: editionId, ordered_ids: orderedIds },
+    { request: adminListTransport(m.admin_content_error_save()) },
   );
-  const data: PollQuestion[] = await response.json();
-  return Array.isArray(data) ? data : [];
 }
 
 /** Copy the questions (with their options) of another edition; returns the questions created. */
@@ -155,36 +132,28 @@ export async function copyPollQuestions(
   fromEditionId: string,
   toEditionId: string,
 ): Promise<PollQuestion[]> {
-  const response = await adminRequest(
-    "/api/poll-questions/copy",
-    jsonRequest("POST", { from_edition_id: fromEditionId, to_edition_id: toEditionId }),
-    m.admin_content_error_save(),
+  return pollQuestions.copyPollQuestions(
+    { from_edition_id: fromEditionId, to_edition_id: toEditionId },
+    { request: adminListTransport(m.admin_content_error_save()) },
   );
-  const data: PollQuestion[] = await response.json();
-  return Array.isArray(data) ? data : [];
 }
 
 export async function createPollOption(
   payload: { questionId: string } & PollOptionWrite,
 ): Promise<PollOption> {
-  const response = await adminRequest(
-    "/api/poll-options",
-    jsonRequest("POST", { question_id: payload.questionId, ...pollOptionBody(payload) }),
-    m.admin_content_error_save(),
+  return pollOptions.createPollOption(
+    { question_id: payload.questionId, ...pollOptionBody(payload) },
+    { request: adminTransport(m.admin_content_error_save()) },
   );
-  return response.json();
 }
 
 export async function updatePollOption(
   optionId: string,
   write: PollOptionWrite,
 ): Promise<PollOption> {
-  const response = await adminRequest(
-    `/api/poll-options/${optionId}`,
-    jsonRequest("PUT", pollOptionBody(write)),
-    m.admin_content_error_save(),
-  );
-  return response.json();
+  return pollOptions.updatePollOption(optionId, pollOptionBody(write), {
+    request: adminTransport(m.admin_content_error_save()),
+  });
 }
 
 /** Delete an option; `confirmSelections` is required when volunteers already picked it. */
@@ -194,10 +163,10 @@ export async function deletePollOption(
   confirmSelections = false,
   notify = true,
 ): Promise<void> {
-  await adminRequest(
-    `/api/poll-options/${optionId}?notify=${notify}${confirmSelections ? "&confirm_selections=true" : ""}`,
-    { method: "DELETE" },
-    m.admin_content_error_save(),
+  await pollOptions.deletePollOption(
+    optionId,
+    { notify, confirm_selections: confirmSelections || undefined },
+    { request: adminTransport(m.admin_content_error_save()) },
   );
 }
 
@@ -205,13 +174,10 @@ export async function reorderPollOptions(
   questionId: string,
   orderedIds: string[],
 ): Promise<PollOption[]> {
-  const response = await adminRequest(
-    "/api/poll-options/reorder",
-    jsonRequest("POST", { question_id: questionId, ordered_ids: orderedIds }),
-    m.admin_content_error_save(),
+  return pollOptions.reorderPollOptions(
+    { question_id: questionId, ordered_ids: orderedIds },
+    { request: adminListTransport(m.admin_content_error_save()) },
   );
-  const data: PollOption[] = await response.json();
-  return Array.isArray(data) ? data : [];
 }
 
 /** A volunteer's answer to a yes/no question; `attending` null means not answered. */
@@ -241,19 +207,16 @@ export async function setVolunteerPollOrder(
     confirmClosed: boolean;
   },
 ): Promise<void> {
-  await adminRequest(
-    `/api/poll-questions/orders/${encodeURIComponent(volunteerId)}?edition_id=${encodeURIComponent(editionId)}`,
-    jsonRequest("PUT", {
+  await pollQuestions.setVolunteerPollOrder(
+    volunteerId,
+    {
       selections: Object.entries(payload.quantities)
         .filter(([, quantity]) => quantity > 0)
         .map(([option_id, quantity]) => ({ option_id, quantity })),
-      attendance: Object.entries(payload.attendance)
-        .filter(([, answer]) => answer.attending !== null)
-        .map(([question_id, answer]) => ({
-          question_id,
-          attending: answer.attending,
-          people: answer.attending ? answer.people : 0,
-        })),
+      attendance: Object.entries(payload.attendance).flatMap(
+        ([question_id, { attending, people }]) =>
+          attending === null ? [] : [{ question_id, attending, people: attending ? people : 0 }],
+      ),
       choices: Object.entries(payload.choices).map(([question_id, option_id]) => ({
         question_id,
         option_id,
@@ -267,13 +230,14 @@ export async function setVolunteerPollOrder(
       })),
       note: payload.note.trim(),
       confirm_closed: payload.confirmClosed,
-    }),
-    m.admin_content_error_save(),
+    },
+    { edition_id: editionId },
+    { request: adminTransport(m.admin_content_error_save()) },
   );
 }
 
 export async function fetchPollOrders(editionId: string, locale: Locale): Promise<PollOrders> {
-  return listPollOrders(
+  return pollQuestions.listPollOrders(
     { edition_id: editionId, locale },
     { request: adminTransport(m.admin_content_error_load()) },
   );

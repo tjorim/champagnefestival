@@ -1,7 +1,11 @@
+import {
+  createPaymentTransaction,
+  updateRegistration as updateRegistrationOperation,
+} from "@/api-client/registrations";
 import { useMutation, type QueryClient, type QueryKey } from "@tanstack/react-query";
-import type { PaymentTransactionCreate, PaymentTransactionOut, RegistrationOut } from "@/api-types";
+import type { PaymentTransactionCreate, RegistrationUpdate } from "@/api-types";
 import { ApiError } from "@/lib/api/apiErrors";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { invalidateAdmin } from "@/lib/query/queryInvalidation";
 import { queryKeys } from "@/lib/query/queryKeys";
 
@@ -20,14 +24,9 @@ export function useRegistrationAdminMutations({
     fallbackMessage,
   }: {
     id: string;
-    payload: Record<string, unknown>;
+    payload: RegistrationUpdate;
     fallbackMessage: string;
-  }) =>
-    fetchJsonOrThrow<RegistrationOut>(
-      `/api/registrations/${id}`,
-      { method: "PUT", body: JSON.stringify(payload) },
-      fallbackMessage,
-    );
+  }) => updateRegistrationOperation(id, payload, { request: adminTransport(fallbackMessage) });
   const invalidateRegistrations = () => {
     void invalidateAdmin(queryClient, [
       queryKeys.admin.registrations,
@@ -61,11 +60,9 @@ export function useRegistrationAdminMutations({
       payload: PaymentTransactionCreate;
       fallbackMessage: string;
     }) =>
-      fetchJsonOrThrow<PaymentTransactionOut>(
-        `/api/registrations/${registrationId}/transactions`,
-        { method: "POST", body: JSON.stringify(payload) },
-        fallbackMessage,
-      ),
+      createPaymentTransaction(registrationId, payload, {
+        request: adminTransport(fallbackMessage),
+      }),
     onSettled: (_data, _error, variables) => {
       void invalidateAdmin(queryClient, [
         queryKeys.admin.registrations,

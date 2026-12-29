@@ -1,17 +1,29 @@
+import {
+  archiveVenue,
+  createVenue,
+  deleteVenue,
+  restoreVenue,
+  updateVenue,
+} from "@/api-client/venues";
+import { archiveRoom, createRoom, deleteRoom, restoreRoom, updateRoom } from "@/api-client/rooms";
+import { createLayout, deleteLayout } from "@/api-client/layouts";
+import { createArea, deleteArea, updateArea } from "@/api-client/areas";
+import {
+  archiveTableType,
+  createTableType,
+  deleteTableType,
+  restoreTableType,
+  updateTableType,
+} from "@/api-client/table-types";
 import { useMutation } from "@tanstack/react-query";
 import type {
-  AreaOut,
   AreaUpdate,
-  LayoutOut,
-  RoomOut,
   RoomUpdate,
   TableTypeCreate,
-  TableTypeOut,
   TableTypeUpdate,
-  VenueOut,
   VenueUpdate,
 } from "@/api-types";
-import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import {
   refetchAdminTables,
   type AdminTablesCollection,
@@ -77,14 +89,9 @@ export function useVenueMutations({
       lat: number | null;
       lng: number | null;
     }) =>
-      fetchJsonOrThrow<VenueOut>(
-        "/api/venues",
-        {
-          method: "POST",
-
-          body: JSON.stringify({ name, address, city, postal_code: postalCode, country, lat, lng }),
-        },
-        m.admin_error_add_venue(),
+      createVenue(
+        { name, address, city, postal_code: postalCode, country, lat, lng },
+        { request: adminTransport(m.admin_error_add_venue()) },
       ),
     ...refetchAfter(["venues"]),
     retry: false,
@@ -92,15 +99,7 @@ export function useVenueMutations({
 
   const updateVenueMutation = useMutation({
     mutationFn: ({ venueId, ...data }: { venueId: string } & VenueUpdate) =>
-      fetchJsonOrThrow<VenueOut>(
-        `/api/venues/${venueId}`,
-        {
-          method: "PUT",
-
-          body: JSON.stringify(data),
-        },
-        m.admin_content_error_save(),
-      ),
+      updateVenue(venueId, data, { request: adminTransport(m.admin_content_error_save()) }),
     ...refetchAfter(["venues"]),
     retry: false,
   });
@@ -109,22 +108,18 @@ export function useVenueMutations({
   // (docs/retry-safety.md), but nothing here retries a write.
   const setVenueArchivedMutation = useMutation({
     mutationFn: ({ venueId, archived }: { venueId: string; archived: boolean }) =>
-      fetchJsonOrThrow<VenueOut>(
-        `/api/venues/${venueId}/${archived ? "archive" : "restore"}`,
-        { method: "POST" },
-        archived ? m.admin_error_archive_venue() : m.admin_error_restore_venue(),
-      ),
+      (archived ? archiveVenue : restoreVenue)(venueId, {
+        request: adminTransport(
+          archived ? m.admin_error_archive_venue() : m.admin_error_restore_venue(),
+        ),
+      }),
     ...refetchAfter(["venues"]),
     retry: false,
   });
 
   const deleteVenueMutation = useMutation({
     mutationFn: (venueId: string) =>
-      fetchVoidOrThrow(
-        `/api/venues/${venueId}`,
-        { method: "DELETE" },
-        m.admin_error_delete_venue(),
-      ),
+      deleteVenue(venueId, { request: adminTransport(m.admin_error_delete_venue()) }),
     ...refetchAfter(["venues", "rooms", "layouts", "areas"], true),
     retry: false,
   });
@@ -143,20 +138,15 @@ export function useVenueMutations({
       lengthM: number;
       color: string;
     }) =>
-      fetchJsonOrThrow<RoomOut>(
-        "/api/rooms",
+      createRoom(
         {
-          method: "POST",
-
-          body: JSON.stringify({
-            venue_id: venueId,
-            name,
-            width_m: widthM,
-            length_m: lengthM,
-            color,
-          }),
+          venue_id: venueId,
+          name,
+          width_m: widthM,
+          length_m: lengthM,
+          color,
         },
-        m.admin_error_add_room(),
+        { request: adminTransport(m.admin_error_add_room()) },
       ),
     ...refetchAfter(["rooms"]),
     retry: false,
@@ -164,20 +154,16 @@ export function useVenueMutations({
 
   const updateRoomMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: RoomUpdate }) =>
-      fetchJsonOrThrow<RoomOut>(
-        `/api/rooms/${id}`,
+      updateRoom(
+        id,
         {
-          method: "PUT",
-
-          body: JSON.stringify({
-            ...(data.venue_id !== undefined && { venue_id: data.venue_id }),
-            ...(data.name !== undefined && { name: data.name }),
-            ...(data.width_m !== undefined && { width_m: data.width_m }),
-            ...(data.length_m !== undefined && { length_m: data.length_m }),
-            ...(data.color !== undefined && { color: data.color }),
-          }),
+          ...(data.venue_id !== undefined && { venue_id: data.venue_id }),
+          ...(data.name !== undefined && { name: data.name }),
+          ...(data.width_m !== undefined && { width_m: data.width_m }),
+          ...(data.length_m !== undefined && { length_m: data.length_m }),
+          ...(data.color !== undefined && { color: data.color }),
         },
-        m.admin_error_update_room(),
+        { request: adminTransport(m.admin_error_update_room()) },
       ),
     ...refetchAfter(["rooms"]),
     retry: false,
@@ -185,36 +171,31 @@ export function useVenueMutations({
 
   const setRoomArchivedMutation = useMutation({
     mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
-      fetchJsonOrThrow<RoomOut>(
-        `/api/rooms/${id}/${archived ? "archive" : "restore"}`,
-        { method: "POST" },
-        archived ? m.admin_error_archive_room() : m.admin_error_restore_room(),
-      ),
+      (archived ? archiveRoom : restoreRoom)(id, {
+        request: adminTransport(
+          archived ? m.admin_error_archive_room() : m.admin_error_restore_room(),
+        ),
+      }),
     ...refetchAfter(["rooms"]),
     retry: false,
   });
 
   const deleteRoomMutation = useMutation({
     mutationFn: (roomId: string) =>
-      fetchVoidOrThrow(`/api/rooms/${roomId}`, { method: "DELETE" }, m.admin_error_delete_room()),
+      deleteRoom(roomId, { request: adminTransport(m.admin_error_delete_room()) }),
     ...refetchAfter(["rooms"]),
     retry: false,
   });
 
   const createLayoutMutation = useMutation({
     mutationFn: ({ roomId, eventId, label }: { roomId: string; eventId: string; label?: string }) =>
-      fetchJsonOrThrow<LayoutOut>(
-        "/api/layouts",
+      createLayout(
         {
-          method: "POST",
-
-          body: JSON.stringify({
-            room_id: roomId,
-            event_id: eventId,
-            ...(label?.trim() ? { label: label.trim() } : {}),
-          }),
+          room_id: roomId,
+          event_id: eventId,
+          ...(label?.trim() ? { label: label.trim() } : {}),
         },
-        m.admin_error_add_layout(),
+        { request: adminTransport(m.admin_error_add_layout()) },
       ),
     ...refetchAfter(["layouts"]),
     retry: false,
@@ -222,11 +203,7 @@ export function useVenueMutations({
 
   const deleteLayoutMutation = useMutation({
     mutationFn: (layoutId: string) =>
-      fetchVoidOrThrow(
-        `/api/layouts/${layoutId}`,
-        { method: "DELETE" },
-        m.admin_error_delete_layout(),
-      ),
+      deleteLayout(layoutId, { request: adminTransport(m.admin_error_delete_layout()) }),
     ...refetchAfter(["layouts", "areas"], true),
     retry: false,
   });
@@ -283,24 +260,19 @@ export function useVenueMutations({
       y?: number;
       rotation?: number;
     }) =>
-      fetchJsonOrThrow<AreaOut>(
-        "/api/areas",
+      createArea(
         {
-          method: "POST",
-
-          body: JSON.stringify({
-            label,
-            icon,
-            layout_id: layoutId,
-            width_m: widthM,
-            length_m: lengthM,
-            x: x ?? 10,
-            y: y ?? 10,
-            rotation: rotation ?? 0,
-            organization_id: organizationId ?? null,
-          }),
+          label,
+          icon,
+          layout_id: layoutId,
+          width_m: widthM,
+          length_m: lengthM,
+          x: x ?? 10,
+          y: y ?? 10,
+          rotation: rotation ?? 0,
+          organization_id: organizationId ?? null,
         },
-        m.admin_error_add_area(),
+        { request: adminTransport(m.admin_error_add_area()) },
       ),
     ...refetchAfter(["areas"]),
     retry: false,
@@ -308,40 +280,31 @@ export function useVenueMutations({
 
   const assignAreaMutation = useMutation({
     mutationFn: ({ areaId, body }: { areaId: string; body: AreaUpdate }) =>
-      fetchJsonOrThrow<AreaOut>(
-        `/api/areas/${areaId}`,
-        { method: "PUT", body: JSON.stringify(body) },
-        m.admin_error_assign_area(),
-      ),
+      updateArea(areaId, body, { request: adminTransport(m.admin_error_assign_area()) }),
     ...refetchAfter(["areas"]),
     retry: false,
   });
 
   const deleteAreaMutation = useMutation({
     mutationFn: (areaId: string) =>
-      fetchVoidOrThrow(`/api/areas/${areaId}`, { method: "DELETE" }, m.admin_error_delete_area()),
+      deleteArea(areaId, { request: adminTransport(m.admin_error_delete_area()) }),
     ...refetchAfter(["areas"]),
     retry: false,
   });
 
   const createTableTypeMutation = useMutation({
     mutationFn: (data: TableTypeCreate) =>
-      fetchJsonOrThrow<TableTypeOut>(
-        "/api/table-types",
+      createTableType(
         {
-          method: "POST",
-
-          body: JSON.stringify({
-            name: data.name,
-            venue_id: data.venue_id,
-            shape: data.shape,
-            width_m: data.width_m,
-            length_m: data.length_m,
-            height_type: data.height_type,
-            capacity: data.capacity,
-          }),
+          name: data.name,
+          venue_id: data.venue_id,
+          shape: data.shape,
+          width_m: data.width_m,
+          length_m: data.length_m,
+          height_type: data.height_type,
+          capacity: data.capacity,
         },
-        m.admin_error_add_table_type(),
+        { request: adminTransport(m.admin_error_add_table_type()) },
       ),
     ...refetchAfter(["tableTypes"]),
     retry: false,
@@ -349,22 +312,18 @@ export function useVenueMutations({
 
   const updateTableTypeMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: TableTypeUpdate }) =>
-      fetchJsonOrThrow<TableTypeOut>(
-        `/api/table-types/${id}`,
+      updateTableType(
+        id,
         {
-          method: "PUT",
-
-          body: JSON.stringify({
-            ...(data.name !== undefined && { name: data.name }),
-            ...(data.venue_id !== undefined && { venue_id: data.venue_id }),
-            ...(data.shape !== undefined && { shape: data.shape }),
-            ...(data.width_m !== undefined && { width_m: data.width_m }),
-            ...(data.length_m !== undefined && { length_m: data.length_m }),
-            ...(data.height_type !== undefined && { height_type: data.height_type }),
-            ...(data.capacity !== undefined && { capacity: data.capacity }),
-          }),
+          ...(data.name !== undefined && { name: data.name }),
+          ...(data.venue_id !== undefined && { venue_id: data.venue_id }),
+          ...(data.shape !== undefined && { shape: data.shape }),
+          ...(data.width_m !== undefined && { width_m: data.width_m }),
+          ...(data.length_m !== undefined && { length_m: data.length_m }),
+          ...(data.height_type !== undefined && { height_type: data.height_type }),
+          ...(data.capacity !== undefined && { capacity: data.capacity }),
         },
-        m.admin_error_update_table_type(),
+        { request: adminTransport(m.admin_error_update_table_type()) },
       ),
     // A capacity change reaches the capacity of the tables of that type.
     ...refetchAfter<{ id: string; data: TableTypeUpdate }>(
@@ -376,22 +335,18 @@ export function useVenueMutations({
 
   const setTableTypeArchivedMutation = useMutation({
     mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
-      fetchJsonOrThrow<TableTypeOut>(
-        `/api/table-types/${id}/${archived ? "archive" : "restore"}`,
-        { method: "POST" },
-        archived ? m.admin_error_archive_table_type() : m.admin_error_restore_table_type(),
-      ),
+      (archived ? archiveTableType : restoreTableType)(id, {
+        request: adminTransport(
+          archived ? m.admin_error_archive_table_type() : m.admin_error_restore_table_type(),
+        ),
+      }),
     ...refetchAfter(["tableTypes"]),
     retry: false,
   });
 
   const deleteTableTypeMutation = useMutation({
     mutationFn: (typeId: string) =>
-      fetchVoidOrThrow(
-        `/api/table-types/${typeId}`,
-        { method: "DELETE" },
-        m.admin_error_delete_table_type(),
-      ),
+      deleteTableType(typeId, { request: adminTransport(m.admin_error_delete_table_type()) }),
     ...refetchAfter(["tableTypes"]),
     retry: false,
   });

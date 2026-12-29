@@ -1,5 +1,5 @@
 // Orval writes two directories from the backend's OpenAPI document: the API types (`src/api-schema/`, one file per
-// schema) and one typed function per operation (`src/api-client/`, one file per tag).
+// schema) and one typed function per operation (`src/api-client/operations/`, one file each).
 // `scripts/api-types.mjs` runs it (`pnpm api:generate` / `pnpm api:check`) and sets `API_OUTPUT_DIR` to a scratch
 // directory, so a failed generation never touches the committed files.
 //
@@ -22,8 +22,9 @@ export default {
       override: { transformer: "./scripts/api-client-filter.mjs" },
     },
     output: {
-      // Mode "tags" names each file after its tag; the target only supplies the directory.
-      target: `${output}/api-client/index.ts`,
+      // Mode "tags" writes a file per tag, and the transformer gives every operation its own tag, so a bundle
+      // only holds the operations it calls. `scripts/api-types.mjs` adds the per-tag files that screens import.
+      target: `${output}/api-client/operations/index.ts`,
       mode: "tags",
       // The functions import the types above. Orval still writes its own copy to `path`, which is discarded with
       // the scratch directory; it must not be `api-schema`, whose files it would overwrite.

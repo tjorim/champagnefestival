@@ -1,8 +1,14 @@
+import { createRegistrationAsAdmin } from "@/api-client/registrations";
 import { listEvents } from "@/api-client/events";
-import { getPersonPaymentSummary, listPeople, listPersonRegistrations } from "@/api-client/people";
+import {
+  createPerson,
+  getPersonPaymentSummary,
+  listPeople,
+  listPersonRegistrations,
+} from "@/api-client/people";
 import { orderAnswersBody, type OrderAnswer } from "@/lib/editions/orderQuestions";
 import { m } from "@/paraglide/messages";
-import { adminRequest, adminTransport } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import type { Event } from "@/api-types";
 import type { Registration } from "@/types/registration";
 import type {
@@ -90,21 +96,15 @@ export async function fetchAdminPersonOptions(
  * against that person instead of creating a second one.
  */
 export async function createAdminPerson(payload: CreatePersonPayload): Promise<PersonOption> {
-  const res = await adminRequest(
-    "/api/people",
+  return createPerson(
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: payload.name,
-        email: payload.email || null,
-        phone: payload.phone,
-        preferred_language: payload.preferredLanguage,
-      }),
+      name: payload.name,
+      email: payload.email || null,
+      phone: payload.phone,
+      preferred_language: payload.preferredLanguage,
     },
-    m.admin_people_error_create(),
+    { request: adminTransport(m.admin_people_error_create()) },
   );
-  return (await res.json()) as PersonOut;
 }
 
 export async function fetchAdminPersonRegistrations(
@@ -138,28 +138,20 @@ export async function fetchPersonPaymentSummary(
 export async function createAdminRegistration(
   payload: CreateRegistrationPayload,
 ): Promise<Registration> {
-  const res = await adminRequest(
-    "/api/registrations/admin",
+  return createRegistrationAsAdmin(
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        person_id: payload.personId,
-        event_id: payload.eventId,
-        guest_count: payload.guestCount,
-        order_items: (payload.orderItems ?? []).map((item) => ({
-          product_id: item.productId,
-          quantity: item.quantity,
-        })),
-        notes: payload.notes,
-        ...(payload.orderAnswers ? { order_answers: orderAnswersBody(payload.orderAnswers) } : {}),
-        status: "confirmed",
-        ...(payload.idempotencyKey ? { idempotency_key: payload.idempotencyKey } : {}),
-      }),
+      person_id: payload.personId,
+      event_id: payload.eventId,
+      guest_count: payload.guestCount,
+      order_items: (payload.orderItems ?? []).map((item) => ({
+        product_id: item.productId,
+        quantity: item.quantity,
+      })),
+      notes: payload.notes,
+      ...(payload.orderAnswers ? { order_answers: orderAnswersBody(payload.orderAnswers) } : {}),
+      status: "confirmed",
+      ...(payload.idempotencyKey ? { idempotency_key: payload.idempotencyKey } : {}),
     },
-    m.admin_error_create_registration(),
+    { request: adminTransport(m.admin_error_create_registration()) },
   );
-
-  const data = await res.json();
-  return data as RegistrationOut;
 }

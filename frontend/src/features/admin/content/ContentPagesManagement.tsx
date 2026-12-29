@@ -7,6 +7,8 @@
  * otherwise visitors read Dutch). The text is Markdown, previewed through the renderer and sanitiser the
  * public page and the privacy policy use.
  */
+import { renderPolicyPreview } from "@/api-client/policies";
+import { updateContentPage } from "@/api-client/content-pages";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,10 +36,10 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { ContentPageOut, ContentPageUpdate, PolicyRenderOut } from "@/api-types";
+import type { ContentPageOut, ContentPageUpdate } from "@/api-types";
 import { navigationItems, pageLinkPath } from "@/config/navigation";
 import { fetchContentPagesAdmin } from "@/lib/api/adminFetch";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import "./contentApiErrors";
 import { invalidateAdmin } from "@/lib/query/queryInvalidation";
@@ -92,11 +94,7 @@ function useMarkdownPreview(markdown: string): string {
     if (!markdown.trim()) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      fetchJsonOrThrow<PolicyRenderOut>(
-        "/api/policies/render",
-        { method: "POST", body: JSON.stringify({ markdown }) },
-        m.admin_error_render_preview(),
-      )
+      renderPolicyPreview({ markdown }, { request: adminTransport(m.admin_error_render_preview()) })
         .then((result) => {
           if (!cancelled) setRendered({ source: markdown, html: result.html });
         })
@@ -128,11 +126,9 @@ export default function ContentPagesManagement() {
 
   const saveMutation = useMutation({
     mutationFn: ({ key, data }: { key: string; data: ContentPageUpdate }) =>
-      fetchJsonOrThrow<ContentPageOut>(
-        `/api/content-pages/${encodeURIComponent(key)}`,
-        { method: "PUT", body: JSON.stringify(data) },
-        m.admin_error_update_content_page(),
-      ),
+      updateContentPage(key, data, {
+        request: adminTransport(m.admin_error_update_content_page()),
+      }),
     onSettled: () => void invalidateAdmin(queryClient, [pagesKey, queryKeys.contentPages]),
     retry: false,
   });

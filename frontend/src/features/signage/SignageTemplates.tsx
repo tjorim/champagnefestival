@@ -1,4 +1,4 @@
-import { readTemplates } from "./signageReads";
+import { readTemplates } from "./signageApi";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";

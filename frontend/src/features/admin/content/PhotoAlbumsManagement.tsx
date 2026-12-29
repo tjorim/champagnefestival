@@ -8,6 +8,7 @@
  * an album needs one before it can be published. Visitors see an album only while it is published, its edition is
  * published and it has a photo.
  */
+import { deletePhotoAlbum, createPhotoAlbum, updatePhotoAlbum } from "@/api-client/photo-albums";
 
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -46,16 +47,10 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import type {
-  Edition,
-  PhotoAlbumCreate,
-  PhotoAlbumDetailOut,
-  PhotoAlbumOut,
-  PhotoAlbumUpdate,
-} from "@/api-types";
+import type { Edition, PhotoAlbumCreate, PhotoAlbumOut, PhotoAlbumUpdate } from "@/api-types";
 import { photoCountText } from "@/features/photos/photoText";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
-import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { fetchPhotoAlbumsAdmin } from "@/lib/api/adminFetch";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import "./contentApiErrors";
@@ -152,23 +147,22 @@ export default function PhotoAlbumsManagement() {
   );
 
   const saveMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string | null; data: PhotoAlbumCreate | PhotoAlbumUpdate }) =>
-      fetchJsonOrThrow<PhotoAlbumDetailOut>(
-        id ? `/api/photo-albums/${encodeURIComponent(id)}` : "/api/photo-albums",
-        { method: id ? "PUT" : "POST", body: JSON.stringify(data) },
-        id ? m.admin_error_update_photo_album() : m.admin_error_add_photo_album(),
-      ),
+    mutationFn: ({
+      id,
+      data,
+    }: { id: null; data: PhotoAlbumCreate } | { id: string; data: PhotoAlbumUpdate }) =>
+      id === null
+        ? createPhotoAlbum(data, { request: adminTransport(m.admin_error_add_photo_album()) })
+        : updatePhotoAlbum(id, data, {
+            request: adminTransport(m.admin_error_update_photo_album()),
+          }),
     onSettled: refresh,
     retry: false,
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) =>
-      fetchVoidOrThrow(
-        `/api/photo-albums/${encodeURIComponent(id)}`,
-        { method: "DELETE" },
-        m.admin_error_delete_photo_album(),
-      ),
+      deletePhotoAlbum(id, { request: adminTransport(m.admin_error_delete_photo_album()) }),
     onSettled: refresh,
     retry: false,
   });
@@ -195,10 +189,11 @@ export default function PhotoAlbumsManagement() {
     if (!editingId && !form.editionId) return setError(m.admin_photo_album_edition_required());
     setError(null);
     try {
-      const saved = await saveMutation.mutateAsync({
-        id: editingId,
-        data: editingId ? toFields(form) : { edition_id: form.editionId, ...toFields(form) },
-      });
+      const saved = await saveMutation.mutateAsync(
+        editingId
+          ? { id: editingId, data: toFields(form) }
+          : { id: null, data: { edition_id: form.editionId, ...toFields(form) } },
+      );
       setShowModal(false);
       // A new album is empty: go straight to its photos.
       if (!editingId) setManagedId(saved.id);

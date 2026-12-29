@@ -1,3 +1,13 @@
+import {
+  createProductCategory,
+  deleteProductCategory,
+  updateProductCategory,
+} from "@/api-client/product-categories";
+import {
+  createEventCategory,
+  deleteEventCategory,
+  updateEventCategory,
+} from "@/api-client/event-categories";
 import { auditRecordId, focusAuditRecord } from "@/features/admin/shared/auditRecordLink";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 /**
@@ -43,16 +53,18 @@ import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import { m } from "@/paraglide/messages";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import type { Category } from "@/api-types";
-import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { invalidateAdmin } from "@/lib/query/queryInvalidation";
 import { AdminAddButton, RowActionButton, RowActions } from "@/components/admin/RowActions";
 
 export type CategoryKind = "event" | "product";
 
-/** What differs between the two kinds: the endpoint, the cached list and the wording. */
+/** What differs between the two kinds: the operations, the cached list and the wording. */
 const KINDS = {
   event: {
-    path: "/api/event-categories",
+    create: createEventCategory,
+    update: updateEventCategory,
+    remove: deleteEventCategory,
     queryOptions: eventCategoriesQueryOptions,
     section: () => m.admin_event_categories_section(),
     keyHelp: () => m.admin_event_category_key_help(),
@@ -60,7 +72,9 @@ const KINDS = {
     deleteConfirm: (label: string) => m.admin_event_category_delete_confirm({ label }),
   },
   product: {
-    path: "/api/product-categories",
+    create: createProductCategory,
+    update: updateProductCategory,
+    remove: deleteProductCategory,
     queryOptions: productCategoriesQueryOptions,
     section: () => m.admin_product_categories_section(),
     keyHelp: () => m.admin_product_category_key_help(),
@@ -127,27 +141,19 @@ export default function CategoryManagement({ kind }: { kind: CategoryKind }) {
   const { confirm, confirmDialog } = useConfirmDialog({ admin: true });
 
   const saveMutation = useMutation({
-    mutationFn: ({ editing, data }: { editing: string | null; data: CategoryForm }) =>
-      fetchJsonOrThrow<import("@/api-types").CategoryOut>(
-        editing ? `${config.path}/${encodeURIComponent(editing)}` : config.path,
-        {
-          method: editing ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(editing ? labelBody(data) : { key: data.key, ...labelBody(data) }),
-        },
-        m.admin_error_save_category(),
-      ),
+    mutationFn: ({ editing, data }: { editing: string | null; data: CategoryForm }) => {
+      const options = { request: adminTransport(m.admin_error_save_category()) };
+      return editing
+        ? config.update(editing, labelBody(data), options)
+        : config.create({ key: data.key, ...labelBody(data) }, options);
+    },
     onSettled: () => void invalidateAdmin(queryClient, [config.queryOptions.queryKey]),
     retry: false,
   });
 
   const deleteMutation = useMutation({
     mutationFn: (key: string) =>
-      fetchVoidOrThrow(
-        `${config.path}/${encodeURIComponent(key)}`,
-        { method: "DELETE" },
-        m.admin_error_delete_category(),
-      ),
+      config.remove(key, { request: adminTransport(m.admin_error_delete_category()) }),
     onSettled: () => void invalidateAdmin(queryClient, [config.queryOptions.queryKey]),
     retry: false,
   });

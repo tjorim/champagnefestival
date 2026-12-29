@@ -1,10 +1,10 @@
+import { previewPlaylist } from "../signageApi";
 import { Button } from "@/components/ui/button";
 import { AdminInput } from "@/components/admin/AdminFields";
-import { signageRequest } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { localSchedule, type SlideDraft } from "../playlistModel";
-import type { Playlist } from "../types";
 import { type SignageChannelsEditor } from "./useSignageChannelsEditor";
 import { Field, Preview } from "./ChannelParts";
 
@@ -61,12 +61,9 @@ export function PreviewControls({ editor }: PreviewControlsProps) {
               items.push(item);
             }
             setPreview(
-              await signageRequest<Playlist>(
-                `preview?locale=${getLocale()}`,
-
-                "POST",
-                { channel, slides: items, at },
-              ),
+              await previewPlaylist({ channel, slides: items, at }, getLocale(), {
+                request: adminTransport(m.signage_channels_error()),
+              }),
             );
           })
         }

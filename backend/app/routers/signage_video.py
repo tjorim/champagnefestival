@@ -60,7 +60,17 @@ async def get_video_export(job_id: str, db: AsyncSession = Depends(get_db), acto
     return service.summary(await service.owned(db, job_id, actor))
 
 
-@router.put("/{job_id}/slides/{index}", response_model=VideoExportOut)
+@router.put(
+    "/{job_id}/slides/{index}",
+    response_model=VideoExportOut,
+    # The handler streams the body itself, so FastAPI cannot document it.
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"image/png": {"schema": {"type": "string", "format": "binary"}}},
+        }
+    },
+)
 async def upload_video_export_slide(
     job_id: str, index: int, request: Request, db: AsyncSession = Depends(get_db), actor: str = Depends(get_actor_id)
 ):

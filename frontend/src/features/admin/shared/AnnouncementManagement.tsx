@@ -1,4 +1,10 @@
-import { listAnnouncements } from "@/api-client/announcements";
+import {
+  deleteAnnouncement as deleteAnnouncementOperation,
+  listAnnouncements,
+  reorderAnnouncements,
+  updateAnnouncement,
+  createAnnouncement,
+} from "@/api-client/announcements";
 import { auditRecordId, focusAuditRecord } from "@/features/admin/shared/auditRecordLink";
 import { useNow } from "@/hooks/useNow";
 import {
@@ -33,7 +39,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 
-import { adminTransport, fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 import AdminEditorDialog from "@/components/admin/AdminEditorDialog";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
@@ -115,21 +121,18 @@ export default function AnnouncementManagement() {
   const { confirm, confirmDialog } = useConfirmDialog({ admin: true });
   const refresh = useCallback(() => client.invalidateQueries({ queryKey: key }), [client, key]);
   const save = useMutation({
-    mutationFn: (payload: Draft) =>
-      fetchJsonOrThrow(
-        `/api/announcements${editing ? `/${editing}` : ""}`,
-        {
-          method: editing ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...writePayload(payload),
-            starts_at: iso(payload.starts_at),
-            ends_at: iso(payload.ends_at),
-            link_url: payload.link_url || null,
-          }),
-        },
-        m.admin_error_save_announcement(),
-      ),
+    mutationFn: (payload: Draft) => {
+      const body = {
+        ...writePayload(payload),
+        starts_at: iso(payload.starts_at),
+        ends_at: iso(payload.ends_at),
+        link_url: payload.link_url || null,
+      };
+      const options = { request: adminTransport(m.admin_error_save_announcement()) };
+      return editing
+        ? updateAnnouncement(editing, body, options)
+        : createAnnouncement(body, options);
+    },
     onSuccess: () => {
       closeEditor();
       void refresh();
@@ -182,11 +185,9 @@ export default function AnnouncementManagement() {
 
   const remove = useMutation({
     mutationFn: (id: string) =>
-      fetchVoidOrThrow(
-        `/api/announcements/${id}`,
-        { method: "DELETE" },
-        m.admin_error_delete_announcement_request(),
-      ),
+      deleteAnnouncementOperation(id, {
+        request: adminTransport(m.admin_error_delete_announcement_request()),
+      }),
     onSuccess: () => void refresh(),
     onError: (reason) => setError(apiErrorMessage(reason, m.admin_error_delete_announcement())),
     retry: false,
@@ -207,15 +208,9 @@ export default function AnnouncementManagement() {
   );
   const update = useCallback(
     async (item: Announcement, values: Partial<Announcement>) =>
-      fetchJsonOrThrow(
-        `/api/announcements/${item.id}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(writePayload({ ...item, ...values })),
-        },
-        m.admin_error_update_announcement(),
-      ),
+      updateAnnouncement(item.id, writePayload({ ...item, ...values }), {
+        request: adminTransport(m.admin_error_update_announcement()),
+      }),
     [],
   );
   const setPublished = useCallback(
@@ -235,14 +230,9 @@ export default function AnnouncementManagement() {
       if (!current || !replacement) return;
       ordered[index] = replacement;
       ordered[target] = current;
-      await fetchJsonOrThrow(
-        "/api/announcements/reorder",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ordered_ids: ordered.map((item) => item.id) }),
-        },
-        m.admin_error_reorder_announcements(),
+      await reorderAnnouncements(
+        { ordered_ids: ordered.map((item) => item.id) },
+        { request: adminTransport(m.admin_error_reorder_announcements()) },
       );
       await refresh();
     },

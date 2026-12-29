@@ -79,3 +79,8 @@ the numbers. A code that only a lazy screen can show registers its translation f
 The main limits are back to their values before #1807; the total limits rise by 4.8 kB raw and 1.5 kB gzip for the lazy offline
 message and the separate error-code chunk (reasoning in `docs/ui-maintenance.md`).
 
+## Generated API operations (#1925)
+
+A bundler places whole files, so `src/api-client/` has one file per operation, with a file per tag that re-exports them.
+With one file per tag, a public read such as `listPublishedNews` brought every admin write of its tag into the landing page:
+main was 526.77 kB raw / 183.94 kB gzip and is 518.75 / 182.25 with the split. The limits did not change.
