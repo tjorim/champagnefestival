@@ -1,6 +1,10 @@
 import {
   getMyPoll as readMyPoll,
   getMyVolunteerIdentity as readMyVolunteerIdentity,
+  answerMyPollQuestion,
+  correctMyEidDocumentNumber,
+  registerMyVolunteerIdentity as registerIdentity,
+  saveMyPollNote as savePollNote,
 } from "@/api-client/me";
 import { bearer, publicTransport } from "@/lib/api/publicTransport";
 import type { Locale } from "@/paraglide/runtime";
@@ -30,17 +34,19 @@ export async function registerMyVolunteerIdentity(
   accessToken: string,
   params: { name: string; nationalRegisterNumber: string; eidDocumentNumber: string },
 ): Promise<MyVolunteerIdentity> {
-  const response = await fetch("/api/me/volunteer/register", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify({
+  return registerIdentity(
+    {
       name: params.name,
       national_register_number: params.nationalRegisterNumber,
       eid_document_number: params.eidDocumentNumber,
-    }),
-  });
-  if (!response.ok) throw await apiErrorFromResponse(response, m.my_eid_register_error());
-  return response.json();
+    },
+    {
+      request: publicTransport(
+        (response) => apiErrorFromResponse(response, m.my_eid_register_error()),
+        bearer(accessToken),
+      ),
+    },
+  );
 }
 
 /**
@@ -52,13 +58,15 @@ export async function updateMyEidDocumentNumber(
   accessToken: string,
   eidDocumentNumber: string,
 ): Promise<MyVolunteerIdentity> {
-  const response = await fetch("/api/me/volunteer/eid-correction", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify({ eid_document_number: eidDocumentNumber }),
-  });
-  if (!response.ok) throw await apiErrorFromResponse(response, m.my_eid_correction_error());
-  return response.json();
+  return correctMyEidDocumentNumber(
+    { eid_document_number: eidDocumentNumber },
+    {
+      request: publicTransport(
+        (response) => apiErrorFromResponse(response, m.my_eid_correction_error()),
+        bearer(accessToken),
+      ),
+    },
+  );
 }
 
 export type PollOption = VolunteerPollOptionOut;
@@ -76,22 +84,11 @@ export type MyPollQuestion = VolunteerPollQuestionOut;
 
 export type MyPoll = VolunteerPollOut;
 
-const POLL_URL = "/api/me/volunteer/poll";
-
-async function pollRequest(
-  accessToken: string,
-  path: string,
-  locale: string,
-  fallback: string,
-  body: unknown,
-): Promise<MyPoll> {
-  const response = await fetch(`${POLL_URL}${path}?locale=${encodeURIComponent(locale)}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) throw await apiErrorFromResponse(response, fallback);
-  return response.json();
+function savePollTransport(accessToken: string) {
+  return publicTransport(
+    (response) => apiErrorFromResponse(response, m.my_poll_save_error()),
+    bearer(accessToken),
+  );
 }
 
 /** Fetch the active edition's poll questions (in `locale`) and what this volunteer answered. */
@@ -110,60 +107,57 @@ export function getMyPoll(accessToken: string, locale: Locale): Promise<MyPoll> 
 /** Replace the volunteer's picks for one meals question; an option with no quantity is dropped. */
 export function answerMyMealsQuestion(
   accessToken: string,
-  locale: string,
+  locale: Locale,
   questionId: string,
   selections: MyPollSelections,
 ): Promise<MyPoll> {
-  return pollRequest(
-    accessToken,
-    `/questions/${encodeURIComponent(questionId)}`,
-    locale,
-    m.my_poll_save_error(),
+  return answerMyPollQuestion(
+    questionId,
     {
       selections: Object.entries(selections)
         .filter(([, quantity]) => quantity > 0)
         .map(([option_id, quantity]) => ({ option_id, quantity })),
     },
+    { locale },
+    { request: savePollTransport(accessToken) },
   );
 }
 
 /** Answer a yes/no question; `people` counts everyone a yes stands for, the volunteer included. */
 export function answerMyYesNoQuestion(
   accessToken: string,
-  locale: string,
+  locale: Locale,
   questionId: string,
   attending: boolean,
   people: number,
 ): Promise<MyPoll> {
-  return pollRequest(
-    accessToken,
-    `/questions/${encodeURIComponent(questionId)}`,
-    locale,
-    m.my_poll_save_error(),
+  return answerMyPollQuestion(
+    questionId,
     {
       attending,
       ...(attending ? { people } : {}),
     },
+    { locale },
+    { request: savePollTransport(accessToken) },
   );
 }
 
 /** Save the volunteer's dietary note for the meals (empty clears it). */
-export function saveMyPollNote(accessToken: string, locale: string, note: string): Promise<MyPoll> {
-  return pollRequest(accessToken, "/note", locale, m.my_poll_save_error(), { note });
+export function saveMyPollNote(accessToken: string, locale: Locale, note: string): Promise<MyPoll> {
+  return savePollNote({ note }, { locale }, { request: savePollTransport(accessToken) });
 }
 
 /** Replace or clear one typed scalar answer. */
 export function answerMyScalarQuestion(
   accessToken: string,
-  locale: string,
+  locale: Locale,
   questionId: string,
   answer: { option_id: string | null } | { text: string | null } | { rating: number | null },
 ): Promise<MyPoll> {
-  return pollRequest(
-    accessToken,
-    `/questions/${encodeURIComponent(questionId)}`,
-    locale,
-    m.my_poll_save_error(),
+  return answerMyPollQuestion(
+    questionId,
     answer,
+    { locale },
+    { request: savePollTransport(accessToken) },
   );
 }

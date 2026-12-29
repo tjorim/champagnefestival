@@ -1,6 +1,18 @@
-import { lookupCheckIn } from "@/api-client/check-in";
-import { listClaimableRegistrations, listMyRegistrations } from "@/api-client/me";
-import { getVisitorSessionStatus as readVisitorSessionStatus } from "@/api-client/visitor-sessions";
+import { submitWaitlistEntry as joinWaitlist } from "@/api-client/waitlist";
+import { createRegistration } from "@/api-client/registrations";
+import { lookupCheckIn, checkInRegistration } from "@/api-client/check-in";
+import {
+  listClaimableRegistrations,
+  listMyRegistrations,
+  claimVerifiedEmailRegistrations as claimRegistrations,
+  requestRegistrationChange,
+} from "@/api-client/me";
+import {
+  getVisitorSessionStatus as readVisitorSessionStatus,
+  redeemVisitorMagicLink as redeemMagicLink,
+  requestVisitorMagicLink as requestMagicLink,
+  signOutVisitorSession as signOutSession,
+} from "@/api-client/visitor-sessions";
 import { bearer, failedToLoad, publicTransport, ResponseError } from "@/lib/api/publicTransport";
 import { getStoredAccessToken } from "@/config/oidc";
 import type {
@@ -26,13 +38,17 @@ export class CheckInError extends Error {
   }
 }
 
-async function checkInLookupError(response: Response): Promise<CheckInError> {
+async function checkInError(response: Response): Promise<CheckInError> {
   if (response.status === 401) return new CheckInError("invalid_token", m.checkin_invalid_token());
-  if (response.status === 404) return new CheckInError("not_found", m.checkin_not_found());
   return new CheckInError(
     "request_failed",
     apiErrorMessage(await apiErrorFromResponse(response, m.checkin_error()), m.checkin_error()),
   );
+}
+
+async function checkInLookupError(response: Response): Promise<CheckInError> {
+  if (response.status === 404) return new CheckInError("not_found", m.checkin_not_found());
+  return checkInError(response);
 }
 
 export async function fetchCheckInRegistration(
@@ -50,24 +66,11 @@ export async function submitCheckIn(
   registrationId: string,
   checkInToken: string,
 ): Promise<CheckInOut> {
-  const response = await fetch(`/api/check-in/${encodeURIComponent(registrationId)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token: checkInToken, issue_strap: false }),
-  });
-
-  if (response.status === 401) {
-    throw new CheckInError("invalid_token", m.checkin_invalid_token());
-  }
-
-  if (!response.ok) {
-    throw new CheckInError(
-      "request_failed",
-      apiErrorMessage(await apiErrorFromResponse(response, m.checkin_error()), m.checkin_error()),
-    );
-  }
-
-  return (await response.json()) as CheckInOut;
+  return checkInRegistration(
+    registrationId,
+    { token: checkInToken, issue_strap: false },
+    { request: publicTransport(checkInError) },
+  );
 }
 
 export type GuestRegistration = RegistrationGuestOut;
@@ -167,13 +170,6 @@ function registrationLookupError({ status }: Response): RegistrationLookupError 
     : new RegistrationLookupError("request_failed", m.my_registrations_error());
 }
 
-async function parseRegistrationLookupResponse(response: Response): Promise<GuestRegistration[]> {
-  if (!response.ok) throw registrationLookupError(response);
-
-  const data = parseGuestRegistrationsResponse(await response.json());
-  return data;
-}
-
 export async function fetchOwnedRegistrations(accessToken: string): Promise<GuestRegistration[]> {
   return parseGuestRegistrationsResponse(
     await listMyRegistrations({
@@ -200,12 +196,11 @@ export async function fetchClaimableRegistrations(
 export async function claimVerifiedEmailRegistrations(
   accessToken: string,
 ): Promise<GuestRegistration[]> {
-  const response = await fetch("/api/me/registrations/claim-verified-email", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-
-  return parseRegistrationLookupResponse(response);
+  return parseGuestRegistrationsResponse(
+    await claimRegistrations({
+      request: publicTransport(registrationLookupError, bearer(accessToken)),
+    }),
+  );
 }
 
 export async function requestBookingChange(
@@ -215,22 +210,16 @@ export async function requestBookingChange(
   submissionId: string,
   accessToken?: string | null,
 ): Promise<void> {
-  const response = await fetch(
-    `/api/me/registrations/${encodeURIComponent(registrationId)}/request`,
+  await requestRegistrationChange(
+    registrationId,
+    { submission_id: submissionId, request_type: requestType, details },
     {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      },
-      body: JSON.stringify({
-        submission_id: submissionId,
-        request_type: requestType,
-        details,
-      }),
+      request: publicTransport(
+        () => new Error(m.my_registrations_request_change_error()),
+        bearer(accessToken),
+      ),
     },
   );
-  if (!response.ok) throw new Error(m.my_registrations_request_change_error());
 }
 
 // --- Passwordless visitor "My orders" session (#953) -----------------------
@@ -247,30 +236,24 @@ export async function requestBookingChange(
 export async function requestVisitorMagicLink(
   email: string,
 ): Promise<RegistrationLookupRequestAcceptedResponse> {
-  const response = await fetch("/api/visitor-sessions/request", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
-  });
-
-  if (!response.ok) {
-    throw new RegistrationLookupError(
-      response.status === 422 ? "invalid_email" : "request_failed",
-      response.status === 422 ? m.my_registrations_invalid_email() : m.my_registrations_error(),
-    );
-  }
-
-  return parseRegistrationLookupRequestAccepted(await response.json());
+  return parseRegistrationLookupRequestAccepted(
+    await requestMagicLink(
+      { email },
+      {
+        request: publicTransport(({ status }) =>
+          status === 422
+            ? new RegistrationLookupError("invalid_email", m.my_registrations_invalid_email())
+            : new RegistrationLookupError("request_failed", m.my_registrations_error()),
+        ),
+      },
+    ),
+  );
 }
 
 export async function redeemVisitorMagicLink(token: string): Promise<GuestRegistration[]> {
-  const response = await fetch("/api/visitor-sessions/redeem", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
-  });
-
-  return parseRegistrationLookupResponse(response);
+  return parseGuestRegistrationsResponse(
+    await redeemMagicLink({ token }, { request: publicTransport(registrationLookupError) }),
+  );
 }
 
 export async function fetchOwnedRegistrationsViaSession(): Promise<GuestRegistration[]> {
@@ -294,13 +277,14 @@ export async function getVisitorSessionStatus(): Promise<VisitorSessionStatus> {
 }
 
 export async function signOutVisitorSession(): Promise<void> {
-  const response = await fetch("/api/visitor-sessions/sign-out", { method: "POST" });
-  if (!response.ok) {
-    // The caller must not clear local "signed in" state on a failed sign-out
-    // — the server session and cookie are still valid, and showing the sign-in
-    // form anyway would be misleading (PR #1012 review).
-    throw new RegistrationLookupError("request_failed", m.my_registrations_error());
-  }
+  // The caller must not clear local "signed in" state on a failed sign-out
+  // — the server session and cookie are still valid, and showing the sign-in
+  // form anyway would be misleading (PR #1012 review).
+  await signOutSession({
+    request: publicTransport(
+      () => new RegistrationLookupError("request_failed", m.my_registrations_error()),
+    ),
+  });
 }
 
 /**
@@ -308,11 +292,7 @@ export async function signOutVisitorSession(): Promise<void> {
  * refuses these forms to everyone else during maintenance.
  */
 export function publicFormHeaders(): Record<string, string> {
-  const token = getStoredAccessToken();
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+  return bearer(getStoredAccessToken());
 }
 
 export class RegistrationSubmitError extends Error {
@@ -321,18 +301,20 @@ export class RegistrationSubmitError extends Error {
   }
 }
 
+function submitError(fallback: string) {
+  return async (response: Response) =>
+    new RegistrationSubmitError(
+      apiErrorMessage(await apiErrorFromResponse(response, fallback), fallback),
+    );
+}
+
 export async function submitRegistration(
   payload: RegistrationFormData,
   accessToken?: string | null,
 ): Promise<import("@/api-types").RegistrationPublicOut> {
   if (!navigator.onLine) throw new RegistrationSubmitError(m.public_offline_write());
-  const response = await fetch("/api/registrations", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-    },
-    body: JSON.stringify({
+  const data = await createRegistration(
+    {
       name: payload.name,
       email: payload.email,
       phone: payload.phone,
@@ -350,18 +332,9 @@ export async function submitRegistration(
       new_editions_opt_in: payload.newEditionsOptIn,
       honeypot: payload.honeypot ?? "",
       form_start_time: payload.formStartTime,
-    }),
-  });
-
-  if (!response.ok) {
-    throw new RegistrationSubmitError(
-      apiErrorMessage(
-        await apiErrorFromResponse(response, m.registration_error()),
-        m.registration_error(),
-      ),
-    );
-  }
-  const data = (await response.json()) as import("@/api-types").RegistrationPublicOut;
+    },
+    { request: publicTransport(submitError(m.registration_error()), bearer(accessToken)) },
+  );
   if (typeof data.id !== "string") throw new RegistrationSubmitError(m.registration_error());
   return data;
 }
@@ -381,10 +354,8 @@ export async function submitWaitlistEntry(
   submissionId: string,
 ): Promise<void> {
   if (!navigator.onLine) throw new RegistrationSubmitError(m.public_offline_write());
-  const response = await fetch("/api/waitlist", {
-    method: "POST",
-    headers: publicFormHeaders(),
-    body: JSON.stringify({
+  await joinWaitlist(
+    {
       submission_id: submissionId,
       product_id: payload.productId,
       name: payload.name,
@@ -392,14 +363,7 @@ export async function submitWaitlistEntry(
       phone: payload.phone || null,
       guest_count: payload.guestCount,
       notes: payload.notes,
-    }),
-  });
-  if (!response.ok) {
-    throw new RegistrationSubmitError(
-      apiErrorMessage(
-        await apiErrorFromResponse(response, m.registration_waitlist_error()),
-        m.registration_waitlist_error(),
-      ),
-    );
-  }
+    },
+    { request: publicTransport(submitError(m.registration_waitlist_error()), publicFormHeaders()) },
+  );
 }

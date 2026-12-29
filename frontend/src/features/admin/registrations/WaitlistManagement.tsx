@@ -1,4 +1,9 @@
-import { listWaitlistEntries, listWaitlistScopes } from "@/api-client/waitlist";
+import {
+  deleteWaitlistEntry,
+  listWaitlistEntries,
+  listWaitlistScopes,
+  markWaitlistEntryHandled,
+} from "@/api-client/waitlist";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDateTime } from "@/lib/format/dateUtils";
 import { useCallback, useMemo, useState } from "react";
@@ -9,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import ConfirmModal from "@/components/ConfirmModal";
 import { createAppColumnHelper } from "../shared/useAdminTable";
 import { m } from "@/paraglide/messages";
-import { adminTransport, fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { ApiError } from "@/lib/api/apiErrors";
 import { queueKey, queueParams, queueStatus, type QueueStatus } from "../shared/adminQueue";
 import type { AdminTableState } from "../shared/adminTableState";
@@ -189,11 +194,9 @@ export default function WaitlistManagement() {
                   label={m.admin_waitlist_mark_handled()}
                   failure={m.admin_waitlist_mark_failed({ name: entry.name })}
                   run={() =>
-                    fetchJsonOrThrow(
-                      `/api/waitlist/${entry.id}/handled`,
-                      { method: "PUT" },
-                      m.admin_error_handle_waitlist_entry(),
-                    )
+                    markWaitlistEntryHandled(entry.id, {
+                      request: adminTransport(m.admin_error_handle_waitlist_entry()),
+                    })
                   }
                   onDone={() => {
                     setNotice(m.admin_waitlist_marked({ name: entry.name }));
@@ -281,11 +284,9 @@ export default function WaitlistManagement() {
             onHide={() => setDeleting(null)}
             onConfirm={async () => {
               try {
-                await fetchVoidOrThrow(
-                  `/api/waitlist/${deleting.id}`,
-                  { method: "DELETE" },
-                  m.admin_error_delete_waitlist_entry(),
-                );
+                await deleteWaitlistEntry(deleting.id, {
+                  request: adminTransport(m.admin_error_delete_waitlist_entry()),
+                });
               } catch (error) {
                 // Already gone is the state the delete was after: a retry converges instead of failing.
                 if (!(error instanceof ApiError && error.status === 404)) throw error;
