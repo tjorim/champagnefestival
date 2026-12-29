@@ -1,4 +1,10 @@
-import { listComposedMessages } from "@/api-client/composer";
+import type { ComposedMessageCreate } from "@/api-types";
+import {
+  listComposedMessages,
+  scheduleMessage as scheduleMessageOperation,
+  updateMessageDraft,
+  createMessageDraft,
+} from "@/api-client/composer";
 import { listEmailCategories } from "@/api-client/email-categories";
 import { ActorName } from "@/components/admin/ActorName";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
@@ -28,7 +34,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 
-import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 import AdminEditorDialog from "@/components/admin/AdminEditorDialog";
 import { emailConsentErrorMessage } from "@/lib/api/emailConsentErrors";
@@ -84,7 +90,8 @@ function writePayload(draft: Draft) {
     body_en: draft.body_en || null,
     body_fr: draft.body_fr || null,
     level: draft.level,
-    channels: draft.channels,
+    // The API reads channels back as plain strings; it only stores these.
+    channels: draft.channels as ComposedMessageCreate["channels"],
     link_url: draft.link_url || null,
     email_category_key: draft.channels.includes("email") ? draft.email_category_key : null,
   };
@@ -122,16 +129,13 @@ export default function ComposerManagement() {
   const refresh = useCallback(() => client.invalidateQueries({ queryKey: key }), [client, key]);
 
   const save = useMutation({
-    mutationFn: (payload: Draft) =>
-      fetchJsonOrThrow(
-        `/api/composer${editing ? `/${editing}` : ""}`,
-        {
-          method: editing ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(writePayload(payload)),
-        },
-        m.admin_composer_error_save(),
-      ),
+    mutationFn: (payload: Draft): Promise<ComposedMessage> => {
+      const body = writePayload(payload);
+      const options = { request: adminTransport(m.admin_composer_error_save()) };
+      return editing
+        ? updateMessageDraft(editing, body, options)
+        : createMessageDraft(body, options);
+    },
     onSuccess: () => {
       closeEditor();
       void refresh();
@@ -213,21 +217,15 @@ export default function ComposerManagement() {
 
   const scheduleSend = useMutation({
     mutationFn: (item: ComposedMessage) =>
-      fetchJsonOrThrow(
-        `/api/composer/${item.id}/schedule`,
+      scheduleMessageOperation(
+        item.id,
         {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          // Confirms what the dialog showed: the saved version, and for email the recipient
-          // count. The server refuses a message saved again or a changed list.
-          body: JSON.stringify({
-            expected_updated_at: item.updated_at,
-            ...(item.channels.includes("email")
-              ? { expected_email_audience: item.estimated_email_audience }
-              : {}),
-          }),
+          expected_updated_at: item.updated_at,
+          ...(item.channels.includes("email")
+            ? { expected_email_audience: item.estimated_email_audience }
+            : {}),
         },
-        m.admin_composer_error_send(),
+        { request: adminTransport(m.admin_composer_error_send()) },
       ),
     onMutate: () => setError(""),
     onError: (reason) => setError(emailConsentErrorMessage(reason, m.admin_composer_error_send())),

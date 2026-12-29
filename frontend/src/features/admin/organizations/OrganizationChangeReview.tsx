@@ -1,5 +1,8 @@
-import { listPendingOrganizationChanges } from "@/api-client/organizations";
-import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import {
+  decideOrganizationChange,
+  listPendingOrganizationChanges,
+} from "@/api-client/organizations";
+import { adminTransport } from "@/lib/api/adminApi";
 import OrganizationLogoPreview from "@/components/OrganizationLogoPreview";
 import ResponsiveImage from "@/components/ResponsiveImage";
 import { useAuth } from "@/app/providers/AuthContext";
@@ -34,16 +37,13 @@ function Review({ change, onDecided }: { change: OrganizationChange; onDecided: 
     retry: false,
     mutationFn: async (decision: "accepted" | "rejected") => {
       const isCurrent = captureAdminOrganizationsFence();
-      await fetchJsonOrThrow(
-        `/api/organizations/changes/${change.id}/decision`,
+      await decideOrganizationChange(
+        change.id,
         {
-          method: "POST",
-          body: JSON.stringify({
-            decision,
-            reason: decision === "rejected" ? reason || null : null,
-          }),
+          decision,
+          reason: decision === "rejected" ? reason || null : null,
         },
-        m.manager_error(),
+        { request: adminTransport(m.manager_error()) },
       );
       return isCurrent;
     },

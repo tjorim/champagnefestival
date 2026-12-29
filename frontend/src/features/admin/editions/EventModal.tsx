@@ -1,5 +1,6 @@
+import type { TranslationRequest } from "@/api-types";
 import { adminTransport } from "@/lib/api/adminApi";
-import { getEventTranslationCapabilities } from "@/api-client/events";
+import { getEventTranslationCapabilities, suggestEventTranslation } from "@/api-client/events";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import OrderQuestionsEditor from "./OrderQuestionsEditor";
 import {
@@ -35,7 +36,13 @@ import { type EventFormData } from "@/types/event";
 import { categoryLabel, useEventCategories } from "@/hooks/useCategories";
 import type { Edition } from "@/api-types";
 
-/** Longest event text the draft endpoint translates; mirrors `EVENT_TEXT_LIMIT` in the backend. */
+function suggestTranslation(request: TranslationRequest, signal: AbortSignal) {
+  return suggestEventTranslation(request, {
+    request: adminTransport(m.translation_error()),
+    signal,
+  });
+}
+
 function loadTranslationCapabilities(signal: AbortSignal) {
   return getEventTranslationCapabilities({
     request: adminTransport(m.admin_api_request_failed()),
@@ -43,6 +50,7 @@ function loadTranslationCapabilities(signal: AbortSignal) {
   });
 }
 
+/** Longest event text the draft endpoint translates; mirrors `EVENT_TEXT_LIMIT` in the backend. */
 const EVENT_TRANSLATION_LIMIT = 2000;
 
 const TEXT_LANGUAGES = [
@@ -496,8 +504,9 @@ export default function EventModal({
                       {([sourceText, targetText]) => (
                         <OrganizationTranslationSuggestion
                           key={`${show}-${initial?.id ?? "new"}-title-${language}`}
-                          url="/api/events/translation"
+                          scope="events"
                           loadCapabilities={loadTranslationCapabilities}
+                          suggestDraft={suggestTranslation}
 
                           maxLength={EVENT_TRANSLATION_LIMIT}
                           source="nl"
@@ -534,8 +543,9 @@ export default function EventModal({
                       {([sourceText, targetText]) => (
                         <OrganizationTranslationSuggestion
                           key={`${show}-${initial?.id ?? "new"}-description-${language}`}
-                          url="/api/events/translation"
+                          scope="events"
                           loadCapabilities={loadTranslationCapabilities}
+                          suggestDraft={suggestTranslation}
 
                           maxLength={EVENT_TRANSLATION_LIMIT}
                           source="nl"

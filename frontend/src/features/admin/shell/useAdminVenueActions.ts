@@ -1,10 +1,10 @@
+import { copyLayout } from "@/api-client/layouts";
 import { useCallback } from "react";
 import { m } from "@/paraglide/messages";
 import type {
   AreaUpdate,
   FloorArea,
   FloorTableRecord,
-  Layout,
   RoomUpdate,
   TableTypeCreate,
   TableTypeUpdate,
@@ -30,7 +30,7 @@ import {
   replaceAdminAreasForLayout,
   type AdminVenueCollections,
 } from "../venue/adminVenueCollections";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { devError } from "@/lib/devLog";
 import { getAreaSizePx, getCanvasSizePx } from "@/lib/venue/layoutUtils";
 import { toTableRecord } from "@/lib/collections/tableOccupancy";
@@ -262,20 +262,16 @@ export function useAdminVenueActions({
       if (copyFromLayoutId) {
         const shouldCopyTables = copyOptions?.tables ?? true;
         const shouldCopyAreas = copyOptions?.areas ?? true;
-        const copied = await fetchJsonOrThrow<Layout>(
-          `/api/layouts/${copyFromLayoutId}/copy`,
+        const copied = await copyLayout(
+          copyFromLayoutId,
           {
-            method: "POST",
-
-            body: JSON.stringify({
-              room_id: roomId,
-              event_id: eventId,
-              ...(label?.trim() ? { label: label.trim() } : {}),
-              copy_tables: shouldCopyTables,
-              copy_areas: shouldCopyAreas,
-            }),
+            room_id: roomId,
+            event_id: eventId,
+            ...(label?.trim() ? { label: label.trim() } : {}),
+            copy_tables: shouldCopyTables,
+            copy_areas: shouldCopyAreas,
           },
-          m.admin_error_add_layout(),
+          { request: adminTransport(m.admin_error_add_layout()) },
         );
         await applyAdminVenueRowCreated(layouts, copied, isCurrent);
         // The copy also created areas and tables server-side, with fresh ids.

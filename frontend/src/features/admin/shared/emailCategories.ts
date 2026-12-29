@@ -1,5 +1,4 @@
 import type { EmailCategoryOut, EmailConsentOut } from "@/api-types";
-import { fetchJsonOrThrow } from "@/lib/api/adminApi";
 import { m } from "@/paraglide/messages";
 
 /** An admin-managed email category (#1408), as the admin API returns it. */
@@ -16,26 +15,6 @@ export const emailConsentKeys = {
   categories: ["admin", "email-categories"] as const,
   person: (personId: string) => ["admin", "people", personId, "email-consents"] as const,
 };
-
-export function emailRequest<T>(
-  path: string,
-
-  fallback: string,
-  signal?: AbortSignal,
-  body?: unknown,
-  method = "GET",
-) {
-  return fetchJsonOrThrow<T>(
-    path,
-    {
-      method,
-      signal,
-      headers: { "Content-Type": "application/json" },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    },
-    fallback,
-  );
-}
 
 export function sourceLabel(source: string): string {
   switch (source) {

@@ -1,3 +1,16 @@
+import { createPerson, deletePerson, mergePeople, updatePerson } from "@/api-client/people";
+import {
+  createMember,
+  deactivateMember,
+  reactivateMember,
+  updateMember,
+} from "@/api-client/members";
+import {
+  createVolunteer,
+  deactivateVolunteer,
+  reactivateVolunteer,
+  updateVolunteer,
+} from "@/api-client/volunteers";
 import { useRef } from "react";
 import { useMutation, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type { MemberFormData } from "./MemberFormModal";
@@ -8,7 +21,7 @@ import { captureAdminPeopleFence } from "./adminPeopleSession";
 import { localIsoDate, type Person } from "@/types/person";
 import { peopleWrites, type PeopleWrite } from "./optimisticPeoplePages";
 import { queryKeys } from "@/lib/query/queryKeys";
-import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { invalidateAdmin } from "@/lib/query/queryInvalidation";
 
 interface UsePeopleMutationsOptions {
@@ -100,23 +113,39 @@ export function usePeopleMutations({
 
   const mergePeopleMutation = useMutation({
     mutationFn: ({ canonicalId, duplicateId }: { canonicalId: string; duplicateId: string }) =>
-      fetchJsonOrThrow<import("@/api-types").PersonOut>(
-        `/api/people/${canonicalId}/merge/${duplicateId}`,
-        { method: "POST" },
-        m.admin_people_merge_error(),
-      ),
+      mergePeople(canonicalId, duplicateId, {
+        request: adminTransport(m.admin_people_merge_error()),
+      }),
     ...direct([registrationsQueryKey]),
     retry: false,
   });
 
   const createMemberMutation = useMutation({
     mutationFn: (data: MemberFormData) =>
-      fetchJsonOrThrow<import("@/api-types").PersonOut>(
-        "/api/members",
+      createMember(
         {
-          method: "POST",
+          name: data.name,
+          email: data.email || null,
+          phone: data.phone,
+          preferred_language: data.preferred_language,
+          address: data.address,
+          member_since: data.memberSince || undefined,
+          inactivity_exempt: data.inactivity_exempt ?? false,
+          inactivity_exempt_note: data.inactivity_exempt_note ?? "",
+          notes: data.notes,
+        },
+        { request: adminTransport(m.admin_members_error_create()) },
+      ),
+    ...direct(),
+    retry: false,
+  });
 
-          body: JSON.stringify({
+  const updateMemberMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: MemberFormData }) =>
+      writes.persist(id, takeFence(data), () =>
+        updateMember(
+          id,
+          {
             name: data.name,
             email: data.email || null,
             phone: data.phone,
@@ -126,35 +155,8 @@ export function usePeopleMutations({
             inactivity_exempt: data.inactivity_exempt ?? false,
             inactivity_exempt_note: data.inactivity_exempt_note ?? "",
             notes: data.notes,
-          }),
-        },
-        m.admin_members_error_create(),
-      ),
-    ...direct(),
-    retry: false,
-  });
-
-  const updateMemberMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: MemberFormData }) =>
-      writes.persist(id, takeFence(data), () =>
-        fetchJsonOrThrow<import("@/api-types").PersonOut>(
-          `/api/members/${id}`,
-          {
-            method: "PUT",
-
-            body: JSON.stringify({
-              name: data.name,
-              email: data.email || null,
-              phone: data.phone,
-              preferred_language: data.preferred_language,
-              address: data.address,
-              member_since: data.memberSince || undefined,
-              inactivity_exempt: data.inactivity_exempt ?? false,
-              inactivity_exempt_note: data.inactivity_exempt_note ?? "",
-              notes: data.notes,
-            }),
           },
-          m.admin_members_error_update(),
+          { request: adminTransport(m.admin_members_error_update()) },
         ),
       ),
     ...optimistic(
@@ -171,11 +173,7 @@ export function usePeopleMutations({
   const deactivateMemberMutation = useMutation({
     mutationFn: (id: string) =>
       writes.persist(id, takeFence(id), () =>
-        fetchVoidOrThrow(
-          `/api/members/${id}/deactivate`,
-          { method: "POST" },
-          m.admin_members_error_deactivate(),
-        ),
+        deactivateMember(id, { request: adminTransport(m.admin_members_error_deactivate()) }),
       ),
     // Ending a membership retires the member role; the role, the person and their registrations
     // stay on file, like deactivateVolunteerMutation.
@@ -189,11 +187,7 @@ export function usePeopleMutations({
   const reactivateMemberMutation = useMutation({
     mutationFn: (id: string) =>
       writes.persist(id, takeFence(id), () =>
-        fetchVoidOrThrow(
-          `/api/members/${id}/reactivate`,
-          { method: "POST" },
-          m.admin_members_error_reactivate(),
-        ),
+        reactivateMember(id, { request: adminTransport(m.admin_members_error_reactivate()) }),
       ),
     ...optimistic((id: string) => ({
       id,
@@ -204,22 +198,17 @@ export function usePeopleMutations({
 
   const createPersonMutation = useMutation({
     mutationFn: (data: PersonFormData) =>
-      fetchJsonOrThrow<import("@/api-types").PersonOut>(
-        "/api/people",
+      createPerson(
         {
-          method: "POST",
-
-          body: JSON.stringify({
-            name: data.name,
-            email: data.email || null,
-            phone: data.phone,
-            preferred_language: data.preferred_language,
-            address: data.address,
-            roles: data.roles,
-            notes: data.notes,
-          }),
+          name: data.name,
+          email: data.email || null,
+          phone: data.phone,
+          preferred_language: data.preferred_language,
+          address: data.address,
+          roles: data.roles,
+          notes: data.notes,
         },
-        m.admin_people_error_create(),
+        { request: adminTransport(m.admin_people_error_create()) },
       ),
     ...direct(),
     retry: false,
@@ -228,22 +217,18 @@ export function usePeopleMutations({
   const updatePersonMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: PersonFormData }) =>
       writes.persist(id, takeFence(data), () =>
-        fetchJsonOrThrow<import("@/api-types").PersonOut>(
-          `/api/people/${id}`,
+        updatePerson(
+          id,
           {
-            method: "PUT",
-
-            body: JSON.stringify({
-              name: data.name,
-              email: data.email || null,
-              phone: data.phone,
-              preferred_language: data.preferred_language,
-              address: data.address,
-              roles: data.roles,
-              notes: data.notes,
-            }),
+            name: data.name,
+            email: data.email || null,
+            phone: data.phone,
+            preferred_language: data.preferred_language,
+            address: data.address,
+            roles: data.roles,
+            notes: data.notes,
           },
-          m.admin_people_error_update(),
+          { request: adminTransport(m.admin_people_error_update()) },
         ),
       ),
     ...optimistic(
@@ -259,7 +244,7 @@ export function usePeopleMutations({
   const deletePersonMutation = useMutation({
     mutationFn: (id: string) =>
       writes.persist(id, takeFence(id), () =>
-        fetchVoidOrThrow(`/api/people/${id}`, { method: "DELETE" }, m.admin_error_delete_person()),
+        deletePerson(id, { request: adminTransport(m.admin_error_delete_person()) }),
       ),
     ...optimistic((id: string) => ({ id, update: () => null })),
     retry: false,
@@ -267,12 +252,30 @@ export function usePeopleMutations({
 
   const createVolunteerMutation = useMutation({
     mutationFn: (data: VolunteerFormData) =>
-      fetchJsonOrThrow<import("@/api-types").VolunteerOut>(
-        "/api/volunteers",
+      createVolunteer(
         {
-          method: "POST",
+          name: data.name,
+          address: data.address,
+          national_register_number: data.national_register_number || null,
+          eid_document_number: data.eid_document_number || null,
+          help_periods: data.help_periods.map((period) => ({
+            first_help_day: period.first_help_day,
+            last_help_day: period.last_help_day,
+            notes: period.notes,
+          })),
+        },
+        { request: adminTransport(m.admin_volunteers_error_create()) },
+      ),
+    ...direct(),
+    retry: false,
+  });
 
-          body: JSON.stringify({
+  const updateVolunteerMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: VolunteerFormData }) =>
+      writes.persist(id, takeFence(data), () =>
+        updateVolunteer(
+          id,
+          {
             name: data.name,
             address: data.address,
             national_register_number: data.national_register_number || null,
@@ -282,35 +285,8 @@ export function usePeopleMutations({
               last_help_day: period.last_help_day,
               notes: period.notes,
             })),
-          }),
-        },
-        m.admin_volunteers_error_create(),
-      ),
-    ...direct(),
-    retry: false,
-  });
-
-  const updateVolunteerMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: VolunteerFormData }) =>
-      writes.persist(id, takeFence(data), () =>
-        fetchJsonOrThrow<import("@/api-types").VolunteerOut>(
-          `/api/volunteers/${id}`,
-          {
-            method: "PUT",
-
-            body: JSON.stringify({
-              name: data.name,
-              address: data.address,
-              national_register_number: data.national_register_number || null,
-              eid_document_number: data.eid_document_number || null,
-              help_periods: data.help_periods.map((period) => ({
-                first_help_day: period.first_help_day,
-                last_help_day: period.last_help_day,
-                notes: period.notes,
-              })),
-            }),
           },
-          m.admin_volunteers_error_update(),
+          { request: adminTransport(m.admin_volunteers_error_update()) },
         ),
       ),
     ...optimistic(
@@ -333,11 +309,7 @@ export function usePeopleMutations({
   const deactivateVolunteerMutation = useMutation({
     mutationFn: (id: string) =>
       writes.persist(id, takeFence(id), () =>
-        fetchVoidOrThrow(
-          `/api/volunteers/${id}/deactivate`,
-          { method: "POST" },
-          m.admin_volunteers_error_deactivate(),
-        ),
+        deactivateVolunteer(id, { request: adminTransport(m.admin_volunteers_error_deactivate()) }),
       ),
     ...optimistic((id: string) => ({
       id,
@@ -358,11 +330,7 @@ export function usePeopleMutations({
   const reactivateVolunteerMutation = useMutation({
     mutationFn: (id: string) =>
       writes.persist(id, takeFence(id), () =>
-        fetchVoidOrThrow(
-          `/api/volunteers/${id}/reactivate`,
-          { method: "POST" },
-          m.admin_volunteers_error_reactivate(),
-        ),
+        reactivateVolunteer(id, { request: adminTransport(m.admin_volunteers_error_reactivate()) }),
       ),
     ...optimistic((id: string) => ({
       id,

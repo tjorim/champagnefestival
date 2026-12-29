@@ -1,4 +1,4 @@
-import { listPersonEmailConsents } from "@/api-client/people";
+import { listPersonEmailConsents, recordEmailOptOut } from "@/api-client/people";
 import { adminTransport } from "@/lib/api/adminApi";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDate } from "@/lib/format/dateUtils";
@@ -8,7 +8,6 @@ import { m } from "@/paraglide/messages";
 import { emailConsentErrorMessage } from "@/lib/api/emailConsentErrors";
 import {
   emailConsentKeys,
-  emailRequest,
   revokedSourceLabel,
   sourceLabel,
   type EmailConsentRecord,
@@ -124,14 +123,9 @@ export default function PersonEmailConsents({
           errorFallback={m.admin_email_consents_error()}
           onHide={() => setOptOut(null)}
           onConfirm={async () => {
-            const updated = await emailRequest<EmailConsentRecord[]>(
-              `/api/people/${encodeURIComponent(person.id)}/email-consents/${encodeURIComponent(optOut.category_key)}/opt-out`,
-
-              m.admin_email_consents_error(),
-              undefined,
-              undefined,
-              "POST",
-            );
+            const updated = await recordEmailOptOut(person.id, optOut.category_key, {
+              request: adminTransport(m.admin_email_consents_error()),
+            });
             client.setQueryData(queryKey, updated);
           }}
         />

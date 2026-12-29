@@ -5,9 +5,7 @@ import type {
   StampRewardOut,
   StampCardOut,
 } from "@/api-types";
-import { fetchJsonOrThrow } from "../api/adminApi";
 import { getLocale } from "@/paraglide/runtime";
-import { m } from "@/paraglide/messages";
 import { pickTranslation } from "./translatedText";
 
 export type StampProgress = ApiStampProgress;
@@ -45,21 +43,3 @@ export const stampKeys = {
   types: ["admin", "stamp-cards", "types"] as const,
   cards: (id: string) => ["admin", "people", id, "stamp-cards"] as const,
 };
-export function stampRequest<T>(
-  path: string,
-
-  signal?: AbortSignal,
-  body?: unknown,
-  method = "GET",
-) {
-  return fetchJsonOrThrow<T>(
-    path,
-    {
-      method,
-      signal,
-      headers: { "Content-Type": "application/json" },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    },
-    m.stamp_error(),
-  );
-}

@@ -1,4 +1,4 @@
-import { getSettings } from "@/api-client/settings";
+import { getSettings, updateSettings } from "@/api-client/settings";
 import {
   AdminCheck,
   AdminField,
@@ -23,7 +23,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
-import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 import { invalidateAdmin } from "@/lib/query/queryInvalidation";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
@@ -46,15 +46,7 @@ export default function SettingsManagement({ section = "all" }: SettingsManageme
 
   const updateMutation = useMutation({
     mutationFn: (updates: Partial<ApiAppSettings>) =>
-      fetchJsonOrThrow<ApiAppSettings>(
-        "/api/settings",
-        {
-          method: "PUT",
-
-          body: JSON.stringify(updates),
-        },
-        m.admin_error_update_settings(),
-      ),
+      updateSettings(updates, { request: adminTransport(m.admin_error_update_settings()) }),
     onSettled: () =>
       void invalidateAdmin(queryClient, [
         settingsQueryKey,

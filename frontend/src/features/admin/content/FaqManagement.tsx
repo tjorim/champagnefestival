@@ -1,3 +1,4 @@
+import { deleteFaqItem, reorderFaqItems, createFaqItem, updateFaqItem } from "@/api-client/faq";
 import { auditRecordId, focusAuditRecord } from "@/features/admin/shared/auditRecordLink";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import {
@@ -46,10 +47,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { m } from "@/paraglide/messages";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
-import type { FaqItemOut } from "@/api-types";
+import type { FaqItemCreate, FaqItemOut, FaqItemUpdate } from "@/api-types";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import { fetchFaqItemsAdmin } from "@/lib/api/adminFetch";
-import { fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
 import { invalidateAdmin } from "@/lib/query/queryInvalidation";
 import { useAppTable, createAppColumnHelper } from "../shared/useAdminTable";
@@ -113,30 +114,22 @@ export default function FaqManagement() {
   const { confirm, confirmDialog } = useConfirmDialog({ admin: true });
 
   const saveMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string | null; data: Record<string, unknown> }) =>
-      fetchJsonOrThrow<import("@/api-types").FaqItemOut>(
-        id ? `/api/faq/${id}` : "/api/faq",
-        {
-          method: id ? "PUT" : "POST",
-
-          body: JSON.stringify(data),
-        },
-        id ? m.admin_error_update_faq_item() : m.admin_error_add_faq_item(),
-      ),
+    mutationFn: ({
+      id,
+      data,
+    }: { id: null; data: FaqItemCreate } | { id: string; data: FaqItemUpdate }) =>
+      id === null
+        ? createFaqItem(data, { request: adminTransport(m.admin_error_add_faq_item()) })
+        : updateFaqItem(id, data, { request: adminTransport(m.admin_error_update_faq_item()) }),
     onSettled: () => void invalidateAdmin(queryClient, [faqItemsQueryKey, ["faq"]]),
     retry: false,
   });
 
   const reorderMutation = useMutation({
     mutationFn: (orderedIds: string[]) =>
-      fetchJsonOrThrow<import("@/api-types").FaqItemOut>(
-        "/api/faq/reorder",
-        {
-          method: "POST",
-
-          body: JSON.stringify({ ordered_ids: orderedIds }),
-        },
-        m.admin_error_reorder_faq_items(),
+      reorderFaqItems(
+        { ordered_ids: orderedIds },
+        { request: adminTransport(m.admin_error_reorder_faq_items()) },
       ),
     onSettled: () => void invalidateAdmin(queryClient, [faqItemsQueryKey, ["faq"]]),
     retry: false,
@@ -144,7 +137,7 @@ export default function FaqManagement() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) =>
-      fetchVoidOrThrow(`/api/faq/${id}`, { method: "DELETE" }, m.admin_error_delete_faq_item()),
+      deleteFaqItem(id, { request: adminTransport(m.admin_error_delete_faq_item()) }),
     onSettled: () => void invalidateAdmin(queryClient, [faqItemsQueryKey, ["faq"]]),
     retry: false,
   });
@@ -174,7 +167,11 @@ export default function FaqManagement() {
     }
     setError(null);
     try {
-      await saveMutation.mutateAsync({ id: editingId, data: faqPayload(form) });
+      await saveMutation.mutateAsync(
+        editingId
+          ? { id: editingId, data: faqPayload(form) }
+          : { id: null, data: faqPayload(form) },
+      );
       setShowModal(false);
     } catch (err) {
       setError(apiErrorMessage(err, m.admin_content_error_save()));

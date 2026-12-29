@@ -1,4 +1,9 @@
-import { listEmailCategories } from "@/api-client/email-categories";
+import {
+  deleteEmailCategory,
+  listEmailCategories,
+  createEmailCategory,
+  updateEmailCategory,
+} from "@/api-client/email-categories";
 import { adminTransport } from "@/lib/api/adminApi";
 import { auditRecordId, focusAuditRecord } from "@/features/admin/shared/auditRecordLink";
 import { useState } from "react";
@@ -6,10 +11,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PencilIcon, TrashIcon } from "lucide-react";
 import { m } from "@/paraglide/messages";
 import { emailConsentErrorMessage } from "@/lib/api/emailConsentErrors";
-import { fetchVoidOrThrow } from "@/lib/api/adminApi";
 import {
   emailConsentKeys,
-  emailRequest,
   type EmailCategory,
   type EmailCategoryWrite,
 } from "../shared/emailCategories";
@@ -113,24 +116,20 @@ function CategoryEditor({
     setBusy(true);
     setError("");
     try {
-      await emailRequest(
-        value ? `/api/email-categories/${encodeURIComponent(value.key)}` : "/api/email-categories",
-
-        m.email_category_save_error(),
-        undefined,
-        // Blank translations are sent as null, which clears them on update.
-        {
-          ...(value ? {} : { key }),
-          ...draft,
-          name_nl: draft.name_nl.trim(),
-          name_fr: draft.name_fr?.trim() || null,
-          name_en: draft.name_en?.trim() || null,
-          description_nl: draft.description_nl?.trim() || null,
-          description_fr: draft.description_fr?.trim() || null,
-          description_en: draft.description_en?.trim() || null,
-        },
-        value ? "PUT" : "POST",
-      );
+      // Blank translations are sent as null, which clears them on update.
+      const body = {
+        ...draft,
+        name_nl: draft.name_nl.trim(),
+        name_fr: draft.name_fr?.trim() || null,
+        name_en: draft.name_en?.trim() || null,
+        description_nl: draft.description_nl?.trim() || null,
+        description_fr: draft.description_fr?.trim() || null,
+        description_en: draft.description_en?.trim() || null,
+      };
+      const options = { request: adminTransport(m.email_category_save_error()) };
+      await (value
+        ? updateEmailCategory(value.key, body, options)
+        : createEmailCategory({ key, ...body }, options));
       await client.invalidateQueries({ queryKey: emailConsentKeys.categories });
       onClose();
     } catch (failure) {
@@ -260,11 +259,9 @@ export default function EmailCategoryManagement() {
     if (!confirmed) return;
     setRowError("");
     try {
-      await fetchVoidOrThrow(
-        `/api/email-categories/${encodeURIComponent(category.key)}`,
-        { method: "DELETE" },
-        m.email_category_delete_error(),
-      );
+      await deleteEmailCategory(category.key, {
+        request: adminTransport(m.email_category_delete_error()),
+      });
       await client.invalidateQueries({ queryKey: emailConsentKeys.categories });
     } catch (failure) {
       setRowError(emailConsentErrorMessage(failure, m.email_category_delete_error()));

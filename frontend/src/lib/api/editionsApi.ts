@@ -1,7 +1,13 @@
-import { listEditions } from "@/api-client/editions";
+import {
+  clearEditionArtwork as clearEditionArtworkOperation,
+  createEdition,
+  deleteEdition,
+  listEditions,
+  updateEdition,
+} from "@/api-client/editions";
 import type { Edition, EditionCreate, EditionLineupEntryIn } from "@/api-types";
 import { m } from "@/paraglide/messages";
-import { adminListTransport, adminRequest } from "./adminApi";
+import { adminListTransport, adminRequest, adminTransport } from "./adminApi";
 
 export async function fetchEditions(): Promise<Edition[]> {
   return listEditions(
@@ -30,33 +36,27 @@ export async function saveEdition(
 
   initialId?: string,
 ): Promise<Edition> {
-  const isEdit = Boolean(initialId);
-  const response = await adminRequest(
-    isEdit ? `/api/editions/${initialId}` : "/api/editions",
-    {
-      method: isEdit ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...(isEdit ? {} : { id: payload.id }),
-        year: payload.year,
-        month: payload.month,
-        venue_id: payload.venueId,
-        edition_type: payload.edition_type,
-        is_current: payload.isCurrent,
-        // Always send `lineup` explicitly (even `[]` for off-festival editions) so the
-        // backend receives an intentional instruction rather than treating the omitted
-        // field as "leave the existing lineup alone".
-        lineup: payload.edition_type === "festival" ? payload.lineup : [],
-        // Independent of the lineup: any edition type may name a co-organizer.
-        ...(payload.coOrganizerOrganizationId === undefined
-          ? {}
-          : { co_organizer_organization_id: payload.coOrganizerOrganizationId }),
-      }),
-    },
-    isEdit ? m.admin_api_update_edition() : m.admin_api_create_edition(),
-  );
-
-  return (await response.json()) as Edition;
+  const body = {
+    year: payload.year,
+    month: payload.month,
+    venue_id: payload.venueId,
+    edition_type: payload.edition_type,
+    is_current: payload.isCurrent,
+    // Always send `lineup` explicitly (even `[]` for off-festival editions) so the
+    // backend receives an intentional instruction rather than treating the omitted
+    // field as "leave the existing lineup alone".
+    lineup: payload.edition_type === "festival" ? payload.lineup : [],
+    // Independent of the lineup: any edition type may name a co-organizer.
+    ...(payload.coOrganizerOrganizationId === undefined
+      ? {}
+      : { co_organizer_organization_id: payload.coOrganizerOrganizationId }),
+  };
+  return initialId
+    ? updateEdition(initialId, body, { request: adminTransport(m.admin_api_update_edition()) })
+    : createEdition(
+        { id: payload.id, ...body },
+        { request: adminTransport(m.admin_api_create_edition()) },
+      );
 }
 
 /**
@@ -65,24 +65,15 @@ export async function saveEdition(
  * `docs/retry-safety.md` lists it. It only shows once the edition has ended and is not current.
  */
 export async function setEditionPublished(editionId: string, published: boolean): Promise<Edition> {
-  const response = await adminRequest(
-    `/api/editions/${encodeURIComponent(editionId)}`,
-    {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ published }),
-    },
-    m.admin_api_update_edition(),
+  return updateEdition(
+    editionId,
+    { published },
+    { request: adminTransport(m.admin_api_update_edition()) },
   );
-  return (await response.json()) as Edition;
 }
 
 export async function deleteEditionById(editionId: string): Promise<string> {
-  await adminRequest(
-    `/api/editions/${editionId}`,
-    { method: "DELETE" },
-    m.admin_content_error_save(),
-  );
+  await deleteEdition(editionId, { request: adminTransport(m.admin_content_error_save()) });
   return editionId;
 }
 
@@ -113,10 +104,7 @@ export async function clearEditionArtwork(
   editionId: string,
   slot: EditionArtworkSlot,
 ): Promise<Edition> {
-  const response = await adminRequest(
-    `/api/editions/${encodeURIComponent(editionId)}/artwork/${slot}`,
-    { method: "DELETE" },
-    m.admin_edition_artwork_error(),
-  );
-  return (await response.json()) as Edition;
+  return clearEditionArtworkOperation(editionId, slot, {
+    request: adminTransport(m.admin_edition_artwork_error()),
+  });
 }

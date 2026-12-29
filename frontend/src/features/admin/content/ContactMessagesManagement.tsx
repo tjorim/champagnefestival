@@ -1,4 +1,4 @@
-import { listContactMessages } from "@/api-client/contact";
+import { listContactMessages, markContactMessageHandled } from "@/api-client/contact";
 import { getLocale } from "@/paraglide/runtime";
 import { formatDateTime } from "@/lib/format/dateUtils";
 import { useCallback, useMemo, useState } from "react";
@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { createAppColumnHelper } from "../shared/useAdminTable";
 import { m } from "@/paraglide/messages";
-import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { queueKey, queueParams, queueStatus } from "../shared/adminQueue";
 import type { AdminTableState } from "../shared/adminTableState";
 import { queryKeys } from "@/lib/query/queryKeys";
@@ -93,11 +93,9 @@ export default function ContactMessagesManagement() {
               label={m.admin_contact_message_mark_handled()}
               failure={m.admin_contact_message_mark_failed({ name: message.name })}
               run={() =>
-                fetchJsonOrThrow(
-                  `/api/contact/${message.id}/handled`,
-                  { method: "PUT" },
-                  m.admin_error_handle_contact_message(),
-                )
+                markContactMessageHandled(message.id, {
+                  request: adminTransport(m.admin_error_handle_contact_message()),
+                })
               }
               onDone={() => {
                 setNotice(m.admin_contact_message_marked({ name: message.name }));

@@ -1,4 +1,4 @@
-import { getEditionScratchpad } from "@/api-client/editions";
+import { getEditionScratchpad, updateEditionScratchpad } from "@/api-client/editions";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { Button } from "@/components/ui/button";
 import { AdminField, AdminTextarea } from "@/components/admin/AdminFields";
@@ -11,10 +11,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
-import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { queryKeys } from "@/lib/query/queryKeys";
-
-type ApiScratchpad = import("@/api-types").EditionScratchpadOut;
 
 export default function ScratchpadManagement({
   editionId,
@@ -75,14 +73,10 @@ export default function ScratchpadManagement({
 
   const saveMutation = useMutation({
     mutationFn: (nextContent: string) =>
-      fetchJsonOrThrow<ApiScratchpad>(
-        `/api/editions/${editionId}/scratchpad`,
-        {
-          method: "PUT",
-
-          body: JSON.stringify({ content: nextContent }),
-        },
-        m.admin_error_save_scratchpad(),
+      updateEditionScratchpad(
+        editionId,
+        { content: nextContent },
+        { request: adminTransport(m.admin_error_save_scratchpad()) },
       ),
     onSuccess: (data) => {
       queryClient.setQueryData(scratchpadQueryKey, data);

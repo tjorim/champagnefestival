@@ -7,6 +7,7 @@
  * image is uploaded after the mention is saved. The list is ordered by the article's date, newest first, so
  * editing the date reorders it. A new mention is an unpublished draft until it is published.
  */
+import { deleteNewsItem, createNewsItem, updateNewsItem, clearNewsImage } from "@/api-client/news";
 
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +48,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import type { NewsItemCreate, NewsItemOut, NewsItemUpdate } from "@/api-types";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
-import { adminRequest, fetchJsonOrThrow, fetchVoidOrThrow } from "@/lib/api/adminApi";
+import { adminRequest, adminTransport } from "@/lib/api/adminApi";
 import { fetchNewsItemsAdmin } from "@/lib/api/adminFetch";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import "./contentApiErrors";
@@ -136,25 +137,29 @@ export default function NewsManagement() {
   );
 
   const saveMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string | null; data: NewsItemCreate | NewsItemUpdate }) =>
-      fetchJsonOrThrow<NewsItemOut>(
-        id ? `/api/news/${encodeURIComponent(id)}` : "/api/news",
-        { method: id ? "PUT" : "POST", body: JSON.stringify(data) },
-        id ? m.admin_error_update_news_item() : m.admin_error_add_news_item(),
-      ),
+    mutationFn: ({
+      id,
+      data,
+    }: { id: null; data: NewsItemCreate } | { id: string; data: NewsItemUpdate }) =>
+      id === null
+        ? createNewsItem(data, { request: adminTransport(m.admin_error_add_news_item()) })
+        : updateNewsItem(id, data, { request: adminTransport(m.admin_error_update_news_item()) }),
     onSettled: refresh,
     retry: false,
   });
 
   const imageMutation = useMutation({
     mutationFn: async ({ id, file }: { id: string; file: File | null }) => {
-      const url = `/api/news/${encodeURIComponent(id)}/image`;
       if (file) {
         const body = new FormData();
         body.append("file", file);
-        await adminRequest(url, { method: "POST", body }, m.admin_error_news_image());
+        await adminRequest(
+          `/api/news/${encodeURIComponent(id)}/image`,
+          { method: "POST", body },
+          m.admin_error_news_image(),
+        );
       } else {
-        await adminRequest(url, { method: "DELETE" }, m.admin_error_news_image());
+        await clearNewsImage(id, { request: adminTransport(m.admin_error_news_image()) });
       }
     },
     onSettled: refresh,
@@ -163,11 +168,7 @@ export default function NewsManagement() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) =>
-      fetchVoidOrThrow(
-        `/api/news/${encodeURIComponent(id)}`,
-        { method: "DELETE" },
-        m.admin_error_delete_news_item(),
-      ),
+      deleteNewsItem(id, { request: adminTransport(m.admin_error_delete_news_item()) }),
     onSettled: refresh,
     retry: false,
   });
@@ -199,7 +200,9 @@ export default function NewsManagement() {
 
     let saved: NewsItemOut;
     try {
-      saved = await saveMutation.mutateAsync({ id: editingId, data: toPayload(form) });
+      saved = await saveMutation.mutateAsync(
+        editingId ? { id: editingId, data: toPayload(form) } : { id: null, data: toPayload(form) },
+      );
     } catch (err) {
       setError(apiErrorMessage(err, m.admin_content_error_save()));
       return;

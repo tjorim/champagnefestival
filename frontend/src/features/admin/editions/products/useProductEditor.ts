@@ -199,7 +199,7 @@ export function useProductEditor({ show, event, onProductsChanged }: ProductEdit
         };
         if (editingId) {
           setPreviewPending(true);
-          const result = await previewEventProduct(payload);
+          const result = await previewEventProduct({ ...payload, id: editingId });
           setPreviewPending(false);
           setConfirmShortage(false);
           setPreview({ payload, result });

@@ -1,4 +1,4 @@
-import { getEvent } from "@/api-client/events";
+import { getEvent, setEventOrderQuestions } from "@/api-client/events";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AdminField, AdminLabel, AdminOption, AdminSelect } from "@/components/admin/AdminFields";
@@ -9,7 +9,7 @@ import { ArchiveRestoreButton } from "@/components/admin/RowActions";
 import { ShowArchivedToggle } from "@/components/admin/ShowArchivedToggle";
 import { isArchived } from "@/lib/archive";
 import { m } from "@/paraglide/messages";
-import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport } from "@/lib/api/adminApi";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import {
   orderQuestionsBody,
@@ -36,15 +36,9 @@ function Configuration({ eventId }: { eventId: string }) {
   const questions = draft ?? query.data ?? [];
   const save = useMutation({
     mutationFn: () =>
-      fetchJsonOrThrow<OrderQuestion[]>(
-        `/api/events/${encodeURIComponent(eventId)}/order-questions`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(orderQuestionsBody(questions)),
-        },
-        m.admin_content_error_save(),
-      ),
+      setEventOrderQuestions(eventId, orderQuestionsBody(questions), {
+        request: adminTransport(m.admin_content_error_save()),
+      }),
     retry: false,
     onSuccess: (data) => {
       setDraft(parseOrderQuestions(data));
