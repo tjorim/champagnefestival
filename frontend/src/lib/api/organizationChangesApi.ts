@@ -1,6 +1,5 @@
 import type { OrganizationChangeOut } from "@/api-types";
 import { m } from "@/paraglide/messages";
-import { apiErrorFromResponse } from "./apiErrors";
 
 export const organizationTextFields = [
   "website",
@@ -11,21 +10,6 @@ export const organizationTextFields = [
 export type OrganizationTextField = (typeof organizationTextFields)[number];
 export type OrganizationTexts = Record<OrganizationTextField, string | null>;
 export type OrganizationChange = OrganizationChangeOut;
-
-export async function organizationChangesRequest<T>(
-  url: string,
-  headers: Record<string, string>,
-  signal?: AbortSignal,
-  body?: unknown,
-): Promise<T> {
-  const response = await fetch(url, {
-    signal,
-    headers: { ...headers, ...(body ? { "Content-Type": "application/json" } : {}) },
-    ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
-  });
-  if (!response.ok) throw await apiErrorFromResponse(response, m.manager_error());
-  return response.json();
-}
 
 export function organizationFieldLabel(field: string): string {
   return (

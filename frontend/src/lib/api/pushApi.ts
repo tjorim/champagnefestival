@@ -1,15 +1,24 @@
-import { getVapidPublicKey as readVapidPublicKey } from "@/api-client/push";
+import {
+  getVapidPublicKey as readVapidPublicKey,
+  sendTestPush as sendTestPushOperation,
+  subscribeToPush as subscribe,
+  unsubscribeFromPush as unsubscribe,
+} from "@/api-client/push";
 import { publicTransport } from "@/lib/api/publicTransport";
 import type { VapidPublicKeyOut, PushSubscriptionOut } from "@/api-types";
-import { fetchVoidOrThrow } from "./adminApi";
+import { adminTransport } from "./adminApi";
 import { m } from "@/paraglide/messages";
 import { apiErrorFromResponse } from "./apiErrors";
 
 export type VapidPublicKeyResponse = VapidPublicKeyOut;
 
+function pushTransport() {
+  return publicTransport((response) => apiErrorFromResponse(response, m.push_error_generic()));
+}
+
 export async function getVapidPublicKey(): Promise<VapidPublicKeyResponse> {
   return readVapidPublicKey({
-    request: publicTransport((response) => apiErrorFromResponse(response, m.push_error_generic())),
+    request: pushTransport(),
   });
 }
 
@@ -23,36 +32,23 @@ export interface PushSubscribeInput {
 export type PushSubscriptionResult = PushSubscriptionOut;
 
 export async function subscribeToPush(input: PushSubscribeInput): Promise<PushSubscriptionResult> {
-  const response = await fetch("/api/push/subscriptions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  return subscribe(
+    {
       endpoint: input.endpoint,
       keys: { p256dh: input.p256dh, auth: input.auth },
       locale: input.locale,
-    }),
-  });
-  if (!response.ok) throw await apiErrorFromResponse(response, m.push_error_generic());
-  return response.json();
+    },
+    { request: pushTransport() },
+  );
 }
 
 export async function unsubscribeFromPush(endpoint: string): Promise<void> {
-  const response = await fetch("/api/push/subscriptions/unsubscribe", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ endpoint }),
-  });
-  if (!response.ok) throw await apiErrorFromResponse(response, m.push_error_generic());
+  await unsubscribe({ endpoint }, { request: pushTransport() });
 }
 
 export async function sendTestPush(subscriptionId: string): Promise<void> {
-  await fetchVoidOrThrow(
-    "/api/push/test",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ subscription_id: subscriptionId }),
-    },
-    m.push_error_generic(),
+  await sendTestPushOperation(
+    { subscription_id: subscriptionId },
+    { request: adminTransport(m.push_error_generic()) },
   );
 }

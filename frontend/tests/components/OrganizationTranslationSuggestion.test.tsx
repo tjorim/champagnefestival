@@ -1,9 +1,14 @@
-import { getOrganizationTranslationCapabilities } from "@/api-client/organizations";
+import {
+  getOrganizationTranslationCapabilities,
+  suggestOrganizationTranslation,
+} from "@/api-client/organizations";
+import { apiErrorFromResponse } from "@/lib/api/apiErrors";
 import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import { jsonResponse } from "@/mocks/response";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
+import { afterEach, expect, it, vi, type Mock } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@/mocks/server";
 import { setLocale } from "@/paraglide/runtime";
@@ -13,14 +18,20 @@ import OrganizationModal from "@/features/admin/organizations/OrganizationModal"
 import type { Organization } from "@/api-types";
 
 const url = "/api/organizations/translation";
-const props = {
-  url,
-  loadCapabilities: (signal: AbortSignal) =>
+const props: Omit<ComponentProps<typeof OrganizationTranslationSuggestion>, "onDraft"> & {
+  onDraft: Mock<(text: string) => void>;
+} = {
+  scope: "organizations",
+  loadCapabilities: (signal) =>
     getOrganizationTranslationCapabilities({
       request: publicTransport(failedToLoad("translation capabilities")),
       signal,
     }),
-  headers: () => ({}),
+  suggestDraft: (request, signal) =>
+    suggestOrganizationTranslation(request, {
+      request: publicTransport((response) => apiErrorFromResponse(response, "failed")),
+      signal,
+    }),
   source: "nl",
   target: "en",
   text: "Hallo",

@@ -1,6 +1,9 @@
+import type { OrganizationChangeSubmit } from "@/api-types";
 import {
   getMyOrganizationTranslationCapabilities,
   listMyOrganizationChanges,
+  proposeMyOrganizationChange,
+  suggestMyOrganizationTranslation,
 } from "@/api-client/me";
 import { failedToLoad, publicTransport } from "@/lib/api/publicTransport";
 import { apiErrorFromResponse } from "@/lib/api/apiErrors";
@@ -18,7 +21,6 @@ import { Alert } from "@/components/ui/alert";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import { PublicField, PublicLabel, PublicInput, PublicTextarea } from "@/components/PublicFields";
 import {
-  organizationChangesRequest,
   organizationFieldLabel,
   organizationStatusLabel,
   organizationTextFields,
@@ -52,13 +54,13 @@ function ProposalForm({
   const submission = useRef<{ serialized: string; id: string } | null>(null);
   const mutation = useMutation({
     retry: false,
-    mutationFn: (body: unknown) =>
-      organizationChangesRequest(
-        `/api/me/organizations/${row.id}/changes`,
-        headers(),
-        undefined,
-        body,
-      ),
+    mutationFn: (body: OrganizationChangeSubmit) =>
+      proposeMyOrganizationChange(row.id, body, {
+        request: publicTransport(
+          (response) => apiErrorFromResponse(response, m.manager_error()),
+          headers(),
+        ),
+      }),
     onSuccess: onSaved,
   });
   function submit(event: React.FormEvent) {
@@ -127,14 +129,22 @@ function ProposalForm({
                   onChange={(event) => setValues({ ...values, [field]: event.target.value })}
                 />
                 <OrganizationTranslationSuggestion
-                  url={`/api/me/organizations/${row.id}/translation`}
+                  scope={`my-organization-${row.id}`}
                   loadCapabilities={(signal) =>
                     getMyOrganizationTranslationCapabilities(row.id, {
                       request: publicTransport(failedToLoad("translation capabilities"), headers()),
                       signal,
                     })
                   }
-                  headers={headers}
+                  suggestDraft={(request, signal) =>
+                    suggestMyOrganizationTranslation(row.id, request, {
+                      request: publicTransport(
+                        (response) => apiErrorFromResponse(response, m.translation_error()),
+                        headers(),
+                      ),
+                      signal,
+                    })
+                  }
                   source="nl"
                   target={language}
                   text={values.description_nl ?? ""}

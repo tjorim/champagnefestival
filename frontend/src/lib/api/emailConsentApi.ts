@@ -1,4 +1,8 @@
-import { getEmailPreferences as readEmailPreferences } from "@/api-client/me";
+import { confirmEmailConsent as confirmConsent } from "@/api-client/email-consents";
+import {
+  getEmailPreferences as readEmailPreferences,
+  updateEmailPreferences as saveEmailPreferences,
+} from "@/api-client/me";
 import { bearer, publicTransport } from "@/lib/api/publicTransport";
 import type { Locale } from "@/paraglide/runtime";
 import type { EmailPreferenceOut, EmailPreferencesOut } from "@/api-types";
@@ -31,30 +35,31 @@ export async function getEmailPreferences(
 export async function updateEmailPreferences(
   accessToken: string | null | undefined,
   consents: Record<string, boolean>,
-  locale: string,
+  locale: Locale,
 ): Promise<EmailPreferences> {
-  const response = await fetch(`/api/me/email-preferences?locale=${encodeURIComponent(locale)}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+  return saveEmailPreferences(
+    { consents },
+    { locale },
+    {
+      request: publicTransport(
+        (response) => apiErrorFromResponse(response, m.email_preferences_save_error()),
+        bearer(accessToken),
+      ),
     },
-    body: JSON.stringify({ consents }),
-  });
-  if (!response.ok) throw await apiErrorFromResponse(response, m.email_preferences_save_error());
-  return response.json();
+  );
 }
 
 /** Activate the consent behind an emailed confirmation link. The link works once. */
 export async function confirmEmailConsent(
   token: string,
-  locale: string,
+  locale: Locale,
 ): Promise<import("@/api-types").EmailConsentConfirmedOut> {
-  const response = await fetch("/api/email-consents/confirm", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token, locale }),
-  });
-  if (!response.ok) throw await apiErrorFromResponse(response, m.email_consent_confirm_error());
-  return response.json();
+  return confirmConsent(
+    { token, locale },
+    {
+      request: publicTransport((response) =>
+        apiErrorFromResponse(response, m.email_consent_confirm_error()),
+      ),
+    },
+  );
 }

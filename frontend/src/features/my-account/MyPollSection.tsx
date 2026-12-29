@@ -1,3 +1,4 @@
+import type { Locale } from "@/paraglide/runtime";
 import { formatDateTime } from "@/lib/format/dateUtils";
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -47,7 +48,7 @@ export default function MyPollSection({ getAccessToken }: { getAccessToken: () =
     onSuccess: setPoll,
   });
   const saveMutation = useMutation({
-    mutationFn: (save: (accessToken: string, locale: string) => Promise<MyPoll>) =>
+    mutationFn: (save: (accessToken: string, locale: Locale) => Promise<MyPoll>) =>
       save(token(), getLocale()),
     retry: false,
     onSuccess: setPoll,
@@ -83,7 +84,7 @@ export default function MyPollSection({ getAccessToken }: { getAccessToken: () =
   const saving = saveMutation.isPending;
   const save = (
     target: string,
-    action: (accessToken: string, locale: string) => Promise<MyPoll>,
+    action: (accessToken: string, locale: Locale) => Promise<MyPoll>,
   ) => {
     if (writeLock.current) return;
     writeLock.current = true;

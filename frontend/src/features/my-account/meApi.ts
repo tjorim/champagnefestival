@@ -1,4 +1,8 @@
-import { getCommunicationPreference as readCommunicationPreference } from "@/api-client/me";
+import {
+  deleteMyAccount as deleteAccount,
+  getCommunicationPreference as readCommunicationPreference,
+  updateCommunicationPreference as savePreference,
+} from "@/api-client/me";
 import { bearer, publicTransport } from "@/lib/api/publicTransport";
 import { m } from "@/paraglide/messages";
 import { apiErrorFromResponse } from "@/lib/api/apiErrors";
@@ -22,20 +26,23 @@ export async function updateCommunicationPreference(
   accessToken: string,
   preferredLanguage: CommunicationLanguage,
 ): Promise<void> {
-  const response = await fetch("/api/me/communication-preference", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify({ preferred_language: preferredLanguage }),
-  });
-  if (!response.ok) throw new Error(m.my_account_preference_error());
+  await savePreference(
+    { preferred_language: preferredLanguage },
+    {
+      request: publicTransport(
+        () => new Error(m.my_account_preference_error()),
+        bearer(accessToken),
+      ),
+    },
+  );
 }
 
 /** Delete the signed-in visitor's portal account (DELETE /api/me). */
 export async function deleteMyAccount(accessToken: string): Promise<void> {
-  const response = await fetch("/api/me", {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${accessToken}` },
+  await deleteAccount({
+    request: publicTransport(
+      (response) => apiErrorFromResponse(response, m.my_account_delete_error()),
+      bearer(accessToken),
+    ),
   });
-
-  if (!response.ok) throw await apiErrorFromResponse(response, m.my_account_delete_error());
 }
