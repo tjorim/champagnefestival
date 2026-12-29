@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import callableOperations, { omissionReason } from "./api-client-filter.mjs";
+import callableOperations, { omissionReason, tagFiles } from "./api-client-filter.mjs";
 
 const document = JSON.parse(readFileSync(new URL("../openapi.json", import.meta.url), "utf8"));
 const operations = Object.values(document.paths).flatMap((methods) => Object.values(methods));
@@ -15,48 +15,9 @@ const omitted = {
     "upload_organization_logo",
     "upload_press_kit_file",
     "upload_signage_asset",
+    "upload_video_export_slide",
   ],
   "takes a header": ["create_video_export"],
-  // To be supported, in the filter and the transport together, before the deletes are migrated (#1925).
-  "answers 204": [
-    "deactivate_member",
-    "deactivate_volunteer",
-    "delete_album_photo",
-    "delete_announcement",
-    "delete_area",
-    "delete_edition",
-    "delete_email_category",
-    "delete_event",
-    "delete_event_category",
-    "delete_faq_item",
-    "delete_layout",
-    "delete_my_account",
-    "delete_news_item",
-    "delete_organization",
-    "delete_pebble_token",
-    "delete_person",
-    "delete_photo_album",
-    "delete_poll_option",
-    "delete_poll_question",
-    "delete_press_kit_item",
-    "delete_product",
-    "delete_product_category",
-    "delete_registration",
-    "delete_room",
-    "delete_signage_channel",
-    "delete_signage_slide",
-    "delete_signage_template",
-    "delete_table",
-    "delete_table_type",
-    "delete_venue",
-    "delete_waitlist_entry",
-    "discard_policy_draft",
-    "reactivate_member",
-    "reactivate_volunteer",
-    "sign_out_visitor_session",
-    "unsubscribe_from_mail",
-    "unsubscribe_from_push",
-  ],
   "answers something other than JSON": [
     "download_press_kit_file",
     "download_press_kit_file_admin",
@@ -92,4 +53,18 @@ it("keeps every other operation and the document's schemas", () => {
   const kept = Object.values(result.paths).flatMap((methods) => Object.values(methods));
   expect(kept).toHaveLength(operations.length - Object.values(omitted).flat().length);
   expect(result.components).toBe(document.components);
+});
+
+it("gives every operation a file of its own and exports it from its tag's file", () => {
+  const generated = Object.values(callableOperations(document).paths).flatMap((methods) =>
+    Object.values(methods),
+  );
+  for (const operation of generated) expect(operation.tags).toEqual([operation.operationId]);
+
+  const files = tagFiles(document);
+  expect(files.get("news.ts")).toContain(
+    'export { createNewsItem } from "./operations/create-news-item";\n',
+  );
+  const exported = [...files.values()].join("").match(/^export /gm);
+  expect(exported).toHaveLength(generated.length);
 });

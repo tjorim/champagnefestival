@@ -7,10 +7,15 @@ export interface OperationInit {
 }
 
 /**
- * Sends one request and returns its parsed JSON body. The caller supplies it on every call, so authorization,
+ * Sends one request and returns its answer, see {@link readAnswer}. The caller supplies it on every call, so authorization,
  * session renewal and error handling stay in the transport the screen already uses.
  */
 export type OperationTransport = <T>(url: string, init: OperationInit) => Promise<T>;
+
+/** The parsed JSON body, or `undefined` for a 204: the generated type of such an operation is `void`. */
+export async function readAnswer<T>(response: Response): Promise<T> {
+  return response.status === 204 ? (undefined as T) : response.json();
+}
 
 export interface OperationOptions {
   request: OperationTransport;

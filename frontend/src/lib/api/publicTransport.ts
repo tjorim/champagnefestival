@@ -1,4 +1,4 @@
-import type { OperationTransport } from "./operationRequest";
+import { readAnswer, type OperationTransport } from "./operationRequest";
 
 /** A failed read that only needs its status: the message is a diagnostic, never interface copy. */
 export class ResponseError extends Error {
@@ -35,7 +35,7 @@ export function publicTransport(
       headers: { ...init.headers, ...headers },
     });
     if (!response.ok) throw await toError(response);
-    return response.json();
+    return readAnswer(response);
   };
 }
 
