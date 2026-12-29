@@ -14,6 +14,8 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-29
+
 ### Added
 
 - While maintenance mode is on, a signed-in administrator sees the website instead of the maintenance page, with a notice saying so, so it can be checked before it opens to visitors.
@@ -329,7 +331,8 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 - Initial tracked release baseline.
 
-[Unreleased]: https://github.com/tjorim/champagnefestival/compare/v2026.11.1...HEAD
+[Unreleased]: https://github.com/tjorim/champagnefestival/compare/v2026.12.1...HEAD
+[2026.12.1]: https://github.com/tjorim/champagnefestival/compare/v2026.11.1...v2026.12.1
 [2026.11.1]: https://github.com/tjorim/champagnefestival/compare/v2026.8.2...v2026.11.1
 [2026.8.2]: https://github.com/tjorim/champagnefestival/compare/v2026.8.1...v2026.8.2
 [2026.8.1]: https://github.com/tjorim/champagnefestival/compare/v2026.7.2...v2026.8.1
