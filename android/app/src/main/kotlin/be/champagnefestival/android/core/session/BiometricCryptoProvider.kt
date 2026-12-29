@@ -9,7 +9,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
 private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
-private const val KEY_ALIAS = "champagnefestival_biometric_gate_key"
+private const val KEY_ALIAS = "champagnefestival_app_lock_key"
 private const val TRANSFORMATION =
     "${KeyProperties.KEY_ALGORITHM_AES}/${KeyProperties.BLOCK_MODE_GCM}/${KeyProperties.ENCRYPTION_PADDING_NONE}"
 
@@ -42,6 +42,12 @@ class BiometricCryptoProvider {
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setUserAuthenticationRequired(true)
+                // The prompt also accepts the device PIN, pattern or password. Without this the key
+                // accepts only a fingerprint or face, and a device that has none could never unlock.
+                .setUserAuthenticationParameters(
+                    0,
+                    KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
+                )
                 .build()
         keyGenerator.init(spec)
         return keyGenerator.generateKey()

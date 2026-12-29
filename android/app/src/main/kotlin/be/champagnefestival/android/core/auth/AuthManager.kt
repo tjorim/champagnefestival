@@ -20,6 +20,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import net.openid.appauth.AppAuthConfiguration
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationRequest
@@ -39,18 +40,30 @@ constructor(
     private val oidcConfig: OidcConfig,
     private val oidcDiscovery: OidcServiceConfigurationDiscovery
 ) {
-    private val authService = AuthorizationService(context)
+    private val authService = AuthorizationService(
+        context,
+        AppAuthConfiguration.Builder().setConnectionBuilder(OidcConnectionBuilder).build()
+    )
     private val refreshMutex = Mutex()
     private val configMutex = Mutex()
     private var cachedConfiguration: Pair<String, AuthorizationServiceConfiguration>? = null
 
     @Volatile
-    private var authState: AuthState = loadPersistedState()
+    private var authState: AuthState =
+        secureSessionStore.readAuthStateJson()?.let { json ->
+            runCatching { AuthState.jsonDeserialize(json) }.getOrNull()
+        } ?: AuthState()
 
     private val _loggedIn = MutableStateFlow(authState.accessToken)
     val loggedIn: StateFlow<String?> = _loggedIn.asStateFlow()
 
+    private val _loginError = MutableStateFlow<Throwable?>(null)
+
+    /** Why the last sign-in failed after the browser returned, or null. */
+    val loginError: StateFlow<Throwable?> = _loginError.asStateFlow()
+
     suspend fun startLogin(activity: Activity): Result<Unit> {
+        _loginError.value = null
         val configuration = runCatching { fetchConfiguration() }.getOrElse { return Result.failure(it) }
         val request =
             AuthorizationRequest
@@ -62,7 +75,7 @@ constructor(
                 ).setScope(oidcConfig.scope)
                 .build()
 
-        withContext(Dispatchers.Main) {
+        return withContext(Dispatchers.Main) {
             val completionIntent =
                 Intent(activity, activity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -72,23 +85,25 @@ constructor(
                     action = "be.champagnefestival.android.AUTH_CANCELLED"
                     flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 }
-            authService.performAuthorizationRequest(
-                request,
-                PendingIntent.getActivity(
-                    activity,
-                    1001,
-                    completionIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-                ),
-                PendingIntent.getActivity(
-                    activity,
-                    1002,
-                    cancelIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            // Throws when the device has no usable browser.
+            runCatching {
+                authService.performAuthorizationRequest(
+                    request,
+                    PendingIntent.getActivity(
+                        activity,
+                        1001,
+                        completionIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                    ),
+                    PendingIntent.getActivity(
+                        activity,
+                        1002,
+                        cancelIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                    )
                 )
-            )
+            }
         }
-        return Result.success(Unit)
     }
 
     /**
@@ -96,12 +111,18 @@ constructor(
      * [AuthState] bookkeeping. Used by
      * [be.champagnefestival.android.core.network.TokenAuthenticator] to recover from an
      * expired access token without forcing the user to sign in again mid-shift.
+     *
+     * The session only ends when the provider refuses the refresh token. A failure to reach
+     * the provider keeps it, so a network blip at the venue does not sign the volunteer out.
      */
     suspend fun getFreshAccessToken(): String? = refreshMutex.withLock {
         suspendCancellableCoroutine { continuation ->
+            // The server just refused this access token, whatever its own expiry time says.
+            authState.needsTokenRefresh = true
             authState.performActionWithFreshTokens(authService) { accessToken, _, exception ->
                 if (exception != null || accessToken.isNullOrBlank()) {
-                    clearState()
+                    val refused = exception?.type == AuthorizationException.TYPE_OAUTH_TOKEN_ERROR
+                    if (refused || authState.refreshToken == null) clearState()
                     continuation.resume(null)
                     return@performActionWithFreshTokens
                 }
@@ -111,9 +132,15 @@ constructor(
         }
     }
 
-    suspend fun handleAuthResponse(intent: Intent): Result<Unit> {
+    suspend fun handleAuthResponse(intent: Intent) {
+        // The activity can be recreated with an intent whose code was already exchanged.
+        if (authState.isAuthorized) return
+        exchangeAuthResponse(intent).onFailure { _loginError.value = it }
+    }
+
+    private suspend fun exchangeAuthResponse(intent: Intent): Result<Unit> {
         if (intent.action == "be.champagnefestival.android.AUTH_CANCELLED") {
-            return Result.failure(IllegalStateException("Sign-in was cancelled."))
+            return Result.success(Unit)
         }
         val response = AuthorizationResponse.fromIntent(intent)
         val exception = AuthorizationException.fromIntent(intent)
@@ -194,11 +221,6 @@ constructor(
             cachedConfiguration?.takeIf { it.first == apiBaseUrl }?.second
                 ?: oidcDiscovery.fetch(apiBaseUrl).also { cachedConfiguration = apiBaseUrl to it }
         }
-    }
-
-    private fun loadPersistedState(): AuthState {
-        val json = secureSessionStore.readAuthStateJson() ?: return AuthState()
-        return runCatching { AuthState.jsonDeserialize(json) }.getOrElse { AuthState() }
     }
 
     private fun persistState(state: AuthState) {

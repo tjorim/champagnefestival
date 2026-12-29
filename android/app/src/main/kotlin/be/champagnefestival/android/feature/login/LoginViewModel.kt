@@ -16,6 +16,7 @@ class LoginViewModel(private val authManager: AuthManager) : ViewModel() {
     val uiState: StateFlow<UiState<Unit>> = _uiState.asStateFlow()
 
     val loggedIn = authManager.loggedIn
+    val loginError = authManager.loginError
 
     fun startLogin(activity: Activity) {
         viewModelScope.launch {

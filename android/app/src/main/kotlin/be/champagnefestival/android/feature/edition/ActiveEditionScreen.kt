@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import be.champagnefestival.android.R
 import be.champagnefestival.android.data.model.EditionOut
 import be.champagnefestival.android.data.model.EventCheckInStats
@@ -34,6 +35,9 @@ import be.champagnefestival.android.ui.UiState
 import be.champagnefestival.android.ui.components.ErrorContent
 import be.champagnefestival.android.ui.components.LoadingContent
 import be.champagnefestival.android.ui.components.toStringRes
+import be.champagnefestival.android.ui.formatEditionMonth
+import be.champagnefestival.android.ui.formatEventDate
+import be.champagnefestival.android.ui.formatEventTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,6 +49,11 @@ fun ActiveEditionScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val checkInStats by viewModel.checkInStats.collectAsState()
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.edition_title)) }) },
@@ -98,9 +107,12 @@ private fun EditionContent(edition: EditionOut, checkInStats: Map<String, EventC
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${edition.month} ${edition.year}", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        edition.edition_type.replaceFirstChar(Char::titlecase),
+                        formatEditionMonth(edition.month, edition.year),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Text(
+                        edition.edition_type.replace('_', ' ').replaceFirstChar(Char::titlecase),
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
@@ -128,10 +140,15 @@ private fun EditionContent(edition: EditionOut, checkInStats: Map<String, EventC
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(event.title, style = MaterialTheme.typography.titleMedium)
-                        Text(event.date)
-                        Text("${event.start_time}${event.end_time?.let { end -> " - $end" } ?: ""}")
+                        Text(formatEventDate(event.date))
                         Text(
-                            event.category.replaceFirstChar(Char::titlecase),
+                            listOfNotNull(
+                                event.start_time,
+                                event.end_time
+                            ).joinToString(" – ", transform = ::formatEventTime)
+                        )
+                        Text(
+                            event.category.replace('_', ' ').replaceFirstChar(Char::titlecase),
                             color = MaterialTheme.colorScheme.secondary
                         )
                         if (event.description.isNotBlank()) {

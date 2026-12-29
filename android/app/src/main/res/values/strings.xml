@@ -10,7 +10,7 @@
 
     <string name="error_network_unavailable">Unable to reach the server. Check your connection and try again.</string>
     <string name="error_certificate_untrusted">The server\'s certificate could not be verified. Please update the app.</string>
-    <string name="error_unauthorized">The check-in token is no longer valid.</string>
+    <string name="error_unauthorized">This QR code is not valid. Look the guest up by name instead.</string>
     <string name="error_no_active_edition">There\'s no current or upcoming festival edition right now.</string>
     <string name="error_server">The server rejected the request. Please try again.</string>
     <string name="error_unknown">Something went wrong. Please try again.</string>
@@ -28,7 +28,6 @@
     <string name="settings_privacy_and_deletion_options">Privacy and deletion options</string>
 
     <string name="lookup_title">Guest lookup</string>
-    <string name="lookup_event_filter_label">Optional event ID filter</string>
     <string name="lookup_no_results">No registrations matched your search.</string>
     <string name="lookup_summary_title">Event-day summary</string>
     <string name="lookup_summary_guests_format">Guests in results: %1$d</string>
@@ -61,10 +60,6 @@
     <string name="registration_check_in_button">Check In</string>
     <string name="registration_no_order_items">No order items for this guest.</string>
     <string name="registration_order_items_title">Order items</string>
-    <string name="registration_order_item_quantity_format">Quantity: %1$d</string>
-    <string name="registration_order_item_category_format">Category: %1$s</string>
-    <string name="registration_order_item_delivered_label">Delivery: Delivered</string>
-    <string name="registration_order_item_not_delivered_label">Delivery: Not delivered</string>
 
     <string name="lock_title">Champagnefestival is locked</string>
     <string name="lock_continue_button">Continue</string>
@@ -84,23 +79,39 @@
     <string name="edition_no_events">No events are available for the active edition yet.</string>
     <string name="edition_checkin_progress_format">%1$d / %2$d checked in</string>
 
-    <string name="scan_title">Scan wristband QR</string>
-    <string name="scan_camera_permission_rationale">Camera access is required to scan volunteer check-in codes.</string>
+    <string name="scan_title">Scan guest QR code</string>
+    <string name="scan_camera_permission_rationale">Camera access is required to scan guests\' check-in codes.</string>
     <string name="scan_grant_camera_button">Grant camera access</string>
     <string name="scan_frame_instruction">Place the QR code inside the frame</string>
     <string name="scan_torch_turn_on">Turn on flashlight</string>
     <string name="scan_torch_turn_off">Turn off flashlight</string>
-    <string name="scan_invalid_qr_message">Invalid QR code. Expected registrationId:token.</string>
+    <string name="scan_invalid_qr_message">This is not a check-in QR code.</string>
     <string name="scan_camera_start_error">Unable to start the camera scanner.</string>
     <string name="scan_manual_entry_button">Enter code manually</string>
     <string name="scan_manual_entry_title">Manual check-in entry</string>
-    <string name="scan_manual_entry_description">Use this if the wristband QR code is damaged or won\'t scan.</string>
+    <string name="scan_manual_entry_description">Use this if the QR code is damaged or won\'t scan.</string>
     <string name="scan_manual_entry_id_label">Registration ID</string>
     <string name="scan_manual_entry_token_label">Check-in token</string>
     <string name="scan_manual_entry_submit">Continue</string>
     <string name="scan_manual_entry_cancel">Cancel</string>
 
     <string name="login_title">Volunteer Check-In</string>
-    <string name="login_description">Sign in with OIDC to access volunteer tools for active editions, QR check-in, and guest lookup.</string>
-    <string name="login_button">Sign in with OIDC</string>
+    <string name="login_description">Sign in with your festival account to scan QR codes, check guests in and look up reservations.</string>
+    <string name="login_button">Sign in</string>
+
+    <string name="error_session_expired">Your sign-in could not be renewed. Check your connection and try again.</string>
+    <string name="error_forbidden">Your account does not have volunteer access.</string>
+    <string name="error_registration_cancelled">This registration is cancelled. The guest cannot be checked in.</string>
+    <string name="error_registration_not_found">This registration no longer exists.</string>
+    <string name="dismiss_button">Dismiss</string>
+    <plurals name="refused_check_ins_banner">
+        <item quantity="one">%1$d saved check-in was refused by the server.</item>
+        <item quantity="other">%1$d saved check-ins were refused by the server.</item>
+    </plurals>
+    <string name="checkin_pending_item_format">To hand over: %1$d × %2$s</string>
+    <string name="registration_issue_strap_button">Issue strap</string>
+    <string name="registration_order_item_delivered_format">Delivered: %1$d / %2$d</string>
+    <string name="registration_deliver_less_description">Deliver one fewer: %1$s</string>
+    <string name="registration_deliver_more_description">Deliver one more: %1$s</string>
+    <string name="scan_open_settings_button">Open app settings</string>
 </resources>

@@ -1,6 +1,7 @@
 package be.champagnefestival.android.data.repository
 
 import be.champagnefestival.android.core.network.ApiServiceFactory
+import be.champagnefestival.android.data.model.VolunteerRegistrationUpdate
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -83,6 +84,61 @@ class CheckInNetworkRepositoryTest {
 
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull() is ApiException)
+    }
+
+    @Test
+    fun `volunteer check-in uses the session instead of a QR token`() = runTest {
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .body("{\"registration\":${sampleRegistrationJson()},\"already_checked_in\":false}")
+                .build()
+        )
+
+        val result = repository.checkInAsVolunteer("reg-1", "access-token")
+
+        assertTrue(result.isSuccess)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/volunteer/registrations/reg-1/check-in", request.url.encodedPath)
+        assertEquals("Bearer access-token", request.headers["Authorization"])
+    }
+
+    @Test
+    fun `updateRegistration sends only the changed fields`() = runTest {
+        server.enqueue(MockResponse.Builder().body(sampleRegistrationJson()).build())
+
+        repository.updateRegistration("reg-1", VolunteerRegistrationUpdate(strap_issued = true), "access-token")
+
+        val request = server.takeRequest()
+        assertEquals("PUT", request.method)
+        assertEquals("/api/volunteer/registrations/reg-1", request.url.encodedPath)
+        assertEquals("{\"strap_issued\":true}", request.body?.utf8())
+    }
+
+    @Test
+    fun `getRegistration returns only the exact registration`() = runTest {
+        server.enqueue(MockResponse.Builder().body("[${sampleRegistrationJson()}]").build())
+        server.enqueue(MockResponse.Builder().body("[${sampleRegistrationJson()}]").build())
+
+        assertEquals("reg-1", repository.getRegistration("reg-1", "access-token").getOrNull()?.id)
+        assertEquals(
+            ApiErrorReason.REGISTRATION_NOT_FOUND,
+            repository.getRegistration("reg", "access-token").exceptionOrNull()?.toApiErrorReason()
+        )
+    }
+
+    @Test
+    fun `refusals name their cause`() = runTest {
+        suspend fun reasonFor(code: Int, call: suspend () -> Result<*>): ApiErrorReason? {
+            server.enqueue(MockResponse.Builder().code(code).build())
+            return call().exceptionOrNull()?.toApiErrorReason()
+        }
+
+        assertEquals(ApiErrorReason.UNAUTHORIZED, reasonFor(401) { repository.submitCheckIn("reg-1", "qr") })
+        assertEquals(ApiErrorReason.REGISTRATION_CANCELLED, reasonFor(409) { repository.submitCheckIn("reg-1", "qr") })
+        assertEquals(ApiErrorReason.SESSION_EXPIRED, reasonFor(401) { repository.checkInAsVolunteer("reg-1", "jwt") })
+        assertEquals(ApiErrorReason.FORBIDDEN, reasonFor(403) { repository.checkInAsVolunteer("reg-1", "jwt") })
     }
 
     private fun sampleRegistrationJson(): String =

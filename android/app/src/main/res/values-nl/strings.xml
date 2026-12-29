@@ -10,7 +10,7 @@
 
     <string name="error_network_unavailable">Kan de server niet bereiken. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="error_certificate_untrusted">Het certificaat van de server kon niet worden geverifieerd. Werk de app bij.</string>
-    <string name="error_unauthorized">De check-in code is niet meer geldig.</string>
+    <string name="error_unauthorized">Deze QR-code is niet geldig. Zoek de gast op naam.</string>
     <string name="error_no_active_edition">Er is momenteel geen huidige of aankomende festivaleditie.</string>
     <string name="error_server">De server heeft het verzoek geweigerd. Probeer het opnieuw.</string>
     <string name="error_unknown">Er is een fout opgetreden. Probeer het opnieuw.</string>
@@ -28,7 +28,6 @@
     <string name="settings_privacy_and_deletion_options">Privacy en verwijderopties</string>
 
     <string name="lookup_title">Gast zoeken</string>
-    <string name="lookup_event_filter_label">Optioneel filter op evenement-ID</string>
     <string name="lookup_no_results">Geen overeenkomende registraties gevonden.</string>
     <string name="lookup_summary_title">Dagoverzicht</string>
     <string name="lookup_summary_guests_format">Gasten in resultaten: %1$d</string>
@@ -61,10 +60,6 @@
     <string name="registration_check_in_button">Inchecken</string>
     <string name="registration_no_order_items">Geen bestelde items voor deze gast.</string>
     <string name="registration_order_items_title">Bestelde items</string>
-    <string name="registration_order_item_quantity_format">Aantal: %1$d</string>
-    <string name="registration_order_item_category_format">Categorie: %1$s</string>
-    <string name="registration_order_item_delivered_label">Levering: Geleverd</string>
-    <string name="registration_order_item_not_delivered_label">Levering: Niet geleverd</string>
 
     <string name="lock_title">Champagnefestival is vergrendeld</string>
     <string name="lock_continue_button">Doorgaan</string>
@@ -84,23 +79,39 @@
     <string name="edition_no_events">Er zijn nog geen evenementen beschikbaar voor de actieve editie.</string>
     <string name="edition_checkin_progress_format">%1$d / %2$d ingecheckt</string>
 
-    <string name="scan_title">Scan QR-code van polsband</string>
-    <string name="scan_camera_permission_rationale">Cameratoegang is vereist om de check-in codes van vrijwilligers te scannen.</string>
+    <string name="scan_title">Scan QR-code van gast</string>
+    <string name="scan_camera_permission_rationale">Cameratoegang is vereist om de check-in codes van gasten te scannen.</string>
     <string name="scan_grant_camera_button">Cameratoegang toestaan</string>
     <string name="scan_frame_instruction">Plaats de QR-code binnen het kader</string>
     <string name="scan_torch_turn_on">Zaklamp inschakelen</string>
     <string name="scan_torch_turn_off">Zaklamp uitschakelen</string>
-    <string name="scan_invalid_qr_message">Ongeldige QR-code. Verwacht formaat: registratieId:token.</string>
+    <string name="scan_invalid_qr_message">Dit is geen check-in QR-code.</string>
     <string name="scan_camera_start_error">Kan de camerascanner niet starten.</string>
     <string name="scan_manual_entry_button">Code handmatig invoeren</string>
     <string name="scan_manual_entry_title">Handmatige invoer voor inchecken</string>
-    <string name="scan_manual_entry_description">Gebruik dit als de QR-code van de polsband beschadigd is of niet scant.</string>
+    <string name="scan_manual_entry_description">Gebruik dit als de QR-code beschadigd is of niet scant.</string>
     <string name="scan_manual_entry_id_label">Registratie-ID</string>
     <string name="scan_manual_entry_token_label">Check-in token</string>
     <string name="scan_manual_entry_submit">Doorgaan</string>
     <string name="scan_manual_entry_cancel">Annuleren</string>
 
     <string name="login_title">Vrijwilliger check-in</string>
-    <string name="login_description">Meld je aan met OIDC voor toegang tot vrijwilligerstools voor actieve edities, QR-check-in en gastenzoekfunctie.</string>
-    <string name="login_button">Aanmelden met OIDC</string>
+    <string name="login_description">Meld je aan met je festivalaccount om QR-codes te scannen, gasten in te checken en reservaties op te zoeken.</string>
+    <string name="login_button">Aanmelden</string>
+
+    <string name="error_session_expired">Je aanmelding kon niet worden vernieuwd. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="error_forbidden">Je account heeft geen toegang als vrijwilliger.</string>
+    <string name="error_registration_cancelled">Deze registratie is geannuleerd. De gast kan niet worden ingecheckt.</string>
+    <string name="error_registration_not_found">Deze registratie bestaat niet meer.</string>
+    <string name="dismiss_button">Sluiten</string>
+    <plurals name="refused_check_ins_banner">
+        <item quantity="one">%1$d opgeslagen check-in is geweigerd door de server.</item>
+        <item quantity="other">%1$d opgeslagen check-ins zijn geweigerd door de server.</item>
+    </plurals>
+    <string name="checkin_pending_item_format">Te overhandigen: %1$d × %2$s</string>
+    <string name="registration_issue_strap_button">Polsband uitreiken</string>
+    <string name="registration_order_item_delivered_format">Geleverd: %1$d / %2$d</string>
+    <string name="registration_deliver_less_description">Eén minder geleverd: %1$s</string>
+    <string name="registration_deliver_more_description">Eén meer geleverd: %1$s</string>
+    <string name="scan_open_settings_button">App-instellingen openen</string>
 </resources>

@@ -2,11 +2,17 @@ package be.champagnefestival.android.app
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import be.champagnefestival.android.ChampagneFestivalApp
@@ -21,6 +27,7 @@ import be.champagnefestival.android.feature.registration.CheckInConfirmationScre
 import be.champagnefestival.android.feature.registration.CheckInViewModel
 import be.champagnefestival.android.feature.registration.RegistrationDetailScreen
 import be.champagnefestival.android.feature.registration.RegistrationDetailViewModel
+import be.champagnefestival.android.feature.scan.CheckInQrPayload
 import be.champagnefestival.android.feature.scan.QrScanScreen
 import be.champagnefestival.android.feature.scan.QrScanViewModel
 import be.champagnefestival.android.feature.settings.SettingsScreen
@@ -32,15 +39,28 @@ private object Routes {
     const val Scan = "scan"
     const val Lookup = "lookup"
     const val Registration = "registration/{id}/{token}"
+    const val Guest = "guest/{id}"
     const val CheckInConfirm = "checkin_confirm/{id}/{token}"
     const val Settings = "settings"
+
+    /** Screens that show nothing useful without a signed-in volunteer. */
+    val NeedSession = setOf(Edition, Lookup, Guest)
 }
 
 @Composable
 fun NavGraph(app: ChampagneFestivalApp, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
+    // Fixed for this graph: a changed start destination would rebuild it and drop the back stack.
     val startDestination =
-        if (!app.authManager.getAccessToken().isNullOrBlank()) Routes.Edition else Routes.Login
+        remember { if (!app.authManager.getAccessToken().isNullOrBlank()) Routes.Edition else Routes.Login }
+    val session by app.authManager.loggedIn.collectAsStateWithLifecycle()
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+
+    // The session can end mid-shift (revoked, or expired refresh token): ask for a new sign-in
+    // instead of leaving staff on a screen where every request fails.
+    LaunchedEffect(session, currentRoute) {
+        if (session.isNullOrBlank() && currentRoute in Routes.NeedSession) navController.restartAt(Routes.Login)
+    }
 
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
         composable(Routes.Login) {
@@ -48,9 +68,7 @@ fun NavGraph(app: ChampagneFestivalApp, modifier: Modifier = Modifier) {
             LoginScreen(
                 viewModel = viewModel,
                 onLoggedIn = {
-                    navController.navigate(Routes.Edition) {
-                        popUpTo(Routes.Login) { inclusive = true }
-                    }
+                    navController.restartAt(Routes.Edition)
                 },
                 onOpenSettings = { navController.navigate(Routes.Settings) }
             )
@@ -84,7 +102,8 @@ fun NavGraph(app: ChampagneFestivalApp, modifier: Modifier = Modifier) {
                     // Manual entry is the exception path (damaged/unscannable code), so route
                     // through the detail screen for a review step before checking in.
                     navController.navigate("registration/${Uri.encode(registrationId)}/${Uri.encode(token)}")
-                }
+                },
+                onOpenLookup = { navController.navigate(Routes.Lookup) }
             )
         }
         composable(Routes.Lookup) {
@@ -100,7 +119,26 @@ fun NavGraph(app: ChampagneFestivalApp, modifier: Modifier = Modifier) {
                 )
             GuestLookupScreen(
                 viewModel = viewModel,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenGuest = { id -> navController.navigate("guest/${Uri.encode(id)}") }
+            )
+        }
+        composable(
+            route = Routes.Guest,
+            arguments = listOf(navArgument("id") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("id").orEmpty()
+            val viewModel: RegistrationDetailViewModel =
+                viewModel(
+                    factory =
+                    simpleFactory {
+                        RegistrationDetailViewModel(app.checkInRepository, app.authManager::getAccessToken, id)
+                    }
+                )
+            RegistrationDetailScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onCheckIn = viewModel::checkIn
             )
         }
         composable(
@@ -111,19 +149,20 @@ fun NavGraph(app: ChampagneFestivalApp, modifier: Modifier = Modifier) {
                 navArgument("token") { type = NavType.StringType }
             )
         ) { backStackEntry ->
-            val id = Uri.decode(backStackEntry.arguments?.getString("id").orEmpty())
-            val token = Uri.decode(backStackEntry.arguments?.getString("token").orEmpty())
+            val id = backStackEntry.arguments?.getString("id").orEmpty()
+            val token = backStackEntry.arguments?.getString("token").orEmpty()
             val viewModel: RegistrationDetailViewModel =
                 viewModel(
-                    factory = simpleFactory { RegistrationDetailViewModel(app.checkInRepository) }
+                    factory =
+                    simpleFactory {
+                        RegistrationDetailViewModel(app.checkInRepository, app.authManager::getAccessToken, id, token)
+                    }
                 )
             RegistrationDetailScreen(
-                id = id,
-                token = token,
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
-                onCheckIn = { regId, regToken ->
-                    navController.navigate("checkin_confirm/${Uri.encode(regId)}/${Uri.encode(regToken)}")
+                onCheckIn = {
+                    navController.navigate("checkin_confirm/${Uri.encode(id)}/${Uri.encode(token)}")
                 }
             )
         }
@@ -135,8 +174,8 @@ fun NavGraph(app: ChampagneFestivalApp, modifier: Modifier = Modifier) {
                 navArgument("token") { type = NavType.StringType }
             )
         ) { backStackEntry ->
-            val id = Uri.decode(backStackEntry.arguments?.getString("id").orEmpty())
-            val token = Uri.decode(backStackEntry.arguments?.getString("token").orEmpty())
+            val id = backStackEntry.arguments?.getString("id").orEmpty()
+            val token = backStackEntry.arguments?.getString("token").orEmpty()
             val viewModel: CheckInViewModel =
                 viewModel(
                     factory =
@@ -145,14 +184,16 @@ fun NavGraph(app: ChampagneFestivalApp, modifier: Modifier = Modifier) {
                     }
                 )
             CheckInConfirmationScreen(
-                id = id,
-                token = token,
+                guest = CheckInQrPayload(id, token),
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
                 onDone = {
                     // Return to the scanner (skipping any intermediate review/detail screen) so
                     // staff can keep processing the next guest in line without extra taps.
                     navController.popBackStack(Routes.Scan, false)
+                },
+                onOpenGuest = {
+                    navController.navigate("guest/${Uri.encode(id)}") { popUpTo(Routes.Scan) }
                 }
             )
         }
@@ -172,11 +213,17 @@ fun NavGraph(app: ChampagneFestivalApp, modifier: Modifier = Modifier) {
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
                 onLoggedOut = {
-                    navController.navigate(Routes.Login) {
-                        popUpTo(Routes.Edition) { inclusive = true }
-                    }
+                    navController.restartAt(Routes.Login)
                 }
             )
         }
+    }
+}
+
+/** Shows [route] as the only screen on the back stack. */
+private fun NavController.restartAt(route: String) {
+    navigate(route) {
+        popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
     }
 }

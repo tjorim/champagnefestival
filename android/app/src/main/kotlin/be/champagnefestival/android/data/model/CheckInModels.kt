@@ -9,7 +9,7 @@ data class OrderItem(
     val quantity: Int,
     val price: Double,
     val category: String,
-    val delivered_quantity: Int? = null,
+    val delivered_quantity: Int = 0,
     val delivered: Boolean = false
 )
 
@@ -37,4 +37,19 @@ data class CheckInLookupRequest(val token: String)
 data class CheckInRequest(val token: String, val issue_strap: Boolean = true)
 
 @Serializable
+data class VolunteerCheckInRequest(val issue_strap: Boolean = true)
+
+/** Absolute delivered count for one order line. */
+@Serializable
+data class DeliveryUpdate(val product_id: String, val delivered_quantity: Int)
+
+/** Fields left null are not sent, so the server keeps their value. */
+@Serializable
+data class VolunteerRegistrationUpdate(val order_items: List<DeliveryUpdate>? = null, val strap_issued: Boolean? = null)
+
+@Serializable
 data class CheckInOut(val registration: CheckInGuestOut, val already_checked_in: Boolean)
+
+/** Units still to be handed over for this order line. */
+val OrderItem.pendingQuantity: Int
+    get() = (quantity - delivered_quantity).coerceAtLeast(0)

@@ -28,6 +28,8 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 - A seventh preview design, "Rosé": blush paper, plum ink and a raspberry accent, with pill buttons, bubble-shaped countdown units and softly curved cards. It follows the system colour scheme and turns to a deep plum "soirée" palette in dark mode.
 - An eighth preview design, "Affiche": a poster of flat blue, red and yellow blocks with ink outlines. Its landing page opens with a grid of tiles showing the title, the mascot, the dates, the countdown, the venue and a running band of producer names.
 - A ninth preview design, "Billet": the festival as an admission ticket. A portrait ticket with the title, dates, venue, countdown and registration stays beside the page on wide screens while the sections scroll past, and the programme shows every day side by side.
+- **Android:** open a guest from the guest lookup to check them in without a QR code, hand out the wristband and count the items they received.
+- **Android:** the check-in result shows the table, the party size, notes and the items still to hand over, and stays open when there is something left to do for the guest.
 
 ### Changed
 
@@ -57,6 +59,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 - The audit log, payment ledger, floor-plan revision history, policy history and message composer show actor names. Select a name to reveal the stored ID, or use the actor picker to filter the audit log.
 
 - Dashboard lists show organisation logos, named tables and edition lineups, localised schedule dates, and room and table type summaries. The audit log shows resource names and filter choices, and booking details label the check-in link.
+- **Android:** a colour palette with readable text in light and dark mode, and dates and times in the language of the device.
 
 ### Fixed
 
@@ -66,6 +69,12 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 - Floor plans on a small screen: picking a table in the inspector's table search keeps that table in view. The page no longer jumps on to the top of the inspector and hides it.
 - Booking again with a retyped or reformatted phone number no longer creates a second person in the directory: a public booking reuses the person with the same email address and name (#1655).
 - Admin registration counters use one server response and label check-in totals as guests. Booking details show the saved payment figures separately from the estimated total after edits (#1668).
+- **Android:** the scanner reads the QR codes guests receive. It expected another format, so every guest's code was refused as invalid.
+- **Android:** a guest whose QR code stays in front of the camera is no longer checked in again and again.
+- **Android:** the app lock accepts the PIN, pattern or password of a device without a fingerprint or face, instead of locking its user out for good.
+- **Android:** a short loss of connection no longer signs volunteers out, a session that did end leads back to the sign-in screen, and a failed sign-in says so.
+- **Android:** check-ins saved without a connection are also sent after the app restarts or the server comes back, and the app says when the server refused one.
+- **Android:** offline and sync notices no longer sit behind the status bar, and the settings screen scrolls on small screens.
 
 ### Internal
 

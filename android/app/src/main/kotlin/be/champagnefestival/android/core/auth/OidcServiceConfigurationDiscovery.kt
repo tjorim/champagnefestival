@@ -13,6 +13,10 @@ import okhttp3.Request
 import org.json.JSONException
 import org.json.JSONObject
 
+// Cleartext only where the network security config already allows it: the
+// emulator's host loopback and local development.
+internal val CLEARTEXT_DEV_HOSTS = setOf("localhost", "127.0.0.1", "::1", "10.0.2.2")
+
 class OidcServiceConfigurationDiscovery(
     // Discovery returns the endpoints the whole auth flow trusts, so it must be
     // pinned exactly like the API client; a plain OkHttpClient would let a
@@ -85,9 +89,6 @@ class OidcServiceConfigurationDiscovery(
     private fun hostOf(value: String): String = checkNotNull(value.toHttpUrlOrNull()).host
 
     private companion object {
-        // Cleartext only where the network security config already allows it: the
-        // emulator's host loopback and local development.
-        val CLEARTEXT_DEV_HOSTS = setOf("localhost", "127.0.0.1", "::1", "10.0.2.2")
         const val MAX_BODY_BYTES = 64L * 1024
     }
 }

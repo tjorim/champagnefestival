@@ -128,6 +128,9 @@ OIDC redirect URI: `im.tjor.champagnefestival://oauth2redirect`
 
 Register this redirect URI with your OIDC provider.
 
+The app only signs the volunteer out when the provider refuses the refresh token; failing to reach it keeps the
+session. Debug builds also accept a local OIDC provider over plain HTTP on `10.0.2.2` or `localhost`.
+
 ## Backend API
 
 The Android app consumes these backend endpoints:
@@ -140,21 +143,24 @@ The Android app consumes these backend endpoints:
 | `POST` | `/api/check-in/{id}/lookup` | token-gated | Look up registration by QR token |
 | `POST` | `/api/check-in/{id}` | token-gated | Mark guest checked in |
 | `GET`  | `/api/volunteer/registrations?q=` | volunteer+ Bearer | Guest/table lookup with order + delivery state |
+| `POST` | `/api/volunteer/registrations/{id}/check-in` | volunteer+ Bearer | Check in a guest found by name, without a QR token |
+| `PUT`  | `/api/volunteer/registrations/{id}` | volunteer+ Bearer | Record a handed-over wristband or delivered items (never retried automatically) |
 
 ## Screens
 
 - **Login** — OIDC sign-in flow
 - **Active Edition** — current/upcoming edition overview with event list and live check-in progress
-- **QR Scan** — CameraX live scanner (torch toggle, tap-to-focus), parses `{registrationId}:{token}` QR payloads, manual entry fallback
-- **Guest Lookup** — debounced guest/table search with check-in + delivery summary
-- **Registration Detail** — guest info, table, order items, delivery state, check-in action
-- **Check-in Confirmation** — success / already-checked-in / queued-for-sync result, auto-returns to the scanner
+- **QR Scan** — CameraX live scanner (torch toggle, tap-to-focus), reads the check-in link in a guest's QR code (`<origin>/check-in?id=<id>#token=<token>`, the same link the web app and e-mails use), manual entry fallback
+- **Guest Lookup** — debounced guest/table search with check-in + delivery summary; tap a guest to open the registration
+- **Registration Detail** — guest info, table, order items; check in, hand out the wristband and count delivered items
+- **Check-in Confirmation** — success / already-checked-in / queued-for-sync result with table, party size, notes and items to hand over; returns to the scanner by itself when nothing is left to do for the guest
 - **Settings** — API URL override, OIDC info, app version, logout
 
 ### Offline check-in queue
 
-Scanning a wristband while offline saves the check-in locally (`PendingCheckInStore`, DataStore-backed)
+Scanning a guest's QR code while offline saves the check-in locally (`PendingCheckInStore`, DataStore-backed)
 instead of failing outright. `CheckInSyncManager` submits queued check-ins automatically once
-connectivity returns, relying on the backend's idempotent check-in endpoint (a repeat submission
+the server is reachable again (retrying every 30 seconds while online), relying on the backend's idempotent check-in endpoint (a repeat submission
 just returns `already_checked_in: true`, it never errors). A banner shows the pending count until
-everything has synced.
+everything has synced. A check-in the server refuses for good (invalid code, cancelled registration) leaves
+the queue and is counted in a second banner until staff dismiss it.
