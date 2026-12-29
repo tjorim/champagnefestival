@@ -1,16 +1,16 @@
-import { getVideoExportCapability, listVideoExports } from "@/api-client/signage";
+import {
+  getVideoExportCapability,
+  listVideoExports,
+  cancelVideoExport,
+  submitVideoExport,
+} from "@/api-client/signage";
 import { formatDateTime } from "@/lib/format/dateUtils";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { AdminField, AdminLabel, AdminSelect, AdminOption } from "@/components/admin/AdminFields";
-import {
-  adminTransport,
-  signageRequest,
-  fetchJsonOrThrow,
-  downloadFileOrThrow,
-} from "@/lib/api/adminApi";
+import { adminTransport, fetchJsonOrThrow, downloadFileOrThrow } from "@/lib/api/adminApi";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import { getLocale } from "@/paraglide/runtime";
 import { m } from "@/paraglide/messages";
@@ -112,13 +112,10 @@ export default function SignageVideoExports({ channels }: { channels: Channel[] 
           },
         });
         abort.signal.throwIfAborted();
-        await signageRequest(
-          `video-exports/${job.id}/submit`,
-
-          "POST",
-          undefined,
-          abort.signal,
-        );
+        await submitVideoExport(job.id, {
+          request: adminTransport(m.signage_channels_error()),
+          signal: abort.signal,
+        });
       }
       identity.current = null;
     } catch (failure) {
@@ -135,7 +132,7 @@ export default function SignageVideoExports({ channels }: { channels: Channel[] 
     if (currentJob.current === id) controller.current?.abort();
     setError("");
     try {
-      await signageRequest(`video-exports/${id}/cancel`, "POST");
+      await cancelVideoExport(id, { request: adminTransport(m.signage_channels_error()) });
       identity.current = null;
       await refresh();
     } catch (failure) {

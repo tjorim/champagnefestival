@@ -1,3 +1,4 @@
+import { saveTemplate } from "../signageApi";
 import { listOrganizations } from "@/api-client/organizations";
 import { listSignageSlides } from "@/api-client/signage";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
@@ -124,15 +125,9 @@ export function useTemplateEditor({ template, onSaved, initialKind }: TemplateEd
     setBusy(true);
     setError("");
     try {
-      const saved = await fetchJsonOrThrow<Template>(
-        `/api/signage/templates${id ? `/${id}` : ""}`,
-        {
-          method: id ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(draft),
-        },
-        m.signage_editor_error(),
-      );
+      const saved = await saveTemplate(id ?? null, draft, {
+        request: adminTransport(m.signage_editor_error()),
+      });
       onSaved(saved);
     } catch (cause) {
       setError(apiErrorMessage(cause, m.signage_editor_error()));

@@ -1,4 +1,4 @@
-import { readPlaylist } from "../signageReads";
+import { readPlaylist } from "../signageApi";
 import { LinkIcon, PencilIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminTransport } from "@/lib/api/adminApi";

@@ -1,3 +1,4 @@
+import { createSignageSlide, updateSignageSlide } from "@/api-client/signage";
 import { TemplateEditor } from "../templates/TemplateEditor";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
@@ -8,7 +9,7 @@ import {
   AdminCheck,
   AdminTextarea,
 } from "@/components/admin/AdminFields";
-import { signageRequest, fetchJsonOrThrow } from "@/lib/api/adminApi";
+import { adminTransport, fetchJsonOrThrow } from "@/lib/api/adminApi";
 import { apiErrorMessage } from "@/lib/api/apiErrors";
 import { m } from "@/paraglide/messages";
 import { type Template } from "../editorModel";
@@ -104,12 +105,10 @@ export function SlideDialog({ editor }: SlideDialogProps) {
             if (!valid) return;
             void run(async () => {
               const { id: _id, ...body } = { ...draft, id: slideId };
-              await signageRequest(
-                `slides${slideId ? `/${slideId}` : ""}`,
-
-                slideId ? "PUT" : "POST",
-                body,
-              );
+              const options = { request: adminTransport(m.signage_channels_error()) };
+              await (slideId
+                ? updateSignageSlide(slideId, body, options)
+                : createSignageSlide(body, options));
               setDraft(null);
               resetPreview();
               await refresh();
