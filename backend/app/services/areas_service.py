@@ -16,6 +16,7 @@ from app.models import Area, Layout, Organization
 from app.schemas import AreaCreate, AreaOut, AreaUpdate
 from app.services.audit_service import write_audit_entry
 from app.services.errors import NotFoundError, ValidationFailedError
+from app.services.record_revision import area_revision, ensure_revision
 from app.services.serializers import area_to_out
 
 
@@ -85,10 +86,12 @@ async def update_area(
     area_id: str,
     body: AreaUpdate,
     request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> AreaOut:
-    a = await db.get(Area, area_id)
+    a = await db.get(Area, area_id, with_for_update=True, populate_existing=True)
     if a is None:
         raise NotFoundError(f"Area '{area_id}' not found.")
+    ensure_revision(area_revision(a), expected_revision)
 
     fields_changed: list[str] = []
     if body.label is not None:
@@ -132,10 +135,18 @@ async def update_area(
     return area_to_out(a)
 
 
-async def delete_area(db: AsyncSession, *, actor: str, area_id: str, request_id: str | None = None) -> dict:
-    a = await db.get(Area, area_id)
+async def delete_area(
+    db: AsyncSession,
+    *,
+    actor: str,
+    area_id: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
+) -> dict:
+    a = await db.get(Area, area_id, with_for_update=True, populate_existing=True)
     if a is None:
         raise NotFoundError(f"Area '{area_id}' not found.")
+    ensure_revision(area_revision(a), expected_revision)
     await db.delete(a)
     await write_audit_entry(
         db,

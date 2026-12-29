@@ -50,6 +50,7 @@ from app.schemas.registrations import RegistrationDashboardStats, RegistrationEv
 from app.services import events_service, payments_service, registrations_service
 from app.services.actor_labels import labels_by_actor
 from app.services.allocations_service import allocated_registration_filter
+from app.services.attendance_summary import GUESTS, GUESTS_CHECKED_IN
 from app.services.errors import ApiHTTPException
 from app.services.member_registration import visitor_user
 from app.services.operational_search import person_search_order_by, person_search_predicate
@@ -129,7 +130,6 @@ async def get_registration_dashboard_stats(
     event_date: date | None = Query(default=None),
 ) -> RegistrationDashboardStats:
     """Count booking facets and attendance together from one database snapshot."""
-    attending = Registration.status != "cancelled"
     stmt = (
         select(
             Event.id,
@@ -140,10 +140,8 @@ async def get_registration_dashboard_stats(
             func.count().label("bookings"),
             func.count().filter(Registration.status == "pending").label("pending"),
             func.count().filter(Registration.status == "confirmed").label("confirmed"),
-            func.coalesce(func.sum(Registration.guest_count).filter(attending), 0).label("guests"),
-            func.coalesce(
-                func.sum(Registration.guest_count).filter(attending, Registration.checked_in_at.is_not(None)), 0
-            ).label("checked_in"),
+            GUESTS.label("guests"),
+            GUESTS_CHECKED_IN.label("checked_in"),
         )
         .select_from(Registration)
         .join(Registration.event)

@@ -19,6 +19,7 @@ from app.services import archiving, organization_logos
 from app.services.audit_service import write_audit_entry
 from app.services.errors import NotFoundError, ValidationFailedError
 from app.services.public_render_cache import notify_render_cache_invalidate
+from app.services.record_revision import ensure_record_revision
 from app.services.serializers import organization_to_out
 
 DESCRIPTION_FIELDS = ("description_nl", "description_fr", "description_en")
@@ -79,6 +80,7 @@ async def apply_organization_update(
     request_id: str | None = None,
     clear_contact_person: bool = False,
     logo: bytes | None = None,
+    expected_revision: str | None = None,
 ) -> OrganizationOut:
     """Apply a partial organization update and return the refreshed payload.
 
@@ -91,6 +93,7 @@ async def apply_organization_update(
     from app.services.organization_changes import lock_organization, supersede
 
     e = await lock_organization(db, e.id)
+    await ensure_record_revision(db, Organization, e.id, expected_revision)
     # Validate the merged state before mutating: a partial update may change only one translation.
     descriptions = {field: getattr(e, field) for field in DESCRIPTION_FIELDS}
     descriptions.update(body.model_dump(include=set(DESCRIPTION_FIELDS), exclude_unset=True))
@@ -172,10 +175,18 @@ async def set_organization_archived(
     return organization_to_out(e, contact)
 
 
-async def delete_organization(db: AsyncSession, e: Organization, *, actor: str, request_id: str | None = None) -> dict:
+async def delete_organization(
+    db: AsyncSession,
+    e: Organization,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
+) -> dict:
     from app.services.organization_changes import lock_organization, pending
 
     e = await lock_organization(db, e.id)
+    await ensure_record_revision(db, Organization, e.id, expected_revision)
     change = await pending(db, e.id)
     if change:
         organization_logos.retire_pending(db, change)

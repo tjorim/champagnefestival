@@ -12,6 +12,7 @@ from app.models import Announcement
 from app.schemas import AnnouncementCreate, AnnouncementOut, AnnouncementUpdate, AnnouncementWrite
 from app.services.audit_service import write_audit_entry
 from app.services.errors import NotFoundError, ValidationFailedError
+from app.services.record_revision import ensure_record_revision
 
 
 def to_out(item: Announcement) -> AnnouncementOut:
@@ -74,8 +75,15 @@ async def create(db: AsyncSession, *, actor: str, body: AnnouncementCreate, requ
 
 
 async def update(
-    db: AsyncSession, *, actor: str, item_id: str, body: AnnouncementUpdate, request_id: str | None
+    db: AsyncSession,
+    *,
+    actor: str,
+    item_id: str,
+    body: AnnouncementUpdate,
+    request_id: str | None,
+    expected_revision: str | None = None,
 ) -> AnnouncementOut:
+    await ensure_record_revision(db, Announcement, item_id, expected_revision)
     item = await db.get(Announcement, item_id)
     if item is None:
         raise NotFoundError(f"Announcement '{item_id}' not found.")
@@ -139,7 +147,10 @@ async def reorder(
     return [to_out(by_id[item_id]) for item_id in ordered_ids]
 
 
-async def delete(db: AsyncSession, *, actor: str, item_id: str, request_id: str | None) -> None:
+async def delete(
+    db: AsyncSession, *, actor: str, item_id: str, request_id: str | None, expected_revision: str | None = None
+) -> None:
+    await ensure_record_revision(db, Announcement, item_id, expected_revision)
     item = await db.get(Announcement, item_id)
     if item is None:
         raise NotFoundError(f"Announcement '{item_id}' not found.")

@@ -23,6 +23,7 @@ from app.services.idempotency import (
     hash_request,
     record_idempotency_key,
 )
+from app.services.record_revision import ensure_record_revision
 from app.services.serializers import room_to_out
 
 _BULK_SCOPE = "rooms.bulk_create"
@@ -140,8 +141,15 @@ async def get_room(db: AsyncSession, room_id: str) -> RoomOut:
 
 
 async def update_room(
-    db: AsyncSession, *, actor: str, room_id: str, body: RoomUpdate, request_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    room_id: str,
+    body: RoomUpdate,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> RoomOut:
+    await ensure_record_revision(db, Room, room_id, expected_revision)
     r = (
         await db.execute(
             select(Room).where(Room.id == room_id).with_for_update().execution_options(populate_existing=True)
@@ -192,7 +200,10 @@ async def set_room_archived(
     return room_to_out(r)
 
 
-async def delete_room(db: AsyncSession, *, actor: str, room_id: str, request_id: str | None = None) -> dict:
+async def delete_room(
+    db: AsyncSession, *, actor: str, room_id: str, request_id: str | None = None, expected_revision: str | None = None
+) -> dict:
+    await ensure_record_revision(db, Room, room_id, expected_revision)
     r = await db.get(Room, room_id)
     if r is None:
         raise NotFoundError(f"Room '{room_id}' not found.")

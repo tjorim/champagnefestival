@@ -24,6 +24,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.mcp.auth import build_keycloak_auth
+from app.mcp.capabilities import MCP_WRITE_SCOPE
 from app.mcp.server import create_mcp_server
 from app.models import AuditEntry
 from app.services import integration_clients_service as ics
@@ -91,6 +92,7 @@ def _keycloak_token(
         issuer=issuer,
         audience=audience if audience is not None else [RESOURCE, "account"],
         expires_in_seconds=expires_in_seconds,
+        scopes=[MCP_WRITE_SCOPE],
         additional_claims={"realm_access": {"roles": roles}},
     )
 

@@ -21,6 +21,7 @@ from app.schemas import StampCardOut, StampCardTypeOut, StampCardTypeWrite, Stam
 from app.services import archiving, reward_mail
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ApiHTTPException
+from app.services.record_revision import ensure_record_revision
 
 LABELS = ("reward_label_nl", "reward_label_fr", "reward_label_en")
 
@@ -126,8 +127,15 @@ async def list_types(db: AsyncSession) -> list[StampCardTypeOut]:
 
 
 async def save_type(
-    db: AsyncSession, *, actor: str, body: StampCardTypeWrite, type_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    body: StampCardTypeWrite,
+    type_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> StampCardTypeOut:
+    if type_id:
+        await ensure_record_revision(db, StampCardType, type_id, expected_revision)
     row = await db.get(StampCardType, type_id) if type_id else StampCardType(id=uuid4().hex)
     if row is None:
         raise ApiHTTPException(404, "stamp_card_type_not_found", "Stamp card type not found.")

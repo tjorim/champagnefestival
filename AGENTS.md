@@ -229,6 +229,33 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
 - A deliberately malformed, error, external-provider, control or persistence fixture is exempt only with a comment
   at the call site that says why, starting `Fixture exception:` or `Deliberately malformed:`.
 
+## App interfaces (HTTP and MCP)
+
+The app follows [`docs/app-interface-conventions.md`](https://github.com/tjorim/apps/blob/main/docs/app-interface-conventions.md)
+of `tjorim/apps` as follows:
+
+- Routers (`backend/app/routers/`) and MCP tools (`backend/app/mcp/`) are adapters: they check the role, pass the actor
+  and call the same function in `backend/app/services/`, which writes the audit entry, sends the live event in the
+  transaction (`notify_live_event`, delivered on commit) and commits.
+- A total or status that both report has one definition. Attendance counts come from
+  `backend/app/services/attendance_summary.py`; `docs/integrations/OPERATIONAL_LOOKUP.md` ("Count Semantics") lists what
+  each interface counts and the intended differences. Update it when you change a count.
+- `backend/app/mcp/capabilities.py` holds the role and the read or write effect of every tool; an unknown tool is an admin
+  write. Most tools are found through `search_tools`.
+- `backend/tests/mcp/test_mcp_http_parity.py` compares HTTP and MCP on one synthetic edition: counts, order lines, denied
+  roles, and the audit, live events and retries of a check-in. Extend it when both interfaces get a new shared read or write.
+- Creates that clients retry use `backend/app/services/idempotency.py`; every write has a decision in `docs/retry-safety.md`.
+- Scopes `champagnefestival:mcp:read` and `champagnefestival:mcp:write` follow the tool's effect in the capability registry,
+  for listing, search and calls; roles still apply, and integration keys carry both. Keycloak
+  issues them as realm defaults (tjorim/apps#412).
+- MCP tools that change or delete an existing record require `expected_revision`
+  (`backend/app/services/record_revision.py`): the service compares it under the row lock, and a stale one changes nothing
+  and returns the current record. Exempt are writes whose repeat changes nothing, such as archiving, and reorders;
+  `NOT_COVERED` in `backend/tests/mcp/test_mcp_revisions.py` lists them, and a new write tool must take a revision or be
+  added there. When you give a record a child table that is deleted with it, add it to its revision.
+- MCP requests are rate limited per caller (`backend/app/mcp/middleware.py`).
+- MCP accepts OAuth tokens only with `MCP_RESOURCE_URL` as audience (#1216 tracks the rollout).
+
 ## Testing
 
 - Frontend unit and component tests run with Vitest (`pnpm test`, happy-dom, `frontend/tests/setup.ts`); the runtime

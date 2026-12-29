@@ -26,6 +26,7 @@ from app.schemas import FaqItemCreate, FaqItemOut, FaqItemUpdate, FaqTextFields
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.services.public_render_cache import notify_render_cache_invalidate
+from app.services.record_revision import ensure_record_revision
 
 TEXT_FIELDS = (
     "question_nl",
@@ -81,8 +82,15 @@ async def create_faq_item(
 
 
 async def update_faq_item(
-    db: AsyncSession, *, actor: str, faq_item_id: str, body: FaqItemUpdate, request_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    faq_item_id: str,
+    body: FaqItemUpdate,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> FaqItemOut:
+    await ensure_record_revision(db, FaqItem, faq_item_id, expected_revision)
     f = await db.get(FaqItem, faq_item_id)
     if f is None:
         raise NotFoundError(f"FAQ item '{faq_item_id}' not found.")
@@ -113,7 +121,15 @@ async def update_faq_item(
     return FaqItemOut.model_validate(f)
 
 
-async def delete_faq_item(db: AsyncSession, *, actor: str, faq_item_id: str, request_id: str | None = None) -> dict:
+async def delete_faq_item(
+    db: AsyncSession,
+    *,
+    actor: str,
+    faq_item_id: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
+) -> dict:
+    await ensure_record_revision(db, FaqItem, faq_item_id, expected_revision)
     f = await db.get(FaqItem, faq_item_id)
     if f is None:
         raise NotFoundError(f"FAQ item '{faq_item_id}' not found.")

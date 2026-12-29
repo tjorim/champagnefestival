@@ -12,6 +12,11 @@ from app.mcp.utils import ROLE_ADMIN, ROLE_PUBLIC, ROLE_VOLUNTEER
 TOOL_EFFECT_READ = "read"
 TOOL_EFFECT_WRITE = "write"
 
+# Scope names shared by the apps (tjorim/apps docs/app-interface-conventions.md). Write includes read, and scopes only
+# narrow: the role checks below still apply.
+MCP_READ_SCOPE = "champagnefestival:mcp:read"
+MCP_WRITE_SCOPE = "champagnefestival:mcp:write"
+
 # Shared manifest contract (tjorim/apps#229): every tool reports ``name``,
 # ``effect``, ``requires_confirmation`` and an app-specific ``access`` object.
 MCP_CAPABILITY_CONTRACT_VERSION = 1
@@ -107,13 +112,22 @@ def tool_required_role(tool_name: str) -> str:
     return ROLE_ADMIN
 
 
-def tool_auth(tool_name: str) -> AuthCheck | None:
-    """Return native component authorization for the tool's minimum role.
+def grants_tool_scope(tool_name: str, scopes: list[str]) -> bool:
+    """Whether the token's scopes cover the tool's effect."""
+    if tool_effect(tool_name) == TOOL_EFFECT_READ:
+        return MCP_READ_SCOPE in scopes or MCP_WRITE_SCOPE in scopes
+    return MCP_WRITE_SCOPE in scopes
 
-    Public tools need no component-level check because the configured MCP auth
-    provider already requires a valid bearer token. Unknown tools default to
-    the admin check through ``tool_required_role``.
-    """
+
+def _scope_check(tool_name: str) -> AuthCheck:
+    def check(ctx: AuthContext) -> bool:
+        # Only local stdio has no token (HTTP refuses it with 401): nothing to narrow, and the role check still applies.
+        return ctx.token is None or grants_tool_scope(tool_name, ctx.token.scopes)
+
+    return check
+
+
+def _role_check(tool_name: str) -> AuthCheck | None:
     required_role = tool_required_role(tool_name)
     if required_role == ROLE_PUBLIC:
         return None
@@ -122,6 +136,17 @@ def tool_auth(tool_name: str) -> AuthCheck | None:
     if tool_name in _INTERACTIVE_ADMIN_TOOLS:
         return _require_interactive_admin
     return _require_admin
+
+
+def tool_auth(tool_name: str) -> list[AuthCheck]:
+    """Return native component authorization: the scope for the tool's effect and its minimum role.
+
+    FastMCP applies the checks to listing, search results and calls alike, including calls through the ``call_tool``
+    proxy. Public tools need no role check because the configured MCP auth provider already requires a valid bearer
+    token. Unknown tools default to the write scope and the admin role.
+    """
+    role_check = _role_check(tool_name)
+    return [_scope_check(tool_name), *([role_check] if role_check is not None else [])]
 
 
 def tool_effect(tool_name: str) -> str:

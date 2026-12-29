@@ -49,6 +49,7 @@ from app.services.member_email import (
     flush_member_changes,
 )
 from app.services.person_account import account_conflict, email_matches, normalise_email, unlink_person
+from app.services.record_revision import ensure_record_revision
 from app.services.role_history import lock_role_people, merge_roles, normalise_roles, sync_roles
 from app.services.serializers import person_to_out
 
@@ -194,8 +195,15 @@ async def create_person(
 
 
 async def apply_person_update(
-    db: AsyncSession, person: Person, body: PersonUpdate, *, actor: str, request_id: str | None = None
+    db: AsyncSession,
+    person: Person,
+    body: PersonUpdate,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> PersonOut:
+    await ensure_record_revision(db, Person, person.id, expected_revision)
     reject_member_fields(body)
     roles = normalise_roles(body.roles) if body.roles is not None else None
     if roles is not None:
@@ -354,8 +362,11 @@ async def anonymise_person(db: AsyncSession, person: Person, *, actor: str, requ
     return person_to_out(person)
 
 
-async def delete_person(db: AsyncSession, person: Person, *, actor: str, request_id: str | None = None) -> dict:
+async def delete_person(
+    db: AsyncSession, person: Person, *, actor: str, request_id: str | None = None, expected_revision: str | None = None
+) -> dict:
     """Delete a person and cascade-delete their registrations (erasure, not a role change)."""
+    await ensure_record_revision(db, Person, person.id, expected_revision)
     person_id = person.id
     result = await db.execute(
         select(Registration).options(selectinload(Registration.event)).where(Registration.person_id == person_id)
@@ -392,7 +403,14 @@ async def delete_person(db: AsyncSession, person: Person, *, actor: str, request
 
 
 async def merge_people(
-    db: AsyncSession, canonical: Person, duplicate: Person, *, actor: str, request_id: str | None = None
+    db: AsyncSession,
+    canonical: Person,
+    duplicate: Person,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
+    expected_duplicate_revision: str | None = None,
 ) -> PersonOut:
     """Merge ``duplicate`` into ``canonical``.
 
@@ -410,6 +428,8 @@ async def merge_people(
     - The duplicate person record is deleted.
     """
     await lock_role_people(db, canonical, duplicate)
+    await ensure_record_revision(db, Person, canonical.id, expected_revision)
+    await ensure_record_revision(db, Person, duplicate.id, expected_duplicate_revision)
     duplicate_id = duplicate.id
 
     # Guard unique identity fields before making any changes.

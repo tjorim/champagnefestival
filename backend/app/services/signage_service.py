@@ -23,6 +23,7 @@ from app.schemas.signage import (
 from app.services.audit_service import write_audit_entry
 from app.services.edition_artwork import public_root
 from app.services.errors import ApiHTTPException
+from app.services.record_revision import ensure_record_revision
 
 MODELS = {"channels": SignageChannel, "templates": SignageTemplate, "slides": SignageSlide}
 
@@ -77,8 +78,19 @@ async def touch_channels(db: AsyncSession, resource: str, item, previous_channel
         channel.revision += 1
 
 
-async def save(db: AsyncSession, resource: str, body: BaseModel, actor: str, request_id: str | None, item_id=None):
+async def save(
+    db: AsyncSession,
+    resource: str,
+    body: BaseModel,
+    actor: str,
+    request_id: str | None,
+    item_id=None,
+    *,
+    expected_revision: str | None = None,
+):
     await lock(db)
+    if item_id:
+        await ensure_record_revision(db, MODELS[resource], item_id, expected_revision)
     validate_assets(body.model_dump(mode="json"))
     data = body.model_dump(mode="python")
     if "content" in data:
@@ -117,8 +129,17 @@ async def save(db: AsyncSession, resource: str, body: BaseModel, actor: str, req
     return item
 
 
-async def delete(db: AsyncSession, resource: str, item_id: str, actor: str, request_id: str | None):
+async def delete(
+    db: AsyncSession,
+    resource: str,
+    item_id: str,
+    actor: str,
+    request_id: str | None,
+    *,
+    expected_revision: str | None = None,
+):
     await lock(db)
+    await ensure_record_revision(db, MODELS[resource], item_id, expected_revision)
     item = await get(db, resource, item_id)
     await touch_channels(db, resource, item)
     await db.delete(item)

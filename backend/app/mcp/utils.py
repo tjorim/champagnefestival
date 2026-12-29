@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Mapping
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -86,6 +87,47 @@ def as_value_error(exc: HTTPException | ServiceError) -> MCPToolError:
     """
     detail = exc.detail if isinstance(exc, HTTPException) else exc.message
     return MCPToolError(detail)
+
+
+def revision_conflict(current: dict) -> dict:
+    """The answer to a write whose ``expected_revision`` is stale: nothing changed, and this is the record now.
+
+    A result rather than an error, so the caller gets the record to decide on, and guest data stays out of error logs.
+    """
+    return {
+        "outcome": "revision_conflict",
+        "message": (
+            "Nothing was changed: the record is no longer the one you read. Check that the change still applies to "
+            "`current`, then call again with its `revision`."
+        ),
+        "current": current,
+    }
+
+
+def with_revisions(items: list[dict], revisions: Mapping[Any, str], *, key: str = "id") -> list[dict]:
+    """Add each record's ``revision`` in place. None for a record created after ``revisions`` was read."""
+    for item in items:
+        item["revision"] = revisions.get(item[key])
+    return items
+
+
+def find_item(items: list[dict], value: Any, *, key: str = "id") -> dict:
+    """The record in a list result, for record types without a tool that returns one."""
+    for item in items:
+        if item[key] == value:
+            return item
+    raise MCPToolError(f"'{value}' not found.")
+
+
+async def saved(payload: dict, read: Awaitable[dict]) -> dict:
+    """The answer to a committed update: ``payload`` with the record as ``read`` finds it now, ``revision`` included.
+
+    Reading fields and revision together keeps an old field from being paired with a newer revision.
+    """
+    try:
+        return {**payload, **await read}
+    except MCPToolError:
+        return payload  # deleted right after this update
 
 
 async def get_current_edition_obj(db: Any, edition_type: str | None = "festival") -> Edition | None:

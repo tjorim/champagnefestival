@@ -11,7 +11,8 @@ from datetime import datetime
 from typing import Any
 
 from app.core.ratelimit import check_rate_limit
-from app.mcp.utils import MCPToolError, validate_with_schema
+from app.mcp.utils import MCPToolError, revision_conflict, saved, validate_with_schema, with_revisions
+from app.models import ComposedMessage
 from app.schemas import (
     AnnouncementLevel,
     ComposedMessageCreate,
@@ -20,19 +21,24 @@ from app.schemas import (
     ComposedMessageUpdate,
 )
 from app.services import composer_service as service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import record_revisions
 
 
 async def list_composed_messages(session_factory: Any) -> dict:
     """Every composed message, newest first, with its state and push delivery counts."""
     async with session_factory() as db:
-        return {"messages": [item.model_dump() for item in await service.list_messages(db)]}
+        revisions = await record_revisions(db, ComposedMessage)
+        return {"messages": with_revisions([item.model_dump() for item in await service.list_messages(db)], revisions)}
 
 
 async def get_composed_message(session_factory: Any, message_id: str) -> dict:
     async with session_factory() as db:
         try:
-            return (await service.to_out(db, await service.get_message(db, message_id))).model_dump()
+            revisions = await record_revisions(db, ComposedMessage, [message_id])
+            message = await service.to_out(db, await service.get_message(db, message_id))
+            [item] = with_revisions([message.model_dump()], revisions)
+            return item
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
@@ -85,6 +91,7 @@ async def update_composed_message(
     level: AnnouncementLevel | None = None,
     link_url: str | None = None,
     clear_link_url: bool = False,
+    expected_revision: str | None = None,
 ) -> dict:
     """Update a composed message that is still a draft.
 
@@ -111,15 +118,32 @@ async def update_composed_message(
     body = validate_with_schema(ComposedMessageUpdate, **provided)
     async with session_factory() as db:
         try:
-            return (
-                await service.update_draft(db, actor=actor, message_id=message_id, body=body, request_id=None)
-            ).model_dump()
+            return await saved(
+                (
+                    await service.update_draft(
+                        db,
+                        actor=actor,
+                        message_id=message_id,
+                        body=body,
+                        request_id=None,
+                        expected_revision=expected_revision,
+                    )
+                ).model_dump(),
+                get_composed_message(session_factory, message_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await get_composed_message(session_factory, message_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
 
 async def schedule_composed_message(
-    session_factory: Any, actor: str, message_id: str, *, scheduled_at: datetime | None = None
+    session_factory: Any,
+    actor: str,
+    message_id: str,
+    *,
+    scheduled_at: datetime | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     """Send a draft: ``scheduled_at`` omitted publishes as soon as the worker next polls."""
     body = validate_with_schema(ComposedMessageScheduleRequest, scheduled_at=scheduled_at)
@@ -128,10 +152,20 @@ async def schedule_composed_message(
         raise MCPToolError("Too many requests. Please try again later.")
     async with session_factory() as db:
         try:
-            return (
-                await service.schedule_send(
-                    db, actor=actor, message_id=message_id, scheduled_at=body.scheduled_at, request_id=None
-                )
-            ).model_dump()
+            return await saved(
+                (
+                    await service.schedule_send(
+                        db,
+                        actor=actor,
+                        message_id=message_id,
+                        scheduled_at=body.scheduled_at,
+                        request_id=None,
+                        expected_revision=expected_revision,
+                    )
+                ).model_dump(),
+                get_composed_message(session_factory, message_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await get_composed_message(session_factory, message_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc

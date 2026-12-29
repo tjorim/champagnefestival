@@ -22,7 +22,9 @@ async def test_create_list_update_and_delete(db_session):
     factory = mcp_session_factory(db_session)
     created = await mcp_news.create_news_item(factory, "admin-1", **VALID, title_en="In the paper")
     assert created["published"] is False and created["published_on"] == "2025-03-10" and created["image"] is None
-    assert (await mcp_news.list_news_items(factory)) == {"news_items": [created]}
+    listed = await mcp_news.list_news_items(factory)
+    assert listed["news_items"][0].pop("revision")
+    assert listed == {"news_items": [created]}
 
     published = await mcp_news.update_news_item(factory, "admin-1", created["id"], published=True)
     assert published["published"] is True and published["title_en"] == "In the paper"

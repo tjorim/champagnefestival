@@ -18,11 +18,21 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.mcp.utils import MCPToolError, as_value_error, dump_response, registration_base_dict, validate_with_schema
+from app.mcp.utils import (
+    MCPToolError,
+    as_value_error,
+    dump_response,
+    registration_base_dict,
+    revision_conflict,
+    validate_with_schema,
+)
 from app.models import Event, Registration
 from app.schemas import RegistrationAdminCreate, RegistrationUpdate
 from app.services import registrations_service
+from app.services.errors import RevisionConflictError
 from app.services.operational_search import person_search_predicate
+from app.services.record_revision import registration_revision
+from app.services.serializers import registration_to_out
 
 DEFAULT_LIST_LIMIT = 50
 MAX_LIST_LIMIT = 200
@@ -90,6 +100,7 @@ async def list_registrations(
         for row in rows:
             item = registration_base_dict(row, person_map[row.person_id], role=role)
             item["edition_id"] = row.event.edition_id
+            item["revision"] = registration_revision(row)
             registrations.append(item)
 
         return {
@@ -155,6 +166,7 @@ async def update_registration(
     person_id: str | None = None,
     checked_in: bool | None = None,
     strap_issued: bool | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     """Update a registration.
 
@@ -189,23 +201,45 @@ async def update_registration(
     async with session_factory() as db:
         try:
             registration = await registrations_service.get_registration_or_404(db, registration_id)
-            return dump_response(
-                await registrations_service.apply_registration_update(
-                    db,
-                    registration,
-                    body,
-                    actor=actor,
-                    clear_amount_due=clear_amount_due,
-                )
+            payload = await registrations_service.apply_registration_update(
+                db,
+                registration,
+                body,
+                actor=actor,
+                clear_amount_due=clear_amount_due,
+                expected_revision=expected_revision,
             )
+            return {**dump_response(payload), "revision": registration_revision(registration)}
+        except RevisionConflictError:
+            pass
         except HTTPException as exc:
             raise as_value_error(exc) from exc
+    return revision_conflict(await current_registration(session_factory, registration_id))
 
 
-async def delete_registration(session_factory: Any, actor: str, registration_id: str) -> dict:
+async def current_registration(session_factory: Any, registration_id: str) -> dict:
+    """The full booking with its revision, for the answer to a stale write."""
     async with session_factory() as db:
         try:
             registration = await registrations_service.get_registration_or_404(db, registration_id)
-            return await registrations_service.delete_registration(db, registration, actor=actor)
         except HTTPException as exc:
             raise as_value_error(exc) from exc
+        person_map = await registrations_service.fetch_person_map(db, [registration])
+        payload = registration_to_out(registration, person_map[registration.person_id], registration.event)
+        return {**dump_response(payload), "revision": registration_revision(registration)}
+
+
+async def delete_registration(
+    session_factory: Any, actor: str, registration_id: str, *, expected_revision: str | None = None
+) -> dict:
+    async with session_factory() as db:
+        try:
+            registration = await registrations_service.get_registration_or_404(db, registration_id)
+            return await registrations_service.delete_registration(
+                db, registration, actor=actor, expected_revision=expected_revision
+            )
+        except RevisionConflictError:
+            pass
+        except HTTPException as exc:
+            raise as_value_error(exc) from exc
+    return revision_conflict(await current_registration(session_factory, registration_id))

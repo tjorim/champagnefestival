@@ -18,6 +18,7 @@ from app.db.session import violated_constraint_name
 from app.models import AppSettings
 from app.schemas import AppSettingsOut, AppSettingsUpdate
 from app.services.audit_service import write_audit_entry
+from app.services.record_revision import ensure_record_revision
 from app.services.serializers import app_settings_to_out
 
 _SETTINGS_ID = "app_settings"
@@ -76,9 +77,15 @@ async def get_settings(db: AsyncSession) -> AppSettingsOut:
 
 
 async def update_settings(
-    db: AsyncSession, *, actor: str, body: AppSettingsUpdate, request_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    body: AppSettingsUpdate,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> AppSettingsOut:
     settings = await get_or_create_settings(db)
+    await ensure_record_revision(db, AppSettings, _SETTINGS_ID, expected_revision)
     for field in ("member_limit", "member_inactivity_months"):
         if field in body.model_fields_set:
             setattr(settings, field, getattr(body, field))

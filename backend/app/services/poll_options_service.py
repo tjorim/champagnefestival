@@ -30,6 +30,7 @@ from app.services.errors import ApiHTTPException
 from app.services.poll_common import OPTION_ORDER, get_question_or_404, is_closed, lock_edition
 from app.services.poll_kinds import kind_of
 from app.services.poll_notifications import queue_removed_answers
+from app.services.record_revision import ensure_record_revision
 
 
 def poll_option_to_out(
@@ -143,8 +144,15 @@ async def create_poll_option(
 
 
 async def update_poll_option(
-    db: AsyncSession, option_id: str, body: PollOptionUpdate, *, actor: str, request_id: str | None = None
+    db: AsyncSession,
+    option_id: str,
+    body: PollOptionUpdate,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> PollOptionOut:
+    await ensure_record_revision(db, EditionPollOption, option_id, expected_revision)
     option = await get_poll_option_or_404(db, option_id)
     # Validate the merged labels before mutating: a partial update may change a single translation.
     fields_set = body.model_fields_set
@@ -180,11 +188,13 @@ async def delete_poll_option(
     request_id: str | None = None,
     confirm_selections: bool = False,
     notify: bool = True,
+    expected_revision: str | None = None,
 ) -> None:
     """Delete an option. When volunteers already picked it, the caller must confirm that their picks
     are removed, and a closed question refuses the deletion outright: its picks are final."""
     option = await get_poll_option_or_404(db, option_id)
     question = await get_question_or_404(db, option.question_id, lock=True)
+    await ensure_record_revision(db, EditionPollOption, option_id, expected_revision)
     # Recheck after acquiring the shared question lock: another delete may have won.
     if await db.scalar(select(EditionPollOption.id).where(EditionPollOption.id == option_id)) is None:
         raise ApiHTTPException(404, "poll_option_not_found", "Poll option not found.")

@@ -32,6 +32,7 @@ from app.services.actor_labels import labels_by_actor
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.services.layouts_service import get_layout
+from app.services.record_revision import ensure_layout_revision
 
 # Fields compared between two table/area snapshot entries matched by stable id
 # (see _diff_objects). Geometry/type fields also decide whether a restore
@@ -387,6 +388,7 @@ async def restore_layout_revision(
     revision_number: int,
     resolve_allocations: bool = False,
     request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> LayoutOut:
     layout = await db.get(Layout, layout_id)
     if layout is None:
@@ -396,6 +398,7 @@ async def restore_layout_revision(
     # save_layout_revision for why this locks the bare id column rather than
     # the mapped entity.
     await db.execute(select(Layout.id).where(Layout.id == layout_id).with_for_update())
+    await ensure_layout_revision(db, layout_id, expected_revision)
     revision = await _get_revision(db, layout_id, revision_number)
     snapshot = revision.snapshot
 

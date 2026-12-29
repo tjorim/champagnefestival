@@ -34,6 +34,7 @@ from app.services.errors import ConflictError, NotFoundError, ValidationFailedEr
 from app.services.member_mail import MemberMailSkipped
 from app.services.member_mail_audience import eligible_people
 from app.services.outbox_service import enqueue_job
+from app.services.record_revision import ensure_record_revision
 
 COMPOSER_MESSAGE_DISPATCH = "composer_message_dispatch"
 _COMPOSER_MESSAGE_PUSH = "composer_message_push"
@@ -190,9 +191,16 @@ async def create_draft(
 
 
 async def update_draft(
-    db: AsyncSession, *, actor: str, message_id: str, body: ComposedMessageUpdate, request_id: str | None
+    db: AsyncSession,
+    *,
+    actor: str,
+    message_id: str,
+    body: ComposedMessageUpdate,
+    request_id: str | None,
+    expected_revision: str | None = None,
 ) -> ComposedMessageOut:
     # Same row lock as schedule_send, so an edit cannot commit over a message that was just scheduled.
+    await ensure_record_revision(db, ComposedMessage, message_id, expected_revision)
     item = await get_message(db, message_id, for_update=True)
     if item.state != "draft":
         raise ConflictError(f"Composed message '{message_id}' is no longer a draft; it cannot be edited.")
@@ -229,6 +237,7 @@ async def schedule_send(
     request_id: str | None,
     expected_email_audience: int | None = None,
     expected_updated_at: datetime | None = None,
+    expected_revision: str | None = None,
 ) -> ComposedMessageOut:
     """Transition ``draft`` -> ``scheduled`` and hand off to the outbox.
 
@@ -238,6 +247,7 @@ async def schedule_send(
     the enqueue happen in the same transaction, serialized by this row's own
     lock (see docs/retry-safety.md).
     """
+    await ensure_record_revision(db, ComposedMessage, message_id, expected_revision)
     item = (
         await db.execute(select(ComposedMessage).where(ComposedMessage.id == message_id).with_for_update())
     ).scalar_one_or_none()

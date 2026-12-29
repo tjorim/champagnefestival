@@ -63,6 +63,7 @@ class ContentTools(McpBackendBase):
     async def update_faq_item(
         self,
         faq_item_id: str,
+        expected_revision: str,
         question_nl: str | None = None,
         question_fr: str | None = None,
         question_en: str | None = None,
@@ -77,6 +78,9 @@ class ContentTools(McpBackendBase):
         and answer must be kept. Display position isn't
         settable here — use ``reorder_faq_items`` to change it. ``published`` publishes or
         unpublishes the item. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_faq_items`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_faq.update_faq_item(
@@ -90,12 +94,19 @@ class ContentTools(McpBackendBase):
             answer_fr=answer_fr,
             answer_en=answer_en,
             published=published,
+            expected_revision=expected_revision,
         )
 
-    async def delete_faq_item(self, faq_item_id: str) -> dict:
-        """Delete an FAQ item. Requires the ``admin`` role."""
+    async def delete_faq_item(self, faq_item_id: str, expected_revision: str) -> dict:
+        """Delete an FAQ item. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_faq_items`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_faq.delete_faq_item(self.session_factory, self._actor(), faq_item_id)
+        return await mcp_admin_faq.delete_faq_item(
+            self.session_factory, self._actor(), faq_item_id, expected_revision=expected_revision
+        )
 
     async def reorder_faq_items(self, ordered_ids: list[str]) -> dict:
         """Reassign every FAQ item's display position to match ``ordered_ids``.
@@ -153,6 +164,7 @@ class ContentTools(McpBackendBase):
     async def update_news_item(
         self,
         item_id: str,
+        expected_revision: str,
         title_nl: str | None = None,
         title_fr: str | None = None,
         title_en: str | None = None,
@@ -169,6 +181,9 @@ class ContentTools(McpBackendBase):
         An explicit empty string clears a translation or an excerpt; the Dutch title, the outlet, the date
         and the address must be kept. ``published`` publishes or unpublishes the item (an unpublished item is
         in no public page, endpoint or sitemap). Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_news_items`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_news.update_news_item(
@@ -185,12 +200,19 @@ class ContentTools(McpBackendBase):
             excerpt_fr=excerpt_fr,
             excerpt_en=excerpt_en,
             published=published,
+            expected_revision=expected_revision,
         )
 
-    async def delete_news_item(self, item_id: str) -> dict:
-        """Delete a press mention and its image file. Requires the ``admin`` role."""
+    async def delete_news_item(self, item_id: str, expected_revision: str) -> dict:
+        """Delete a press mention and its image file. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_news_items`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_news.delete_news_item(self.session_factory, self._actor(), item_id)
+        return await mcp_admin_news.delete_news_item(
+            self.session_factory, self._actor(), item_id, expected_revision=expected_revision
+        )
 
     async def list_press_kit_items(self) -> dict:
         """List every press kit download and language, published or not, in display order (admin shape).
@@ -228,6 +250,7 @@ class ContentTools(McpBackendBase):
     async def update_press_kit_item(
         self,
         item_id: str,
+        expected_revision: str,
         title_nl: str | None = None,
         title_fr: str | None = None,
         title_en: str | None = None,
@@ -241,6 +264,9 @@ class ContentTools(McpBackendBase):
         An explicit empty string clears a translation or a description; the Dutch title must be kept.
         ``published`` publishes or unpublishes the item (an unpublished item is in no public page, endpoint or
         sitemap and its file cannot be downloaded); publishing needs an uploaded file. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_press_kit_items`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_press_kit.update_press_kit_item(
@@ -254,12 +280,19 @@ class ContentTools(McpBackendBase):
             description_fr=description_fr,
             description_en=description_en,
             published=published,
+            expected_revision=expected_revision,
         )
 
-    async def delete_press_kit_item(self, item_id: str) -> dict:
-        """Delete a press kit download and its file. Requires the ``admin`` role."""
+    async def delete_press_kit_item(self, item_id: str, expected_revision: str) -> dict:
+        """Delete a press kit download and its file. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_press_kit_items`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_press_kit.delete_press_kit_item(self.session_factory, self._actor(), item_id)
+        return await mcp_admin_press_kit.delete_press_kit_item(
+            self.session_factory, self._actor(), item_id, expected_revision=expected_revision
+        )
 
     async def reorder_press_kit_items(self, ordered_ids: list[str]) -> dict:
         """Reassign every press kit download's position to match ``ordered_ids``.
@@ -316,6 +349,7 @@ class ContentTools(McpBackendBase):
     async def update_photo_album(
         self,
         album_id: str,
+        expected_revision: str,
         title_nl: str | None = None,
         title_fr: str | None = None,
         title_en: str | None = None,
@@ -329,6 +363,9 @@ class ContentTools(McpBackendBase):
         An empty string clears a translation or a description (the Dutch title cannot be cleared). `published`
         publishes or unpublishes the album; publishing needs at least one photo, and the album is public only when
         its edition is published too. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_photo_album`` or ``list_photo_albums`` returned; it covers the album's photos.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_photo_albums.update_photo_album(
@@ -342,17 +379,25 @@ class ContentTools(McpBackendBase):
             description_fr=description_fr,
             description_en=description_en,
             published=published,
+            expected_revision=expected_revision,
         )
 
-    async def delete_photo_album(self, album_id: str) -> dict:
-        """Delete a photo album and every photo in it, files included. Requires the ``admin`` role."""
+    async def delete_photo_album(self, album_id: str, expected_revision: str) -> dict:
+        """Delete a photo album and every photo in it, files included. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_photo_album`` or ``list_photo_albums`` returned; it covers the album's photos.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_photo_albums.delete_photo_album(self.session_factory, self._actor(), album_id)
+        return await mcp_admin_photo_albums.delete_photo_album(
+            self.session_factory, self._actor(), album_id, expected_revision=expected_revision
+        )
 
     async def update_album_photo(
         self,
         album_id: str,
         photo_id: str,
+        expected_revision: str,
         alt_nl: str | None = None,
         alt_fr: str | None = None,
         alt_en: str | None = None,
@@ -361,7 +406,11 @@ class ContentTools(McpBackendBase):
         caption_en: str | None = None,
     ) -> dict:
         """Edit a photo's alt texts and captions; omitted fields are left unchanged and an empty string clears a
-        text. Requires the ``admin`` role."""
+        text. Requires the ``admin`` role.
+
+        ``expected_revision`` is the photo's own ``revision`` that ``get_photo_album`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_photo_albums.update_album_photo(
             self.session_factory,
@@ -374,12 +423,19 @@ class ContentTools(McpBackendBase):
             caption_nl=caption_nl,
             caption_fr=caption_fr,
             caption_en=caption_en,
+            expected_revision=expected_revision,
         )
 
-    async def delete_album_photo(self, album_id: str, photo_id: str) -> dict:
-        """Delete one photo of an album and its files. Requires the ``admin`` role."""
+    async def delete_album_photo(self, album_id: str, photo_id: str, expected_revision: str) -> dict:
+        """Delete one photo of an album and its files. Requires the ``admin`` role.
+
+        ``expected_revision`` is the photo's own ``revision`` that ``get_photo_album`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_photo_albums.delete_album_photo(self.session_factory, self._actor(), album_id, photo_id)
+        return await mcp_admin_photo_albums.delete_album_photo(
+            self.session_factory, self._actor(), album_id, photo_id, expected_revision=expected_revision
+        )
 
     async def reorder_album_photos(self, album_id: str, ordered_ids: list[str]) -> dict:
         """Reassign every photo's position in an album to match ``ordered_ids``.
@@ -439,6 +495,7 @@ class ContentTools(McpBackendBase):
     async def update_announcement(
         self,
         announcement_id: str,
+        expected_revision: str,
         text_nl: str | None = None,
         text_fr: str | None = None,
         text_en: str | None = None,
@@ -461,6 +518,9 @@ class ContentTools(McpBackendBase):
         Dutch text must be kept. Setting ``published`` publishes or unpublishes it.
         Display position isn't settable here — use ``reorder_announcements``. Requires the
         ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_announcements`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_announcements.update_announcement(
@@ -481,6 +541,7 @@ class ContentTools(McpBackendBase):
             link_label_nl=link_label_nl,
             link_label_fr=link_label_fr,
             link_label_en=link_label_en,
+            expected_revision=expected_revision,
         )
 
     async def reorder_announcements(self, ordered_ids: list[str]) -> dict:
@@ -491,10 +552,16 @@ class ContentTools(McpBackendBase):
             self.session_factory, self._actor(), ordered_ids=ordered_ids
         )
 
-    async def delete_announcement(self, announcement_id: str) -> dict:
-        """Delete an announcement. Requires the ``admin`` role."""
+    async def delete_announcement(self, announcement_id: str, expected_revision: str) -> dict:
+        """Delete an announcement. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_announcements`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_announcements.delete_announcement(self.session_factory, self._actor(), announcement_id)
+        return await mcp_admin_announcements.delete_announcement(
+            self.session_factory, self._actor(), announcement_id, expected_revision=expected_revision
+        )
 
     async def list_composed_messages(self) -> dict:
         """List every composed message (announcement and/or push), newest first, with its state
@@ -544,6 +611,7 @@ class ContentTools(McpBackendBase):
     async def update_composed_message(
         self,
         message_id: str,
+        expected_revision: str,
         channels: list[ComposedMessageToolChannel] | None = None,
         title_nl: str | None = None,
         title_fr: str | None = None,
@@ -557,7 +625,11 @@ class ContentTools(McpBackendBase):
     ) -> dict:
         """Partially update a composed message that is still a draft; omitted fields are left
         unchanged, an explicit empty string clears a translation and ``clear_link_url`` removes the
-        link. Requires the ``admin`` role."""
+        link. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_composed_message`` or ``list_composed_messages`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_composer.update_composed_message(
             self.session_factory,
@@ -573,16 +645,27 @@ class ContentTools(McpBackendBase):
             level=level,
             link_url=link_url,
             clear_link_url=clear_link_url,
+            expected_revision=expected_revision,
         )
 
-    async def schedule_composed_message(self, message_id: str, scheduled_at: datetime | None = None) -> dict:
+    async def schedule_composed_message(
+        self, message_id: str, expected_revision: str, scheduled_at: datetime | None = None
+    ) -> dict:
         """Send a draft composed message to its channels, which is visible to visitors and cannot
         be undone. Omit ``scheduled_at`` to send as soon as the worker next polls; otherwise give
         a timestamp with a timezone. A message that is no longer a draft is rejected. Requires the
-        ``admin`` role."""
+        ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_composed_message`` or ``list_composed_messages`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_composer.schedule_composed_message(
-            self.session_factory, self._actor(), message_id, scheduled_at=scheduled_at
+            self.session_factory,
+            self._actor(),
+            message_id,
+            scheduled_at=scheduled_at,
+            expected_revision=expected_revision,
         )
 
     async def list_policies(self) -> dict:
@@ -613,6 +696,7 @@ class ContentTools(McpBackendBase):
     async def update_policy_draft(
         self,
         policy_key: str,
+        expected_revision: str,
         content_nl: str | None = None,
         content_fr: str | None = None,
         content_en: str | None = None,
@@ -620,7 +704,11 @@ class ContentTools(McpBackendBase):
     ) -> dict:
         """Edit the open draft of a policy; omitted fields are left unchanged and an explicit empty
         string clears a translation. Publishing needs Dutch text. Requires the
-        ``admin`` role."""
+        ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` of the draft in the ``versions`` that ``get_policy`` or ``list_policies`` returned.
+        When the draft changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_policies.update_policy_draft(
             self.session_factory,
@@ -630,16 +718,29 @@ class ContentTools(McpBackendBase):
             content_fr=content_fr,
             content_en=content_en,
             change_summary=change_summary,
+            expected_revision=expected_revision,
         )
 
-    async def discard_policy_draft(self, policy_key: str) -> dict:
+    async def discard_policy_draft(self, policy_key: str, expected_revision: str) -> dict:
         """Delete the open draft of a policy, leaving the published version as it is. Requires the
-        ``admin`` role."""
-        self._require_admin()
-        return await mcp_admin_policies.discard_policy_draft(self.session_factory, self._actor(), policy_key)
+        ``admin`` role.
 
-    async def publish_policy_draft(self, policy_key: str) -> dict:
-        """Publish the open draft of a policy, which is visible to visitors immediately; the
-        previously published version becomes superseded. Requires the ``admin`` role."""
+        ``expected_revision`` is the ``revision`` of the draft in the ``versions`` that ``get_policy`` or ``list_policies`` returned.
+        When the draft changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_policies.publish_policy_draft(self.session_factory, self._actor(), policy_key)
+        return await mcp_admin_policies.discard_policy_draft(
+            self.session_factory, self._actor(), policy_key, expected_revision=expected_revision
+        )
+
+    async def publish_policy_draft(self, policy_key: str, expected_revision: str) -> dict:
+        """Publish the open draft of a policy, which is visible to visitors immediately; the
+        previously published version becomes superseded. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` of the draft in the ``versions`` that ``get_policy`` or ``list_policies`` returned.
+        When the draft changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
+        self._require_admin()
+        return await mcp_admin_policies.publish_policy_draft(
+            self.session_factory, self._actor(), policy_key, expected_revision=expected_revision
+        )

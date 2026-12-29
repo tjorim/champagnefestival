@@ -45,6 +45,7 @@ from app.services.idempotency import (
     hash_request,
     record_idempotency_key,
 )
+from app.services.record_revision import ensure_layout_revision
 from app.services.serializers import area_to_out, layout_to_out, table_to_out
 
 _BULK_SCOPE = "layouts.bulk_create"
@@ -455,7 +456,14 @@ async def get_layout(db: AsyncSession, layout_id: str, *, include_tables: bool =
     return payload
 
 
-async def delete_layout(db: AsyncSession, *, actor: str, layout_id: str, request_id: str | None = None) -> dict:
+async def delete_layout(
+    db: AsyncSession,
+    *,
+    actor: str,
+    layout_id: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
+) -> dict:
     lay = await db.get(Layout, layout_id)
     if lay is None:
         raise NotFoundError(f"Layout '{layout_id}' not found.")
@@ -463,6 +471,7 @@ async def delete_layout(db: AsyncSession, *, actor: str, layout_id: str, request
     # layout exists before inserting) can't race this delete: whichever
     # transaction locks the layout first is the one the other serializes behind.
     await db.execute(select(Layout.id).where(Layout.id == layout_id).with_for_update())
+    await ensure_layout_revision(db, layout_id, expected_revision)
     tables_in_use = await db.execute(select(Table).where(Table.layout_id == layout_id).limit(1))
     if tables_in_use.scalars().first() is not None:
         raise ConflictError("Cannot delete: tables are still assigned to this layout.", code="layout_has_tables")

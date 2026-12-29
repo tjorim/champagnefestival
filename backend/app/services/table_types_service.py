@@ -23,6 +23,7 @@ from app.services.idempotency import (
     hash_request,
     record_idempotency_key,
 )
+from app.services.record_revision import ensure_record_revision
 from app.services.serializers import table_type_to_out
 
 _BULK_SCOPE = "table_types.bulk_create"
@@ -150,8 +151,15 @@ async def get_table_type(db: AsyncSession, type_id: str) -> TableTypeOut:
 
 
 async def update_table_type(
-    db: AsyncSession, *, actor: str, type_id: str, body: TableTypeUpdate, request_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    type_id: str,
+    body: TableTypeUpdate,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> TableTypeOut:
+    await ensure_record_revision(db, TableType, type_id, expected_revision)
     tt = (await db.execute(select(TableType).where(TableType.id == type_id).with_for_update())).scalar_one_or_none()
     if tt is None:
         raise NotFoundError(f"Table type '{type_id}' not found.")
@@ -247,7 +255,10 @@ async def set_table_type_archived(
     return table_type_to_out(tt)
 
 
-async def delete_table_type(db: AsyncSession, *, actor: str, type_id: str, request_id: str | None = None) -> dict:
+async def delete_table_type(
+    db: AsyncSession, *, actor: str, type_id: str, request_id: str | None = None, expected_revision: str | None = None
+) -> dict:
+    await ensure_record_revision(db, TableType, type_id, expected_revision)
     tt = await db.get(TableType, type_id)
     if tt is None:
         raise NotFoundError(f"Table type '{type_id}' not found.")

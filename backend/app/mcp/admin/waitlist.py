@@ -9,9 +9,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.mcp.utils import MCPToolError
+from app.mcp.utils import MCPToolError, find_item, revision_conflict, with_revisions
+from app.models import WaitlistEntry
 from app.services import waitlist_service as service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import record_revisions
 
 
 async def list_waitlist_entries(
@@ -19,11 +21,9 @@ async def list_waitlist_entries(
 ) -> dict:
     """Waitlist entries, oldest first, optionally narrowed to one product or one event."""
     async with session_factory() as db:
-        return {
-            "entries": [
-                item.model_dump() for item in await service.list_entries(db, product_id=product_id, event_id=event_id)
-            ]
-        }
+        revisions = await record_revisions(db, WaitlistEntry)
+        entries = await service.list_entries(db, product_id=product_id, event_id=event_id)
+        return {"entries": with_revisions([item.model_dump() for item in entries], revisions)}
 
 
 async def mark_waitlist_entry_handled(session_factory: Any, entry_id: str) -> dict:
@@ -34,10 +34,16 @@ async def mark_waitlist_entry_handled(session_factory: Any, entry_id: str) -> di
             raise MCPToolError(str(exc)) from exc
 
 
-async def delete_waitlist_entry(session_factory: Any, entry_id: str) -> dict:
+async def delete_waitlist_entry(session_factory: Any, entry_id: str, *, expected_revision: str | None = None) -> dict:
     async with session_factory() as db:
         try:
-            await service.delete_entry(db, entry_id)
+            await service.delete_entry(db, entry_id, expected_revision=expected_revision)
+        except RevisionConflictError:
+            return revision_conflict(await _current(session_factory, entry_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
     return {"deleted": True, "id": entry_id}
+
+
+async def _current(session_factory: Any, entry_id: str) -> dict:
+    return find_item((await list_waitlist_entries(session_factory))["entries"], entry_id)

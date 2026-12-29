@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import select
 
 from app.mcp.utils import (
+    ROLE_ADMIN,
     MCPToolError,
     get_current_edition_obj,
     order_item_dict,
@@ -22,6 +23,7 @@ from app.services.operational_search import (
     person_search_predicate,
     rank_table_reference,
 )
+from app.services.record_revision import registration_revision
 
 
 async def find_guest(
@@ -113,6 +115,9 @@ async def get_guest_registration(
 
         d = registration_base_dict(reg, person, role=role)
         d["order_items"] = [order_item_dict(item) for item in (reg.order_items or [])]
+        if role == ROLE_ADMIN:
+            # Only admins can write, so only they need the token.
+            d["revision"] = registration_revision(reg)
         return {"registration": d}
 
 

@@ -12,6 +12,7 @@ from typing import Any
 
 from fastmcp.server.auth import AccessToken, TokenVerifier
 
+from app.mcp.capabilities import MCP_READ_SCOPE, MCP_WRITE_SCOPE
 from app.services.integration_clients_service import TOKEN_PREFIX, authenticate_integration_client
 
 logger = logging.getLogger(__name__)
@@ -44,7 +45,8 @@ class IntegrationKeyTokenVerifier(TokenVerifier):
             return AccessToken(
                 token=token,
                 client_id=subject,
-                scopes=[],
+                # A key is limited by its role; it has no narrower scope of its own (#1889).
+                scopes=[MCP_READ_SCOPE, MCP_WRITE_SCOPE],
                 claims={
                     "sub": subject,
                     "realm_access": {"roles": [client.allowed_role]},

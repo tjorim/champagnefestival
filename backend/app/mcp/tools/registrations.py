@@ -89,6 +89,7 @@ class RegistrationsTools(McpBackendBase):
     async def update_registration(
         self,
         registration_id: str,
+        expected_revision: str,
         guest_count: int | None = None,
         status: str | None = None,
         amount_due: float | None = None,
@@ -112,12 +113,16 @@ class RegistrationsTools(McpBackendBase):
         complete table allocation list. ``payment_status``/paid total are
         ledger-derived (#1019) — use ``create_payment_transaction`` to record
         a payment or refund instead. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_guest_registration`` or ``list_registrations`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_registrations.update_registration(
             self.session_factory,
             self._actor(),
             registration_id,
+            expected_revision=expected_revision,
             guest_count=guest_count,
             status=status,
             amount_due=amount_due,
@@ -133,16 +138,23 @@ class RegistrationsTools(McpBackendBase):
             strap_issued=strap_issued,
         )
 
-    async def delete_registration(self, registration_id: str) -> dict:
-        """Delete a registration. Requires the ``admin`` role."""
+    async def delete_registration(self, registration_id: str, expected_revision: str) -> dict:
+        """Delete a registration. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_guest_registration`` or ``list_registrations`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_registrations.delete_registration(self.session_factory, self._actor(), registration_id)
+        return await mcp_admin_registrations.delete_registration(
+            self.session_factory, self._actor(), registration_id, expected_revision=expected_revision
+        )
 
     async def create_payment_transaction(
         self,
         registration_id: str,
         amount: float,
         effective_date: str,
+        expected_revision: str,
         reference: str | None = None,
         note: str | None = None,
         reversed_transaction_id: str | None = None,
@@ -157,6 +169,11 @@ class RegistrationsTools(McpBackendBase):
         ``idempotency_key`` on a retry (e.g. after a timeout) to safely
         replay the same result instead of recording the money twice — see
         docs/retry-safety.md.
+
+        ``expected_revision`` is the booking's ``revision`` from ``list_payment_transactions`` or
+        ``get_guest_registration``. When the booking changed since (for example by another payment), nothing is
+        recorded and the answer is ``outcome: "revision_conflict"`` with the ``current`` booking. A retry with
+        the same ``idempotency_key`` keeps the revision it was first sent with.
         """
         self._require_admin()
         return await mcp_admin_payments.create_payment_transaction(
@@ -165,6 +182,7 @@ class RegistrationsTools(McpBackendBase):
             registration_id,
             amount=amount,
             effective_date=effective_date,
+            expected_revision=expected_revision,
             reference=reference,
             note=note,
             reversed_transaction_id=reversed_transaction_id,

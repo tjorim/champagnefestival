@@ -208,13 +208,14 @@ async def test_mcp_check_in_and_reward_share_services(client, db_session, monkey
     event = await _create_event(client, edition_type="capsule_exchange")
     first = (await _post_registration(client, event=event)).json()
     result = await backend.check_in(first["id"])
+    checked_in_revision = result["revision"]
     assert result["stamp_progress"]["reward_earned"]
     cards = await backend.get_person_stamp_cards(first["person_id"])
     reward = await backend.set_stamp_reward_handed_out(cards[0]["reward"]["id"], True)
     assert reward["handed_out_by"] == "admin-test"
     assert (await backend.list_stamp_card_types())[0]["id"] == card_type["id"]
     await backend.set_stamp_reward_handed_out(reward["id"], False)
-    result = await backend.update_registration(first["id"], checked_in=False)
+    result = await backend.update_registration(first["id"], checked_in_revision, checked_in=False)
     assert result["stamp_progress"]["stamps"] == 0
 
 
