@@ -23,6 +23,7 @@ vi.mock("@/paraglide/messages", () => ({
     contact_errors_message_required: () => "Message is required",
     contact_network_error: () => "Network error",
     contact_submission_error: () => "Submission error",
+    api_error_rate_limited: () => "Too many requests",
   },
 }));
 
@@ -143,8 +144,10 @@ describe("ContactForm component", () => {
     });
     fireEvent.submit(screen.getByLabelText(/name/i).closest("form")!);
     await waitFor(() => {
-      expect(screen.getByText("Server error")).toBeInTheDocument();
+      expect(screen.getByText("Submission error")).toBeInTheDocument();
     });
+    // The English diagnostic of the server is not for visitors.
+    expect(screen.queryByText("Server error")).toBeNull();
 
     expect(sent).toHaveLength(1);
     expect(sent[0]!.request.headers.get("content-type")).toBe("application/json");
@@ -156,11 +159,11 @@ describe("ContactForm component", () => {
     });
   });
 
-  it("shows a FastAPI validation message when detail is an array", async () => {
+  it("shows its own message when the server rejects the email address", async () => {
     serveContact(() =>
       HttpResponse.json(
         /* Fixture exception: error response; intentionally outside the success schema. */ {
-          detail: [{ loc: ["body", "email"], msg: "Invalid email" }],
+          detail: [{ loc: ["body", "email"], msg: "value is not a valid email address" }],
         },
         { status: 422 },
       ),
@@ -174,7 +177,29 @@ describe("ContactForm component", () => {
       target: { name: "message", value: "Hello" },
     });
     fireEvent.submit(screen.getByLabelText(/name/i).closest("form")!);
-    await waitFor(() => expect(screen.getByText("Invalid email")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Email is invalid")).toBeInTheDocument());
+  });
+
+  it("translates the rate limit", async () => {
+    serveContact(() =>
+      HttpResponse.json(
+        /* Fixture exception: error response; intentionally outside the success schema. */ {
+          detail: "Too many contact submissions",
+          code: "rate_limited",
+        },
+        { status: 429 },
+      ),
+    );
+    renderForm();
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { name: "name", value: "John" } });
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { name: "email", value: "john@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/message/i), {
+      target: { name: "message", value: "Hello" },
+    });
+    fireEvent.submit(screen.getByLabelText(/name/i).closest("form")!);
+    await waitFor(() => expect(screen.getByText("Too many requests")).toBeInTheDocument());
   });
 
   it("falls back when FastAPI detail is not textual", async () => {

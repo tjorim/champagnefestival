@@ -60,6 +60,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Fixed
 
+- When a message from the contact form cannot be sent, the form says why in your language instead of showing a technical message in English. After too many attempts, the contact form and the waiting list ask you to try again in a moment.
 - When the privacy policy cannot be loaded, the page says so in your language instead of showing a technical message in English.
 - While the site settings could not be loaded, the home page could keep switching between the website and the maintenance page, requesting the settings continuously. It now stays on the maintenance page until they load.
 - Floor plans on a small screen: picking a table in the inspector's table search keeps that table in view. The page no longer jumps on to the top of the inspector and hides it.

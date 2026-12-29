@@ -1,6 +1,6 @@
 import { publicTransport } from "@/lib/api/publicTransport";
 import { submitContact } from "@/api-client/contact";
-import { codeFromErrorBody } from "@/lib/api/apiErrors";
+import { apiErrorFromResponse, apiErrorMessage } from "@/lib/api/apiErrors";
 import { publicFormHeaders } from "@/lib/api/publicRegistrationApi";
 import { CircleAlertIcon, SendIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,28 +39,12 @@ class ContactSubmissionError extends Error {
   }
 }
 
-function contactErrorMessage(result: unknown): string {
-  if (typeof result !== "object" || result === null || !("detail" in result)) {
-    return m.contact_submission_error();
-  }
-  const detail = result.detail;
-  if (typeof detail === "string") return detail;
-  if (Array.isArray(detail)) {
-    const validationMessage = detail.find(
-      (item): item is { msg: string } =>
-        typeof item === "object" && item !== null && "msg" in item && typeof item.msg === "string",
-    );
-    if (validationMessage) return validationMessage.msg;
-  }
-  return m.contact_submission_error();
-}
-
 async function contactError(response: Response): Promise<ContactSubmissionError> {
-  const result: unknown = await response.json().catch(() => ({}));
+  const error = await apiErrorFromResponse(response, m.contact_submission_error());
   return new ContactSubmissionError(
-    codeFromErrorBody(result) === "maintenance_mode"
-      ? m.api_error_maintenance_mode()
-      : contactErrorMessage(result),
+    error.fields.includes("email")
+      ? m.contact_errors_email_invalid()
+      : apiErrorMessage(error, m.contact_submission_error()),
   );
 }
 
