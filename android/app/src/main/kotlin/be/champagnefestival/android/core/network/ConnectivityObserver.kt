@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,34 +24,29 @@ constructor(@ApplicationContext context: Context) {
     private val _isOnline = MutableStateFlow(hasValidatedInternet())
     val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
 
+    // Uses only what each callback hands over. Asking ConnectivityManager for the active network from
+    // inside a callback is racy: it can still report the network that was just lost.
     private val networkCallback =
         object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                _isOnline.value = hasValidatedInternet()
-            }
-
             override fun onLost(network: Network) {
-                _isOnline.value = hasValidatedInternet()
+                _isOnline.value = false
             }
 
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-                _isOnline.value = hasValidatedInternet()
+                _isOnline.value = networkCapabilities.hasValidatedInternet()
             }
         }
 
     init {
-        val request =
-            NetworkRequest
-                .Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .build()
-        connectivityManager?.registerNetworkCallback(request, networkCallback)
+        connectivityManager?.registerDefaultNetworkCallback(networkCallback)
     }
 
     private fun hasValidatedInternet(): Boolean {
         val network = connectivityManager?.activeNetwork ?: return false
-        val capabilities = connectivityManager?.getNetworkCapabilities(network) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        return connectivityManager.getNetworkCapabilities(network)?.hasValidatedInternet() ?: false
     }
+
+    private fun NetworkCapabilities.hasValidatedInternet(): Boolean =
+        hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }

@@ -1,15 +1,12 @@
 package be.champagnefestival.android.feature.login
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Settings
@@ -28,12 +25,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import be.champagnefestival.android.R
+import be.champagnefestival.android.core.findActivity
+import be.champagnefestival.android.data.repository.toApiErrorReason
 import be.champagnefestival.android.ui.UiState
 import be.champagnefestival.android.ui.components.toStringRes
 
@@ -43,6 +41,7 @@ fun LoginScreen(viewModel: LoginViewModel, onLoggedIn: () -> Unit, onOpenSetting
     val context = LocalContext.current
     val loggedIn by viewModel.loggedIn.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
+    val loginError by viewModel.loginError.collectAsState()
 
     LaunchedEffect(loggedIn) {
         if (!loggedIn.isNullOrBlank()) {
@@ -75,7 +74,7 @@ fun LoginScreen(viewModel: LoginViewModel, onLoggedIn: () -> Unit, onOpenSetting
                 imageVector = Icons.Default.QrCodeScanner,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.fillMaxWidth(0.25f)
+                modifier = Modifier.size(96.dp)
             )
             Spacer(modifier = Modifier.height(24.dp))
             Text(
@@ -94,24 +93,19 @@ fun LoginScreen(viewModel: LoginViewModel, onLoggedIn: () -> Unit, onOpenSetting
             if (currentState is UiState.Loading) {
                 CircularProgressIndicator()
             } else {
-                Button(onClick = { viewModel.startLogin(context.findActivity()) }) {
+                Button(onClick = { context.findActivity()?.let(viewModel::startLogin) }) {
                     Text(stringResource(R.string.login_button))
                 }
             }
-            if (currentState is UiState.Error) {
+            val errorReason = (currentState as? UiState.Error)?.reason ?: loginError?.toApiErrorReason()
+            if (errorReason != null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = stringResource(currentState.reason.toStringRes()),
-                    color = Color.Red,
+                    text = stringResource(errorReason.toStringRes()),
+                    color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
                 )
             }
         }
     }
-}
-
-private tailrec fun Context.findActivity(): Activity = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> error("Activity context required.")
 }

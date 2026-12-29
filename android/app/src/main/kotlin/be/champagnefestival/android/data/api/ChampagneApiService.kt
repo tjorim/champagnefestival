@@ -7,16 +7,22 @@ import be.champagnefestival.android.data.model.CheckInRequest
 import be.champagnefestival.android.data.model.EditionOut
 import be.champagnefestival.android.data.model.EventCheckInStats
 import be.champagnefestival.android.data.model.EventSummary
+import be.champagnefestival.android.data.model.VolunteerCheckInRequest
+import be.champagnefestival.android.data.model.VolunteerRegistrationUpdate
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ChampagneApiService {
     @GET("api/editions/active")
-    suspend fun getActiveEdition(@Query("edition_type") editionType: String = "festival"): EditionOut
+    suspend fun getActiveEdition(
+        @Query("locale") locale: String? = null,
+        @Query("edition_type") editionType: String = "festival"
+    ): EditionOut
 
     @GET("api/events")
     suspend fun getEvents(
@@ -42,4 +48,18 @@ interface ChampagneApiService {
         @Query("q") query: String?,
         @Query("event_id") eventId: String?
     ): List<CheckInGuestOut>
+
+    @POST("api/volunteer/registrations/{id}/check-in")
+    suspend fun checkInAsVolunteer(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String,
+        @Body body: VolunteerCheckInRequest
+    ): CheckInOut
+
+    @PUT("api/volunteer/registrations/{id}")
+    suspend fun updateRegistration(
+        @Header("Authorization") auth: String,
+        @Path("id") id: String,
+        @Body body: VolunteerRegistrationUpdate
+    ): CheckInGuestOut
 }

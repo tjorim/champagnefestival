@@ -40,7 +40,7 @@ class GuestLookupViewModelTest {
 
         viewModel.uiState.test {
             assertEquals(GuestLookupUiState.Idle, awaitItem())
-            viewModel.search("Jane", null)
+            viewModel.search("Jane")
             dispatcher.scheduler.advanceTimeBy(300)
             assertEquals(GuestLookupUiState.Loading, awaitItem())
             cancelAndIgnoreRemainingEvents()
@@ -54,7 +54,7 @@ class GuestLookupViewModelTest {
 
         viewModel.uiState.test {
             awaitItem()
-            viewModel.search("Jane", null)
+            viewModel.search("Jane")
             dispatcher.scheduler.advanceTimeBy(300)
             assertEquals(GuestLookupUiState.Loading, awaitItem())
             dispatcher.scheduler.advanceUntilIdle()
@@ -69,7 +69,7 @@ class GuestLookupViewModelTest {
 
         viewModel.uiState.test {
             awaitItem()
-            viewModel.search("Jane", null)
+            viewModel.search("Jane")
             dispatcher.scheduler.advanceTimeBy(300)
             assertEquals(GuestLookupUiState.Loading, awaitItem())
             dispatcher.scheduler.advanceUntilIdle()

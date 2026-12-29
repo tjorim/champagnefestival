@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import be.champagnefestival.android.data.model.EditionOut
 import be.champagnefestival.android.data.model.EventCheckInStats
+import be.champagnefestival.android.data.repository.ApiErrorReason
 import be.champagnefestival.android.data.repository.EditionRepository
 import be.champagnefestival.android.data.repository.toApiErrorReason
 import be.champagnefestival.android.ui.UiState
@@ -24,16 +25,31 @@ class ActiveEditionViewModel(private val repository: EditionRepository, private 
         loadActiveEdition()
     }
 
+    /** Reloads without clearing the screen, so the check-in counts are current after a scan session. */
+    fun refresh() {
+        if (_uiState.value !is UiState.Loading) load()
+    }
+
     fun loadActiveEdition() {
         _uiState.value = UiState.Loading
         _checkInStats.value = emptyMap()
+        load()
+    }
+
+    private fun load() {
         viewModelScope.launch {
             repository
                 .getActiveEdition()
                 .onSuccess { edition ->
                     _uiState.value = UiState.Success(edition)
                     loadCheckInStats(edition.id)
-                }.onFailure { _uiState.value = UiState.Error(it.toApiErrorReason()) }
+                }.onFailure {
+                    val reason = it.toApiErrorReason()
+                    // Keep showing the programme when only a refresh fails.
+                    if (_uiState.value !is UiState.Success || reason == ApiErrorReason.NOT_FOUND) {
+                        _uiState.value = UiState.Error(reason)
+                    }
+                }
         }
     }
 

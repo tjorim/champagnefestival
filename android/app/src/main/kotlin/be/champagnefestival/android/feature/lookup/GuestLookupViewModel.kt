@@ -30,9 +30,12 @@ class GuestLookupViewModel(private val repository: CheckInRepository, private va
 
     private var searchJob: Job? = null
 
-    fun search(query: String, eventId: String?) {
+    private var lastQuery = ""
+
+    fun search(query: String) {
         searchJob?.cancel()
-        if (query.isBlank() && eventId.isNullOrBlank()) {
+        lastQuery = query
+        if (query.isBlank()) {
             _uiState.value = GuestLookupUiState.Idle
             return
         }
@@ -40,16 +43,27 @@ class GuestLookupViewModel(private val repository: CheckInRepository, private va
             viewModelScope.launch {
                 delay(300)
                 _uiState.value = GuestLookupUiState.Loading
-                val authToken = authTokenProvider()
-                if (authToken.isNullOrBlank()) {
-                    _uiState.value = GuestLookupUiState.Error(ApiErrorReason.UNAUTHORIZED)
-                    return@launch
-                }
-
-                repository
-                    .searchRegistrations(query = query, eventId = eventId, authToken = authToken)
-                    .onSuccess { _uiState.value = GuestLookupUiState.Success(it) }
-                    .onFailure { _uiState.value = GuestLookupUiState.Error(it.toApiErrorReason()) }
+                runSearch(query)
             }
+    }
+
+    /** Repeats the current search without hiding its results. */
+    fun refresh() {
+        if (_uiState.value !is GuestLookupUiState.Success) return
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch { runSearch(lastQuery) }
+    }
+
+    private suspend fun runSearch(query: String) {
+        val authToken = authTokenProvider()
+        if (authToken.isNullOrBlank()) {
+            _uiState.value = GuestLookupUiState.Error(ApiErrorReason.SESSION_EXPIRED)
+            return
+        }
+
+        repository
+            .searchRegistrations(query = query, eventId = null, authToken = authToken)
+            .onSuccess { _uiState.value = GuestLookupUiState.Success(it) }
+            .onFailure { _uiState.value = GuestLookupUiState.Error(it.toApiErrorReason()) }
     }
 }

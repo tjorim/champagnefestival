@@ -4,12 +4,17 @@ import be.champagnefestival.android.core.network.retryWithBackoff
 import java.io.IOException
 import javax.net.ssl.SSLPeerUnverifiedException
 import kotlinx.coroutines.CancellationException
+import net.openid.appauth.AuthorizationException
 import retrofit2.HttpException
 
 enum class ApiErrorReason {
     NETWORK_UNAVAILABLE,
     CERTIFICATE_UNTRUSTED,
     UNAUTHORIZED,
+    SESSION_EXPIRED,
+    FORBIDDEN,
+    REGISTRATION_CANCELLED,
+    REGISTRATION_NOT_FOUND,
     NOT_FOUND,
     SERVER_ERROR,
     UNKNOWN
@@ -30,6 +35,9 @@ fun Throwable.toApiErrorReason(): ApiErrorReason = when (this) {
     is ApiException -> reason
     is SSLPeerUnverifiedException -> ApiErrorReason.CERTIFICATE_UNTRUSTED
     is IOException -> ApiErrorReason.NETWORK_UNAVAILABLE
+    // AppAuth wraps a failed connection to the sign-in server.
+    is AuthorizationException ->
+        if (cause is IOException) ApiErrorReason.NETWORK_UNAVAILABLE else ApiErrorReason.UNKNOWN
     else -> ApiErrorReason.UNKNOWN
 }
 
@@ -37,9 +45,11 @@ suspend fun <T> runApiCall(
     mapHttpException: (HttpException) -> Exception = {
         ApiException(it.message(), ApiErrorReason.SERVER_ERROR, it)
     },
+    // Writes that are not retry safe (docs/retry-safety.md) pass 1.
+    maxAttempts: Int = 3,
     block: suspend () -> T
 ): Result<T> = try {
-    Result.success(retryWithBackoff { block() })
+    Result.success(retryWithBackoff(maxAttempts = maxAttempts) { block() })
 } catch (exception: HttpException) {
     Result.failure(mapHttpException(exception))
 } catch (exception: SSLPeerUnverifiedException) {

@@ -2,8 +2,13 @@ package be.champagnefestival.android.feature.scan
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
@@ -30,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,13 +62,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import be.champagnefestival.android.R
+import be.champagnefestival.android.core.findActivity
+import be.champagnefestival.android.ui.theme.SparklingAmber
 import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -76,7 +85,8 @@ fun QrScanScreen(
     viewModel: QrScanViewModel,
     onBack: () -> Unit,
     onRegistrationScanned: (String, String) -> Unit,
-    onManualEntrySubmitted: (String, String) -> Unit
+    onManualEntrySubmitted: (String, String) -> Unit,
+    onOpenLookup: () -> Unit
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -86,22 +96,35 @@ fun QrScanScreen(
     val cameraStartErrorMessage = stringResource(R.string.scan_camera_start_error)
     val snackbarHostState = remember { SnackbarHostState() }
     var cameraPermissionGranted by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-        )
+        mutableStateOf(context.hasCameraPermission())
     }
+    var permissionBlocked by remember { mutableStateOf(false) }
     var hasNavigated by remember { mutableStateOf(false) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
-    var torchOn by remember { mutableStateOf(false) }
     var showManualEntry by remember { mutableStateOf(false) }
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
     val scanner = remember { BarcodeScanning.getClient() }
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             cameraPermissionGranted = granted
+            // Android stops showing its dialog after repeated refusals; only the app settings help then.
+            val activity = context.findActivity()
+            permissionBlocked =
+                !granted &&
+                activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == false
         }
+
+    LaunchedEffect(Unit) {
+        viewModel.onScannerShown()
+        if (!cameraPermissionGranted) permissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+
+    LifecycleResumeEffect(Unit) {
+        // Permission may have been granted in the system settings meanwhile.
+        cameraPermissionGranted = context.hasCameraPermission()
+        onPauseOrDispose { }
+    }
 
     DisposableEffect(Unit) {
         view.keepScreenOn = true
@@ -116,6 +139,7 @@ fun QrScanScreen(
         errorMessage?.let {
             context.vibrateError()
             snackbarHostState.showSnackbar(it)
+            viewModel.clearError()
         }
     }
 
@@ -132,50 +156,28 @@ fun QrScanScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenLookup) {
+                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.lookup_title))
+                    }
                     IconButton(onClick = { showManualEntry = true }) {
                         Icon(
                             Icons.Default.Keyboard,
                             contentDescription = stringResource(R.string.scan_manual_entry_button)
                         )
                     }
-                    if (camera?.cameraInfo?.hasFlashUnit() == true) {
-                        IconButton(
-                            onClick = {
-                                torchOn = !torchOn
-                                camera?.cameraControl?.enableTorch(torchOn)
-                            }
-                        ) {
-                            Icon(
-                                imageVector = if (torchOn) Icons.Default.FlashOn else Icons.Default.FlashOff,
-                                contentDescription = stringResource(
-                                    if (torchOn) R.string.scan_torch_turn_off else R.string.scan_torch_turn_on
-                                )
-                            )
-                        }
-                    }
+                    camera?.takeIf { it.cameraInfo.hasFlashUnit() }?.let { TorchButton(it) }
                 }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         if (!cameraPermissionGranted) {
-            Column(
-                modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(stringResource(R.string.scan_camera_permission_rationale))
-                Button(
-                    onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-                    modifier = Modifier.padding(top = 16.dp)
-                ) {
-                    Text(stringResource(R.string.scan_grant_camera_button))
-                }
-            }
+            CameraPermissionContent(
+                permissionBlocked = permissionBlocked,
+                onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                onOpenLookup = onOpenLookup,
+                modifier = Modifier.padding(padding)
+            )
         } else {
             Box(
                 modifier =
@@ -220,12 +222,13 @@ fun QrScanScreen(
                                             if (parsed != null) {
                                                 hasNavigated = true
                                                 context.vibrateSuccess()
-                                                onRegistrationScanned(parsed.first, parsed.second)
+                                                onRegistrationScanned(parsed.registrationId, parsed.token)
                                             }
                                         }
                                     },
                                     onError = { throwable ->
-                                        viewModel.reportError(throwable.message ?: cameraStartErrorMessage)
+                                        Log.w("QrScanScreen", "Camera scanner failed", throwable)
+                                        viewModel.reportError(cameraStartErrorMessage)
                                     }
                                 )
                             )
@@ -238,7 +241,7 @@ fun QrScanScreen(
                         .align(Alignment.Center)
                         .fillMaxWidth(0.7f)
                         .height(220.dp)
-                        .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp))
+                        .border(3.dp, SparklingAmber, RoundedCornerShape(20.dp))
                         .background(Color.Transparent)
                 )
                 Text(
@@ -263,6 +266,53 @@ fun QrScanScreen(
                 onManualEntrySubmitted(registrationId, token)
             }
         )
+    }
+}
+
+@Composable
+private fun TorchButton(camera: Camera) {
+    var torchOn by remember(camera) { mutableStateOf(false) }
+    IconButton(
+        onClick = {
+            torchOn = !torchOn
+            camera.cameraControl.enableTorch(torchOn)
+        }
+    ) {
+        Icon(
+            imageVector = if (torchOn) Icons.Default.FlashOn else Icons.Default.FlashOff,
+            contentDescription =
+            stringResource(if (torchOn) R.string.scan_torch_turn_off else R.string.scan_torch_turn_on)
+        )
+    }
+}
+
+@Composable
+private fun CameraPermissionContent(
+    permissionBlocked: Boolean,
+    onRequestPermission: () -> Unit,
+    onOpenLookup: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(stringResource(R.string.scan_camera_permission_rationale))
+        Button(
+            onClick = if (permissionBlocked) context::openAppSettings else onRequestPermission,
+            modifier = Modifier.padding(top = 16.dp)
+        ) {
+            Text(
+                stringResource(
+                    if (permissionBlocked) R.string.scan_open_settings_button else R.string.scan_grant_camera_button
+                )
+            )
+        }
+        TextButton(onClick = onOpenLookup) {
+            Text(stringResource(R.string.lookup_title))
+        }
     }
 }
 
@@ -307,6 +357,13 @@ private fun ManualEntryDialog(onDismiss: () -> Unit, onSubmit: (String, String) 
             }
         }
     )
+}
+
+private fun Context.hasCameraPermission(): Boolean =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+private fun Context.openAppSettings() {
+    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 }
 
 private fun Context.vibrateSuccess() {
@@ -360,7 +417,12 @@ private fun PreviewView.bindCamera(
                 val camera =
                     cameraProvider.bindToLifecycle(
                         lifecycleOwner,
-                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        // Some tablets only have a front camera.
+                        if (cameraProvider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) {
+                            CameraSelector.DEFAULT_BACK_CAMERA
+                        } else {
+                            CameraSelector.DEFAULT_FRONT_CAMERA
+                        },
                         preview,
                         analysis
                     )
