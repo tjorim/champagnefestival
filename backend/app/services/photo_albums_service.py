@@ -56,6 +56,7 @@ from app.services.album_photo_files import ProcessedPhoto
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ConflictError, NotFoundError, ServiceError, ValidationFailedError
 from app.services.public_render_cache import notify_render_cache_invalidate
+from app.services.record_revision import ensure_record_revision
 
 PUBLIC_PHOTO_PATH = "/api/album-photos/{photo_id}/{width}.webp"
 ADMIN_PHOTO_PATH = "/api/photo-albums/photos/{photo_id}/{width}.webp"
@@ -226,8 +227,15 @@ async def create_album(
 
 
 async def update_album(
-    db: AsyncSession, *, actor: str, album_id: str, body: PhotoAlbumUpdate, request_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    album_id: str,
+    body: PhotoAlbumUpdate,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> PhotoAlbumDetailOut:
+    await ensure_record_revision(db, PhotoAlbum, album_id, expected_revision)
     album = await _get_album(db, album_id, for_update=True)
     changes = body.model_dump(exclude_unset=True)
     if changes.get("published") and not album.photos:
@@ -260,9 +268,12 @@ async def _retire_files(db: AsyncSession, names: list[str]) -> None:
         await album_photo_files.retire(db, name)
 
 
-async def delete_album(db: AsyncSession, *, actor: str, album_id: str, request_id: str | None = None) -> dict:
+async def delete_album(
+    db: AsyncSession, *, actor: str, album_id: str, request_id: str | None = None, expected_revision: str | None = None
+) -> dict:
     # Dropping the last reference to files: lock first, delete the files only after the commit.
     await album_photo_files.lock(db)
+    await ensure_record_revision(db, PhotoAlbum, album_id, expected_revision)
     album = await _get_album(db, album_id, for_update=True)
     title, count, files = album.title_nl, len(album.photos), _files_of(list(album.photos))
     await db.delete(album)
@@ -367,12 +378,16 @@ async def update_photo(
     photo_id: str,
     body: AlbumPhotoUpdate,
     request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> AlbumPhotoOut:
+    # The album first, like every other photo write, so that two of them cannot deadlock.
+    album = await _get_album(db, album_id, for_update=True)
+    await ensure_record_revision(db, AlbumPhoto, photo_id, expected_revision)
     photo = await _get_photo(db, album_id, photo_id)
     changes = body.model_dump(exclude_unset=True)
     for field, value in changes.items():
         setattr(photo, field, value)
-    (await _get_album(db, album_id)).updated_at = datetime.now(UTC)
+    album.updated_at = datetime.now(UTC)
     await write_audit_entry(
         db,
         actor=actor,
@@ -389,10 +404,17 @@ async def update_photo(
 
 
 async def delete_photo(
-    db: AsyncSession, *, actor: str, album_id: str, photo_id: str, request_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    album_id: str,
+    photo_id: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     await album_photo_files.lock(db)
     album = await _get_album(db, album_id, for_update=True)
+    await ensure_record_revision(db, AlbumPhoto, photo_id, expected_revision)
     photo = next((photo for photo in album.photos if photo.id == photo_id), None)
     if photo is None:
         raise _photo_not_found(photo_id)

@@ -8,19 +8,19 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.mcp.utils import MCPToolError, validate_with_schema
+from app.mcp.utils import MCPToolError, find_item, revision_conflict, saved, validate_with_schema, with_revisions
+from app.models import EventCategory
 from app.schemas import CategoryCreate, CategoryUpdate
 from app.services import event_categories_service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import record_revisions
 
 
 async def list_event_categories(session_factory: Any, locale: str | None = None) -> dict:
     async with session_factory() as db:
-        return {
-            "event_categories": [
-                item.model_dump() for item in await event_categories_service.list_categories(db, locale=locale)
-            ]
-        }
+        revisions = await record_revisions(db, EventCategory)
+        items = [item.model_dump() for item in await event_categories_service.list_categories(db, locale=locale)]
+        return {"event_categories": with_revisions(items, revisions, key="key")}
 
 
 async def create_event_category(
@@ -57,6 +57,7 @@ async def update_event_category(
     label_fr: str | None = None,
     label_en: str | None = None,
     sort_order: int | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     """Partially update a category; omitted fields are left unchanged and an empty
     string clears a translation (the Dutch label cannot be cleared)."""
@@ -73,14 +74,33 @@ async def update_event_category(
     body = validate_with_schema(CategoryUpdate, **provided)
     async with session_factory() as db:
         try:
-            return (await event_categories_service.update_category(db, actor=actor, key=key, body=body)).model_dump()
+            return await saved(
+                (
+                    await event_categories_service.update_category(
+                        db, actor=actor, key=key, body=body, expected_revision=expected_revision
+                    )
+                ).model_dump(),
+                _current(session_factory, key),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current(session_factory, key))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
 
-async def delete_event_category(session_factory: Any, actor: str, key: str) -> dict:
+async def delete_event_category(
+    session_factory: Any, actor: str, key: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
-            return await event_categories_service.delete_category(db, actor=actor, key=key)
+            return await event_categories_service.delete_category(
+                db, actor=actor, key=key, expected_revision=expected_revision
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current(session_factory, key))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
+
+
+async def _current(session_factory: Any, key: str) -> dict:
+    return find_item((await list_event_categories(session_factory))["event_categories"], key, key="key")

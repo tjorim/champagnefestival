@@ -33,6 +33,7 @@ from app.services.actor_labels import labels_by_actor
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.services.public_render_cache import notify_render_cache_invalidate
+from app.services.record_revision import ensure_record_revision
 
 
 def resolve_published(policy: Policy, version: PolicyVersion, locale: str | None) -> tuple[str, str, str]:
@@ -200,9 +201,16 @@ async def _get_draft_locked(db: AsyncSession, policy_key: str) -> PolicyVersion:
 
 
 async def update_draft(
-    db: AsyncSession, *, actor: str, policy_key: str, body: PolicyDraftUpdate, request_id: str | None
+    db: AsyncSession,
+    *,
+    actor: str,
+    policy_key: str,
+    body: PolicyDraftUpdate,
+    request_id: str | None,
+    expected_revision: str | None = None,
 ) -> PolicyVersionOut:
     draft = await _get_draft_locked(db, policy_key)
+    await ensure_record_revision(db, PolicyVersion, draft.id, expected_revision)
     for name, value in body.model_dump(include=body.model_fields_set).items():
         setattr(draft, name, value)
     await write_audit_entry(
@@ -219,8 +227,11 @@ async def update_draft(
     return _version_to_out(draft, await _version_labels(db, [draft]))
 
 
-async def discard_draft(db: AsyncSession, *, actor: str, policy_key: str, request_id: str | None) -> None:
+async def discard_draft(
+    db: AsyncSession, *, actor: str, policy_key: str, request_id: str | None, expected_revision: str | None = None
+) -> None:
     draft = await _get_draft_locked(db, policy_key)
+    await ensure_record_revision(db, PolicyVersion, draft.id, expected_revision)
     draft_id = draft.id
     await db.delete(draft)
     await write_audit_entry(
@@ -235,13 +246,16 @@ async def discard_draft(db: AsyncSession, *, actor: str, policy_key: str, reques
     await db.commit()
 
 
-async def publish_draft(db: AsyncSession, *, actor: str, policy_key: str, request_id: str | None) -> PolicyVersionOut:
+async def publish_draft(
+    db: AsyncSession, *, actor: str, policy_key: str, request_id: str | None, expected_revision: str | None = None
+) -> PolicyVersionOut:
     # Locking the parent Policy row serializes concurrent publish attempts for
     # the same policy: the second request blocks here until the first commits
     # (or rolls back), so it always re-reads a consistent draft/published pair
     # rather than racing to supersede the same published row twice.
     await _get_policy_locked(db, policy_key)
     draft = await _get_draft_locked(db, policy_key)
+    await ensure_record_revision(db, PolicyVersion, draft.id, expected_revision)
 
     if not (draft.content_nl or "").strip():
         raise ValidationFailedError(f"Policy '{policy_key}' cannot be published: it has no Dutch content.")

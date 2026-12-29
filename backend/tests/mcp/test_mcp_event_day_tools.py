@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from app.mcp import seating as mcp_seating
 from app.mcp.capabilities import ROLE_ADMIN, ROLE_PUBLIC, ROLE_VOLUNTEER
 from app.mcp.server import (
     ChampagneFestivalMcpBackend,
@@ -150,8 +151,13 @@ class TestGetGuestRegistration:
         db = make_db_execute([[reg], [person]])
         backend = ChampagneFestivalMcpBackend(make_session_factory(db))
         token = make_access_token(["admin"])
-        with patch.object(mcp_base_module, "get_access_token", return_value=token):
+        with (
+            patch.object(mcp_base_module, "get_access_token", return_value=token),
+            # Computed from mapped rows; test_mcp_revisions.py covers it on real ones.
+            patch.object(mcp_seating, "registration_revision", return_value="rev-1"),
+        ):
             result = await backend.get_guest_registration("reg-1")
+        assert result["registration"]["revision"] == "rev-1"
         p = result["registration"]["person"]
         assert p["address"] == "Rue 1"
         assert p["notes"] == "VIP"

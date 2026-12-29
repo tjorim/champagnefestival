@@ -19,9 +19,11 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from app.mcp.utils import as_value_error, dump_response, validate_with_schema
+from app.mcp.utils import as_value_error, dump_response, revision_conflict, validate_with_schema
 from app.schemas import EventCreate, EventUpdate
 from app.services import events_service
+from app.services.errors import RevisionConflictError
+from app.services.record_revision import event_revision
 from app.services.serializers import event_to_summary_out
 
 
@@ -80,7 +82,8 @@ async def get_event(session_factory: Any, event_id: str) -> dict:
             event = await events_service.get_event_or_404(db, event_id)
         except HTTPException as exc:
             raise as_value_error(exc) from exc
-        return event_to_summary_out(event, include_edition=True).model_dump(exclude_unset=True)
+        payload = event_to_summary_out(event, include_edition=True).model_dump(exclude_unset=True)
+        return {**payload, "revision": event_revision(event)}
 
 
 async def update_event(
@@ -108,6 +111,7 @@ async def update_event(
     clear_end_time: bool = False,
     clear_registrations_open_from: bool = False,
     clear_registrations_close_at: bool = False,
+    expected_revision: str | None = None,
 ) -> dict:
     """Partially update an event; omitted fields are left unchanged.
 
@@ -156,15 +160,26 @@ async def update_event(
     async with session_factory() as db:
         try:
             event = await events_service.get_event_or_404(db, event_id)
-            return dump_response(await events_service.apply_event_update(db, event, body, actor=actor))
+            payload = await events_service.apply_event_update(
+                db, event, body, actor=actor, expected_revision=expected_revision
+            )
+            return {**dump_response(payload), "revision": event_revision(event)}
+        except RevisionConflictError:
+            pass
         except HTTPException as exc:
             raise as_value_error(exc) from exc
+    return revision_conflict(await get_event(session_factory, event_id))
 
 
-async def delete_event(session_factory: Any, actor: str, event_id: str) -> dict:
+async def delete_event(
+    session_factory: Any, actor: str, event_id: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
             event = await events_service.get_event_or_404(db, event_id)
-            return await events_service.delete_event(db, event, actor=actor)
+            return await events_service.delete_event(db, event, actor=actor, expected_revision=expected_revision)
+        except RevisionConflictError:
+            pass
         except HTTPException as exc:
             raise as_value_error(exc) from exc
+    return revision_conflict(await get_event(session_factory, event_id))

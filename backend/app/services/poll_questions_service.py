@@ -54,6 +54,7 @@ from app.services.poll_common import (
 )
 from app.services.poll_kinds import KINDS, kind_of
 from app.services.poll_notifications import queue_removed_answers
+from app.services.record_revision import ensure_record_revision, ensure_revision, poll_order_revision
 
 TEXT_FIELDS = ("title_nl", "title_fr", "title_en", "description_nl", "description_fr", "description_en")
 
@@ -180,9 +181,16 @@ async def create_poll_question(
 
 
 async def update_poll_question(
-    db: AsyncSession, question_id: str, body: PollQuestionUpdate, *, actor: str, request_id: str | None = None
+    db: AsyncSession,
+    question_id: str,
+    body: PollQuestionUpdate,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> PollQuestionOut:
     question = await get_question_or_404(db, question_id, lock=True)
+    await ensure_record_revision(db, EditionPollQuestion, question_id, expected_revision)
     if "event_id" in body.model_fields_set and body.event_id != question.event_id:
         if await kind_of(question).answered_count(db, question) or await db.scalar(
             select(Registration.id).where(Registration.poll_question_id == question.id).limit(1)
@@ -231,10 +239,12 @@ async def delete_poll_question(
     request_id: str | None = None,
     confirm_answers: bool = False,
     notify: bool = True,
+    expected_revision: str | None = None,
 ) -> None:
     """Delete a question with its options and answers. When volunteers answered it, the caller must confirm
     that their answers are removed, and a closed question refuses the deletion outright: its answers are final."""
     question = await get_question_or_404(db, question_id, lock=True)
+    await ensure_record_revision(db, EditionPollQuestion, question_id, expected_revision)
     answered = await kind_of(question).answered_count(db, question)
     if answered:
         if is_closed(question):
@@ -492,6 +502,7 @@ async def set_volunteer_poll_order(
     *,
     actor: str,
     request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> PollVolunteerOrderOut:
     """An admin enters or corrects a volunteer's answers for an edition, also after questions closed: a
     change to a closed question needs ``confirm_closed``, so a closed question is never changed by accident.
@@ -513,6 +524,9 @@ async def set_volunteer_poll_order(
     person = await db.get(Person, volunteer_id)
     if person is None or person.anonymised or "volunteer" not in (person.roles or []):
         raise ApiHTTPException(404, "volunteer_not_found", "Volunteer not found.")
+    if expected_revision is not None:
+        [current] = (await _orders(db, edition_id, None, only_volunteer=volunteer_id)).volunteers
+        ensure_revision(poll_order_revision(current), expected_revision)
     option_question = dict(
         (
             await db.execute(

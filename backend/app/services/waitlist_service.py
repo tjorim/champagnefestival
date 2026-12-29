@@ -17,6 +17,7 @@ from app.core.dependencies import ListQuery
 from app.models import Event, Product, WaitlistEntry
 from app.schemas import WaitlistEntryAdminOut, WaitlistEntryListEnvelope, WaitlistScopes
 from app.services.errors import NotFoundError
+from app.services.record_revision import ensure_record_revision
 
 
 def to_admin_out(entry: WaitlistEntry) -> WaitlistEntryAdminOut:
@@ -168,7 +169,8 @@ async def mark_handled(db: AsyncSession, entry_id: str) -> WaitlistEntryAdminOut
     return to_admin_out(entry)
 
 
-async def delete_entry(db: AsyncSession, entry_id: str) -> None:
+async def delete_entry(db: AsyncSession, entry_id: str, *, expected_revision: str | None = None) -> None:
+    await ensure_record_revision(db, WaitlistEntry, entry_id, expected_revision)
     entry = await _get_entry(db, entry_id)
     await db.delete(entry)
     await db.commit()

@@ -19,6 +19,7 @@ from app.models import EventCategory, ProductCategory
 from app.schemas import CategoryCreate, CategoryLabels, CategoryOut, CategoryUpdate
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ConflictError, NotFoundError, ServiceError, ValidationFailedError
+from app.services.record_revision import ensure_record_revision
 
 LABEL_FIELDS = ("label_nl", "label_fr", "label_en")
 
@@ -104,7 +105,9 @@ async def update_category(
     key: str,
     body: CategoryUpdate,
     request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> CategoryOut:
+    await ensure_record_revision(db, kind.model, key, expected_revision)
     category = await _get_locked(db, kind, key)
     # Validate the merged labels before mutating: a partial update may change a single translation.
     labels = {name: getattr(category, name) for name in LABEL_FIELDS}
@@ -132,8 +135,15 @@ async def update_category(
 
 
 async def delete_category(
-    db: AsyncSession, kind: CategoryKind, *, actor: str, key: str, request_id: str | None = None
+    db: AsyncSession,
+    kind: CategoryKind,
+    *,
+    actor: str,
+    key: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
+    await ensure_record_revision(db, kind.model, key, expected_revision)
     category = await _get_locked(db, kind, key)
     if key in kind.protected:
         raise ConflictError(

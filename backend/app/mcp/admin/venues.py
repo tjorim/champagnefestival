@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.mcp.utils import MCPToolError, dump_response, validate_with_schema
+from app.mcp.utils import MCPToolError, dump_response, revision_conflict, saved, validate_with_schema, with_revisions
+from app.models import Venue
 from app.schemas import VenueCreate, VenueUpdate
 from app.services import venues_service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import record_revisions
 
 
 async def create_venue(
@@ -45,13 +47,16 @@ async def create_venue(
 
 async def list_venues(session_factory: Any) -> dict:
     async with session_factory() as db:
-        return {"venues": dump_response(await venues_service.list_venues(db))}
+        revisions = await record_revisions(db, Venue)
+        return {"venues": with_revisions(dump_response(await venues_service.list_venues(db)), revisions)}
 
 
 async def get_venue(session_factory: Any, venue_id: str) -> dict:
     async with session_factory() as db:
         try:
-            return dump_response(await venues_service.get_venue(db, venue_id))
+            revisions = await record_revisions(db, Venue, [venue_id])
+            [item] = with_revisions([dump_response(await venues_service.get_venue(db, venue_id))], revisions)
+            return item
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
@@ -70,6 +75,7 @@ async def update_venue(
     lng: float | None = None,
     clear_lat: bool = False,
     clear_lng: bool = False,
+    expected_revision: str | None = None,
 ) -> dict:
     provided: dict[str, object] = {
         k: v
@@ -91,15 +97,30 @@ async def update_venue(
     body = validate_with_schema(VenueUpdate, **provided)
     async with session_factory() as db:
         try:
-            return dump_response(await venues_service.update_venue(db, actor=actor, venue_id=venue_id, body=body))
+            return await saved(
+                dump_response(
+                    await venues_service.update_venue(
+                        db, actor=actor, venue_id=venue_id, body=body, expected_revision=expected_revision
+                    )
+                ),
+                get_venue(session_factory, venue_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await get_venue(session_factory, venue_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
 
-async def delete_venue(session_factory: Any, actor: str, venue_id: str) -> dict:
+async def delete_venue(
+    session_factory: Any, actor: str, venue_id: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
-            return await venues_service.delete_venue(db, actor=actor, venue_id=venue_id)
+            return await venues_service.delete_venue(
+                db, actor=actor, venue_id=venue_id, expected_revision=expected_revision
+            )
+        except RevisionConflictError:
+            return revision_conflict(await get_venue(session_factory, venue_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 

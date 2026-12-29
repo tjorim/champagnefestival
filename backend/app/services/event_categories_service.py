@@ -31,10 +31,22 @@ async def create_category(
 
 
 async def update_category(
-    db: AsyncSession, *, actor: str, key: str, body: CategoryUpdate, request_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    key: str,
+    body: CategoryUpdate,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> CategoryOut:
-    return await categories.update_category(db, KIND, actor=actor, key=key, body=body, request_id=request_id)
+    return await categories.update_category(
+        db, KIND, actor=actor, key=key, body=body, request_id=request_id, expected_revision=expected_revision
+    )
 
 
-async def delete_category(db: AsyncSession, *, actor: str, key: str, request_id: str | None = None) -> dict:
-    return await categories.delete_category(db, KIND, actor=actor, key=key, request_id=request_id)
+async def delete_category(
+    db: AsyncSession, *, actor: str, key: str, request_id: str | None = None, expected_revision: str | None = None
+) -> dict:
+    return await categories.delete_category(
+        db, KIND, actor=actor, key=key, request_id=request_id, expected_revision=expected_revision
+    )

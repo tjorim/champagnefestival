@@ -31,6 +31,7 @@ from app.services.audit_service import write_audit_entry
 from app.services.errors import ApiHTTPException
 from app.services.member_email import check_email_integrity, commit_member_changes, ensure_member_email
 from app.services.people_service import normalise_optional_identity, parse_phone
+from app.services.record_revision import ensure_record_revision
 from app.services.role_history import (
     lock_role_people,
     normalise_roles,
@@ -144,8 +145,15 @@ async def create_member(
 
 
 async def apply_member_update(
-    db: AsyncSession, person: Person, body: PersonUpdate, *, actor: str, request_id: str | None = None
+    db: AsyncSession,
+    person: Person,
+    body: PersonUpdate,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> PersonOut:
+    await ensure_record_revision(db, Person, person.id, expected_revision)
     roles = normalise_roles(body.roles) if body.roles is not None else None
     await lock_role_people(db, person, required_role="member")
     for field in (

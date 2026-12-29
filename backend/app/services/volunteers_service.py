@@ -36,6 +36,7 @@ from app.services.errors import ApiHTTPException
 from app.services.people_listing import filtered_people_stmt, order_people_stmt
 from app.services.people_service import normalise_optional_identity
 from app.services.person_account import link_person, unlink_person
+from app.services.record_revision import ensure_record_revision
 from app.services.role_history import lock_role_people, reactivate_role, retire_role, set_role_start, sync_roles
 from app.services.serializers import person_to_out
 from app.services.users_service import get_or_create_user
@@ -218,8 +219,15 @@ async def create_volunteer(
 
 
 async def apply_volunteer_update(
-    db: AsyncSession, volunteer: Person, body: VolunteerUpdate, *, actor: str, request_id: str | None = None
+    db: AsyncSession,
+    volunteer: Person,
+    body: VolunteerUpdate,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> VolunteerOut:
+    await ensure_record_revision(db, Person, volunteer.id, expected_revision)
     await lock_role_people(db, volunteer, required_role="volunteer")
     volunteer_id = volunteer.id
 

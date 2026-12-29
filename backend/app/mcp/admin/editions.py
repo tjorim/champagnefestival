@@ -19,9 +19,11 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from app.mcp.utils import MCPToolError, as_value_error, dump_response, validate_with_schema
+from app.mcp.utils import MCPToolError, as_value_error, dump_response, revision_conflict, validate_with_schema
 from app.schemas import EditionCreate, EditionLineupEntryIn, EditionType, EditionUpdate
 from app.services import editions_service
+from app.services.errors import RevisionConflictError
+from app.services.record_revision import edition_revision
 
 
 async def create_edition(
@@ -63,7 +65,8 @@ async def get_edition(session_factory: Any, edition_id: str) -> dict:
     async with session_factory() as db:
         try:
             edition = await editions_service.get_edition_or_404(db, edition_id)
-            return dump_response(await editions_service.edition_payload(db, edition, active_only=False))
+            payload = dump_response(await editions_service.edition_payload(db, edition, active_only=False))
+            return {**payload, "revision": edition_revision(edition)}
         except HTTPException as exc:
             raise as_value_error(exc) from exc
 
@@ -82,6 +85,7 @@ async def update_edition(
     clear_co_organizer: bool = False,
     is_current: bool | None = None,
     published: bool | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     """Partially update an edition.
 
@@ -120,15 +124,26 @@ async def update_edition(
     async with session_factory() as db:
         try:
             edition = await editions_service.get_edition_or_404(db, edition_id)
-            return dump_response(await editions_service.apply_edition_update(db, edition, body, actor=actor))
+            payload = await editions_service.apply_edition_update(
+                db, edition, body, actor=actor, expected_revision=expected_revision
+            )
+            return {**dump_response(payload), "revision": edition_revision(edition)}
+        except RevisionConflictError:
+            pass
         except HTTPException as exc:
             raise as_value_error(exc) from exc
+    return revision_conflict(await get_edition(session_factory, edition_id))
 
 
-async def delete_edition(session_factory: Any, actor: str, edition_id: str) -> dict:
+async def delete_edition(
+    session_factory: Any, actor: str, edition_id: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
             edition = await editions_service.get_edition_or_404(db, edition_id)
-            return await editions_service.delete_edition(db, edition, actor=actor)
+            return await editions_service.delete_edition(db, edition, actor=actor, expected_revision=expected_revision)
+        except RevisionConflictError:
+            pass
         except HTTPException as exc:
             raise as_value_error(exc) from exc
+    return revision_conflict(await get_edition(session_factory, edition_id))

@@ -31,7 +31,9 @@ from typing import Any
 import mcp.types as mt
 from fastmcp.exceptions import DisabledError, NotFoundError, ToolError
 from fastmcp.exceptions import ValidationError as FastMCPValidationError
+from fastmcp.server.dependencies import get_access_token
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
+from fastmcp.server.middleware.rate_limiting import RateLimitingMiddleware
 from fastmcp.tools.base import ToolResult
 from mcp import MCPError
 from pydantic import ValidationError as PydanticValidationError
@@ -41,6 +43,23 @@ from app.mcp.utils import MCPToolError
 logger = logging.getLogger(__name__)
 
 _MAX_FIELD_ERRORS = 5
+
+
+# Per caller. A call through the ``call_tool`` proxy passes the middleware twice, so it counts as two.
+_REQUESTS_PER_SECOND = 4.0
+_BURST_REQUESTS = 240
+
+
+def _caller(_context: MiddlewareContext[Any]) -> str:
+    token = get_access_token()
+    return "anonymous" if token is None else str(token.claims.get("sub") or token.client_id)
+
+
+def rate_limiting() -> Middleware:
+    """Limit each caller's requests, tool calls included. In-process, like the HTTP limits (one API worker)."""
+    return RateLimitingMiddleware(
+        max_requests_per_second=_REQUESTS_PER_SECOND, burst_capacity=_BURST_REQUESTS, get_client_id=_caller
+    )
 
 
 class CorrelatedToolError(ToolError):
@@ -139,7 +158,7 @@ class ToolFailureMiddleware(Middleware):
         logger.warning("MCP call to unknown or unavailable tool %r (request %s)", target, request_id)
         return CorrelatedToolError(
             f"Unknown tool {target!r}. Use {self._search_tool_name} to find a tool for your task, "
-            f"then run it with {self._call_tool_name}. Only tools your role may use are listed. "
+            f"then run it with {self._call_tool_name}. Only tools your role and scopes allow are listed. "
             f"(request id {request_id})",
             log_level=logging.WARNING,
         )

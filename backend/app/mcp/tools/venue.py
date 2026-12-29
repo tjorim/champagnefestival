@@ -67,6 +67,7 @@ class VenueTools(McpBackendBase):
     async def update_venue(
         self,
         venue_id: str,
+        expected_revision: str,
         name: str | None = None,
         address: str | None = None,
         city: str | None = None,
@@ -77,7 +78,11 @@ class VenueTools(McpBackendBase):
         clear_lat: bool = False,
         clear_lng: bool = False,
     ) -> dict:
-        """Partially update a venue. Use clear_lat or clear_lng to clear a coordinate. Requires the admin role."""
+        """Partially update a venue. Use clear_lat or clear_lng to clear a coordinate. Requires the admin role.
+
+        ``expected_revision`` is the ``revision`` that ``get_venue`` or ``list_venues`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_venues.update_venue(
             self.session_factory,
@@ -92,6 +97,7 @@ class VenueTools(McpBackendBase):
             lng=lng,
             clear_lat=clear_lat,
             clear_lng=clear_lng,
+            expected_revision=expected_revision,
         )
 
     async def archive_venue(self, venue_id: str) -> dict:
@@ -104,10 +110,16 @@ class VenueTools(McpBackendBase):
         self._require_admin()
         return await mcp_admin_venues.set_venue_archived(self.session_factory, self._actor(), venue_id, archived=False)
 
-    async def delete_venue(self, venue_id: str) -> dict:
-        """Delete a venue. Fails if editions or rooms still reference it. Requires the ``admin`` role."""
+    async def delete_venue(self, venue_id: str, expected_revision: str) -> dict:
+        """Delete a venue. Fails if editions or rooms still reference it. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_venue`` or ``list_venues`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_venues.delete_venue(self.session_factory, self._actor(), venue_id)
+        return await mcp_admin_venues.delete_venue(
+            self.session_factory, self._actor(), venue_id, expected_revision=expected_revision
+        )
 
     async def create_room(
         self,
@@ -146,13 +158,18 @@ class VenueTools(McpBackendBase):
     async def update_room(
         self,
         room_id: str,
+        expected_revision: str,
         venue_id: str | None = None,
         name: str | None = None,
         width_m: float | None = None,
         length_m: float | None = None,
         color: str | None = None,
     ) -> dict:
-        """Partially update a room; omitted fields are left unchanged. Requires the ``admin`` role."""
+        """Partially update a room; omitted fields are left unchanged. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_room`` or ``list_rooms`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_rooms.update_room(
             self.session_factory,
@@ -163,6 +180,7 @@ class VenueTools(McpBackendBase):
             width_m=width_m,
             length_m=length_m,
             color=color,
+            expected_revision=expected_revision,
         )
 
     async def archive_room(self, room_id: str) -> dict:
@@ -175,10 +193,16 @@ class VenueTools(McpBackendBase):
         self._require_admin()
         return await mcp_admin_rooms.set_room_archived(self.session_factory, self._actor(), room_id, archived=False)
 
-    async def delete_room(self, room_id: str) -> dict:
-        """Delete a room. Fails if layouts still reference it. Requires the ``admin`` role."""
+    async def delete_room(self, room_id: str, expected_revision: str) -> dict:
+        """Delete a room. Fails if layouts still reference it. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_room`` or ``list_rooms`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_rooms.delete_room(self.session_factory, self._actor(), room_id)
+        return await mcp_admin_rooms.delete_room(
+            self.session_factory, self._actor(), room_id, expected_revision=expected_revision
+        )
 
     async def bulk_create_rooms(self, items: list[RoomCreate], idempotency_key: str | None = None) -> dict:
         """Create several rooms in one atomic transaction. Requires the ``admin`` role.
@@ -240,6 +264,7 @@ class VenueTools(McpBackendBase):
     async def update_table_type(
         self,
         type_id: str,
+        expected_revision: str,
         venue_id: str | None = None,
         name: str | None = None,
         shape: TableShape | None = None,
@@ -253,6 +278,9 @@ class VenueTools(McpBackendBase):
         Changing ``shape`` to ``"round"`` (or updating dimensions) re-normalises
         ``length_m``/``width_m`` the same way the REST endpoint does.
         Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_table_type`` or ``list_table_types`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_table_types.update_table_type(
@@ -266,6 +294,7 @@ class VenueTools(McpBackendBase):
             length_m=length_m,
             height_type=height_type,
             capacity=capacity,
+            expected_revision=expected_revision,
         )
 
     async def archive_table_type(self, type_id: str) -> dict:
@@ -282,10 +311,16 @@ class VenueTools(McpBackendBase):
             self.session_factory, self._actor(), type_id, archived=False
         )
 
-    async def delete_table_type(self, type_id: str) -> dict:
-        """Delete a table type. Fails if tables still use it. Requires the ``admin`` role."""
+    async def delete_table_type(self, type_id: str, expected_revision: str) -> dict:
+        """Delete a table type. Fails if tables still use it. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_table_type`` or ``list_table_types`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_table_types.delete_table_type(self.session_factory, self._actor(), type_id)
+        return await mcp_admin_table_types.delete_table_type(
+            self.session_factory, self._actor(), type_id, expected_revision=expected_revision
+        )
 
     async def bulk_create_table_types(self, items: list[TableTypeCreate], idempotency_key: str | None = None) -> dict:
         """Create several table types in one atomic transaction. Requires the ``admin`` role.
@@ -340,6 +375,7 @@ class VenueTools(McpBackendBase):
     async def update_table(
         self,
         table_id: str,
+        expected_revision: str,
         name: str | None = None,
         x: Annotated[float, Field(ge=0, le=100, description=X_POSITION_DESCRIPTION)] | None = None,
         y: Annotated[float, Field(ge=0, le=100, description=Y_POSITION_DESCRIPTION)] | None = None,
@@ -352,12 +388,16 @@ class VenueTools(McpBackendBase):
         Use it to move, reposition or rotate a table on the floor plan, rename it, or
         change its table type or layout. See ``create_table`` for the ``x``/``y``/
         ``rotation`` coordinate contract.
+
+        ``expected_revision`` is the ``revision`` that ``get_table`` or ``list_tables`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_tables.update_table(
             self.session_factory,
             self._actor(),
             table_id,
+            expected_revision=expected_revision,
             name=name,
             x=x,
             y=y,
@@ -366,10 +406,16 @@ class VenueTools(McpBackendBase):
             layout_id=layout_id,
         )
 
-    async def delete_table(self, table_id: str) -> dict:
-        """Delete a table. Requires the ``admin`` role."""
+    async def delete_table(self, table_id: str, expected_revision: str) -> dict:
+        """Delete a table. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_table`` or ``list_tables`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_tables.delete_table(self.session_factory, self._actor(), table_id)
+        return await mcp_admin_tables.delete_table(
+            self.session_factory, self._actor(), table_id, expected_revision=expected_revision
+        )
 
     async def bulk_create_tables(self, items: list[TableCreate], idempotency_key: str | None = None) -> dict:
         """Create several tables in one atomic transaction. Requires the ``admin`` role.
@@ -464,10 +510,17 @@ class VenueTools(McpBackendBase):
         self._require_admin()
         return await mcp_admin_layouts.get_layout(self.session_factory, layout_id, include_tables=include_tables)
 
-    async def delete_layout(self, layout_id: str) -> dict:
-        """Delete a layout. Fails if tables still reference it. Requires the ``admin`` role."""
+    async def delete_layout(self, layout_id: str, expected_revision: str) -> dict:
+        """Delete a layout. Fails if tables still reference it. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_layout`` or ``list_layouts`` returned; it covers the
+        layout's tables, areas and table allocations. When any of those changed since, nothing is written and
+        the answer is ``outcome: "revision_conflict"`` with the ``current`` layout.
+        """
         self._require_admin()
-        return await mcp_admin_layouts.delete_layout(self.session_factory, self._actor(), layout_id)
+        return await mcp_admin_layouts.delete_layout(
+            self.session_factory, self._actor(), layout_id, expected_revision=expected_revision
+        )
 
     async def save_layout_revision(self, layout_id: str, label: str, change_note: str | None = None) -> dict:
         """Save an immutable, named snapshot of a layout's current tables and areas.
@@ -507,7 +560,7 @@ class VenueTools(McpBackendBase):
         return await mcp_admin_layouts.preview_layout_restore(self.session_factory, layout_id, revision_number)
 
     async def restore_layout_revision(
-        self, layout_id: str, revision_number: int, resolve_allocations: bool = False
+        self, layout_id: str, revision_number: int, expected_revision: str, resolve_allocations: bool = False
     ) -> dict:
         """Apply a saved revision's snapshot back onto the layout's tables and areas.
 
@@ -515,6 +568,11 @@ class VenueTools(McpBackendBase):
         when the restore would delete or move a table/area with a live
         registration or organization assignment, unless ``resolve_allocations`` is
         set. Never modifies registrations or organization assignments itself.
+
+        ``expected_revision`` is the ``revision`` that ``get_layout`` or ``list_layouts`` returned; it covers the
+        layout's tables, areas and table allocations. When any of those changed since, nothing is written and
+        the answer is ``outcome: "revision_conflict"`` with the ``current`` layout.
+        It is not the ``revision_number`` of the saved revision to restore.
         """
         self._require_admin()
         return await mcp_admin_layouts.restore_layout_revision(
@@ -522,6 +580,7 @@ class VenueTools(McpBackendBase):
             self._actor(),
             layout_id,
             revision_number,
+            expected_revision=expected_revision,
             resolve_allocations=resolve_allocations,
         )
 
@@ -570,6 +629,7 @@ class VenueTools(McpBackendBase):
     async def update_area(
         self,
         area_id: str,
+        expected_revision: str,
         label: str | None = None,
         icon: str | None = None,
         organization_id: int | None = None,
@@ -586,12 +646,16 @@ class VenueTools(McpBackendBase):
         pass ``clear_organization_id=True`` to unassign the organization instead of
         providing an id. Requires the ``admin`` role. See
         ``docs/floor-plan-coordinates.md`` for the ``x``/``y``/``rotation`` contract.
+
+        ``expected_revision`` is the ``revision`` that ``get_area`` or ``list_areas`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_areas.update_area(
             self.session_factory,
             self._actor(),
             area_id,
+            expected_revision=expected_revision,
             label=label,
             icon=icon,
             organization_id=organization_id,
@@ -603,7 +667,13 @@ class VenueTools(McpBackendBase):
             rotation=rotation,
         )
 
-    async def delete_area(self, area_id: str) -> dict:
-        """Delete an area. Requires the ``admin`` role."""
+    async def delete_area(self, area_id: str, expected_revision: str) -> dict:
+        """Delete an area. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_area`` or ``list_areas`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_areas.delete_area(self.session_factory, self._actor(), area_id)
+        return await mcp_admin_areas.delete_area(
+            self.session_factory, self._actor(), area_id, expected_revision=expected_revision
+        )

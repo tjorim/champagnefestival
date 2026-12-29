@@ -9,10 +9,12 @@ from __future__ import annotations
 from typing import Any
 
 from app.core.vocabularies import TableHeight, TableShape
-from app.mcp.utils import MCPToolError, dump_response, validate_with_schema
+from app.mcp.utils import MCPToolError, dump_response, revision_conflict, saved, validate_with_schema, with_revisions
+from app.models import TableType
 from app.schemas import TableTypeBulkCreate, TableTypeCreate, TableTypeUpdate
 from app.services import table_types_service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import record_revisions
 
 
 async def create_table_type(
@@ -65,13 +67,16 @@ async def bulk_create_table_types(
 
 async def list_table_types(session_factory: Any) -> dict:
     async with session_factory() as db:
-        return {"table_types": dump_response(await table_types_service.list_table_types(db))}
+        revisions = await record_revisions(db, TableType)
+        return {"table_types": with_revisions(dump_response(await table_types_service.list_table_types(db)), revisions)}
 
 
 async def get_table_type(session_factory: Any, type_id: str) -> dict:
     async with session_factory() as db:
         try:
-            return dump_response(await table_types_service.get_table_type(db, type_id))
+            revisions = await record_revisions(db, TableType, [type_id])
+            [item] = with_revisions([dump_response(await table_types_service.get_table_type(db, type_id))], revisions)
+            return item
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
@@ -88,6 +93,7 @@ async def update_table_type(
     length_m: float | None = None,
     height_type: TableHeight | None = None,
     capacity: int | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     provided = {
         k: v
@@ -105,17 +111,30 @@ async def update_table_type(
     body = validate_with_schema(TableTypeUpdate, **provided)
     async with session_factory() as db:
         try:
-            return dump_response(
-                await table_types_service.update_table_type(db, actor=actor, type_id=type_id, body=body)
+            return await saved(
+                dump_response(
+                    await table_types_service.update_table_type(
+                        db, actor=actor, type_id=type_id, body=body, expected_revision=expected_revision
+                    )
+                ),
+                get_table_type(session_factory, type_id),
             )
+        except RevisionConflictError:
+            return revision_conflict(await get_table_type(session_factory, type_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
 
-async def delete_table_type(session_factory: Any, actor: str, type_id: str) -> dict:
+async def delete_table_type(
+    session_factory: Any, actor: str, type_id: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
-            return await table_types_service.delete_table_type(db, actor=actor, type_id=type_id)
+            return await table_types_service.delete_table_type(
+                db, actor=actor, type_id=type_id, expected_revision=expected_revision
+            )
+        except RevisionConflictError:
+            return revision_conflict(await get_table_type(session_factory, type_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 

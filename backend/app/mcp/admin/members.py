@@ -16,9 +16,11 @@ from typing import Any
 from fastapi import HTTPException
 
 from app.core.dependencies import SortDirection
-from app.mcp.utils import as_value_error, dump_response, validate_with_schema
+from app.mcp.utils import as_value_error, dump_response, revision_conflict, saved, validate_with_schema, with_revisions
+from app.models import Person
 from app.schemas import PersonCreate, PersonUpdate
 from app.services import members_service
+from app.services.errors import RevisionConflictError
 from app.services.people_listing import (
     PersonSortKey,
     filtered_people_stmt,
@@ -26,6 +28,7 @@ from app.services.people_listing import (
     last_attended,
     order_people_stmt,
 )
+from app.services.record_revision import record_revisions
 from app.services.serializers import person_admin_summary_out
 from app.services.settings_service import get_or_create_settings
 
@@ -71,7 +74,9 @@ async def get_member(session_factory: Any, person_id: str) -> dict:
             person = await members_service.get_member_or_404(db, person_id)
         except HTTPException as exc:
             raise as_value_error(exc) from exc
-        return person_admin_summary_out(person).model_dump(exclude_unset=True)
+        revisions = await record_revisions(db, Person, [person_id])
+        [item] = with_revisions([person_admin_summary_out(person).model_dump(exclude_unset=True)], revisions)
+        return item
 
 
 async def list_members(
@@ -98,22 +103,23 @@ async def list_members(
             sort_dir=sort_dir,
         )
         rows = (await db.execute(stmt)).all()
+        # Re-reads these same rows, so the fields below are the ones that were hashed.
+        revisions = await record_revisions(db, Person, [person.id for person, _ in rows])
         settings = await get_or_create_settings(db)
         cutoff = (
             inactivity_cutoff(datetime.now(UTC).date(), settings.member_inactivity_months)
             if settings.member_inactivity_months
             else None
         )
-        return {
-            "members": [
-                {
-                    **person_admin_summary_out(p).model_dump(exclude_unset=True),
-                    "last_attended": attended.isoformat() if attended else None,
-                    "inactivity_highlight": bool(cutoff and attended and attended < cutoff and not p.inactivity_exempt),
-                }
-                for p, attended in rows
-            ]
-        }
+        members = [
+            {
+                **person_admin_summary_out(p).model_dump(exclude_unset=True),
+                "last_attended": attended.isoformat() if attended else None,
+                "inactivity_highlight": bool(cutoff and attended and attended < cutoff and not p.inactivity_exempt),
+            }
+            for p, attended in rows
+        ]
+        return {"members": with_revisions(members, revisions)}
 
 
 async def update_member(
@@ -131,6 +137,7 @@ async def update_member(
     inactivity_exempt_note: str | None = None,
     notes: str | None = None,
     roles: list[str] | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     provided = {
         k: v
@@ -153,7 +160,16 @@ async def update_member(
     async with session_factory() as db:
         try:
             person = await members_service.get_member_or_404(db, person_id)
-            return dump_response(await members_service.apply_member_update(db, person, body, actor=actor))
+            return await saved(
+                dump_response(
+                    await members_service.apply_member_update(
+                        db, person, body, actor=actor, expected_revision=expected_revision
+                    )
+                ),
+                get_member(session_factory, person_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await get_member(session_factory, person_id))
         except HTTPException as exc:
             raise as_value_error(exc) from exc
 

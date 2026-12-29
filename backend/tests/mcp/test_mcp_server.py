@@ -40,7 +40,7 @@ from tests.mcp_fakes import make_access_token
 # ---------------------------------------------------------------------------
 
 
-def test_build_keycloak_auth_accepts_client_credentials_without_user_scopes(monkeypatch):
+def test_build_keycloak_auth_requires_the_read_scope_of_user_and_service_clients(monkeypatch):
     from fastmcp.server.auth import MultiAuth
 
     monkeypatch.setattr(mcp_auth_module.settings, "oidc_issuer_url", "https://auth.example/realms/champagnefestival")
@@ -60,7 +60,7 @@ def test_build_keycloak_auth_accepts_client_credentials_without_user_scopes(monk
     kwargs = provider.call_args.kwargs
     assert kwargs["realm_url"] == "https://auth.example/realms/champagnefestival"
     assert kwargs["base_url"] == "https://api.example/mcp/"
-    assert kwargs["required_scopes"] == []
+    assert kwargs["required_scopes"] == ["champagnefestival:mcp:read"]
     # MCP tokens must carry the resource URL, never the REST API audience.
     assert "audience" not in kwargs
     verifier = kwargs["token_verifier"]
@@ -254,15 +254,23 @@ class TestWhoami:
         backend = ChampagneFestivalMcpBackend(MagicMock())
         with patch.object(mcp_base_module, "get_access_token", return_value=None):
             result = await backend.whoami()
-        assert result == {"auth_source": "none", "subject": None, "role": ROLE_PUBLIC}
+        assert result == {"auth_source": "none", "subject": None, "role": ROLE_PUBLIC, "scopes": []}
 
     @pytest.mark.anyio
     async def test_whoami_keycloak_admin(self):
         backend = ChampagneFestivalMcpBackend(MagicMock())
-        token = SimpleNamespace(claims={"sub": "user-1", "realm_access": {"roles": ["admin"]}})
+        token = SimpleNamespace(
+            claims={"sub": "user-1", "realm_access": {"roles": ["admin"]}},
+            scopes=["profile", "champagnefestival:mcp:read"],
+        )
         with patch.object(mcp_base_module, "get_access_token", return_value=token):
             result = await backend.whoami()
-        assert result == {"auth_source": "keycloak", "subject": "user-1", "role": ROLE_ADMIN}
+        assert result == {
+            "auth_source": "keycloak",
+            "subject": "user-1",
+            "role": ROLE_ADMIN,
+            "scopes": ["champagnefestival:mcp:read"],
+        }
 
     @pytest.mark.anyio
     async def test_whoami_integration_volunteer(self):
@@ -276,7 +284,12 @@ class TestWhoami:
         )
         with patch.object(mcp_base_module, "get_access_token", return_value=token):
             result = await backend.whoami()
-        assert result == {"auth_source": "integration", "subject": "integration:ic-1", "role": ROLE_VOLUNTEER}
+        assert result == {
+            "auth_source": "integration",
+            "subject": "integration:ic-1",
+            "role": ROLE_VOLUNTEER,
+            "scopes": [],
+        }
 
     @pytest.mark.anyio
     async def test_whoami_never_exposes_token_material(self):
@@ -368,7 +381,7 @@ class TestAdminToolWiring:
         backend = ChampagneFestivalMcpBackend(MagicMock())
         token = make_access_token(["volunteer"])
         with patch.object(mcp_base_module, "get_access_token", return_value=token), pytest.raises(PermissionError):
-            await backend.delete_registration("reg-1")
+            await backend.delete_registration("reg-1", "rev-1")
 
     @pytest.mark.anyio
     async def test_delete_registration_delegates_with_actor(self):
@@ -382,9 +395,9 @@ class TestAdminToolWiring:
                 new=AsyncMock(return_value={"deleted": True, "id": "reg-1"}),
             ) as mocked,
         ):
-            result = await backend.delete_registration("reg-1")
+            result = await backend.delete_registration("reg-1", "rev-1")
         assert result == {"deleted": True, "id": "reg-1"}
-        mocked.assert_awaited_once_with(backend.session_factory, "admin-1", "reg-1")
+        mocked.assert_awaited_once_with(backend.session_factory, "admin-1", "reg-1", expected_revision="rev-1")
 
     @pytest.mark.anyio
     async def test_get_settings_does_not_require_admin(self):

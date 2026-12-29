@@ -19,15 +19,23 @@ class PlatformTools(McpBackendBase):
         return await mcp_admin_settings.get_settings(self.session_factory)
 
     async def set_member_indicators(
-        self, member_limit: int | None = None, member_inactivity_months: int | None = None
+        self,
+        expected_revision: str,
+        member_limit: int | None = None,
+        member_inactivity_months: int | None = None,
     ) -> dict:
-        """Replace both member indicators; null switches one off. Requires admin."""
+        """Replace both member indicators; null switches one off. Requires admin.
+
+        ``expected_revision`` is the ``revision`` that ``get_settings`` returned.
+        When the settings changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` settings.
+        """
         self._require_admin()
         return await mcp_admin_settings.set_member_indicators(
             self.session_factory,
             self._actor(),
             member_limit=member_limit,
             member_inactivity_months=member_inactivity_months,
+            expected_revision=expected_revision,
         )
 
     async def set_maintenance_mode(self, maintenance_mode: bool) -> dict:

@@ -17,6 +17,7 @@ from app.schemas import VenueCreate, VenueOut, VenueUpdate
 from app.services import archiving
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ConflictError, NotFoundError
+from app.services.record_revision import ensure_record_revision
 from app.services.serializers import venue_to_out
 
 
@@ -62,8 +63,15 @@ async def get_venue(db: AsyncSession, venue_id: str) -> VenueOut:
 
 
 async def update_venue(
-    db: AsyncSession, *, actor: str, venue_id: str, body: VenueUpdate, request_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    venue_id: str,
+    body: VenueUpdate,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> VenueOut:
+    await ensure_record_revision(db, Venue, venue_id, expected_revision)
     v = await db.get(Venue, venue_id)
     if v is None:
         raise NotFoundError(f"Venue '{venue_id}' not found.")
@@ -100,7 +108,10 @@ async def set_venue_archived(
     return venue_to_out(v)
 
 
-async def delete_venue(db: AsyncSession, *, actor: str, venue_id: str, request_id: str | None = None) -> dict:
+async def delete_venue(
+    db: AsyncSession, *, actor: str, venue_id: str, request_id: str | None = None, expected_revision: str | None = None
+) -> dict:
+    await ensure_record_revision(db, Venue, venue_id, expected_revision)
     v = await db.get(Venue, venue_id)
     if v is None:
         raise NotFoundError(f"Venue '{venue_id}' not found.")

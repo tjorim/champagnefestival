@@ -8,10 +8,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.mcp.utils import MCPToolError, dump_response, validate_with_schema
+from sqlalchemy import select
+
+from app.mcp.utils import MCPToolError, dump_response, revision_conflict, validate_with_schema
+from app.models import Area
 from app.schemas import AreaCreate, AreaUpdate
 from app.services import areas_service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import area_revision
 
 
 async def create_area(
@@ -49,13 +53,20 @@ async def create_area(
 
 async def list_areas(session_factory: Any, layout_id: str | None = None) -> dict:
     async with session_factory() as db:
-        return {"areas": dump_response(await areas_service.list_areas(db, layout_id))}
+        # Read the rows first and keep them: the service's query returns these same objects.
+        statement = select(Area) if layout_id is None else select(Area).where(Area.layout_id == layout_id)
+        rows = (await db.execute(statement)).scalars().all()
+        revisions = {row.id: area_revision(row) for row in rows}
+        areas = dump_response(await areas_service.list_areas(db, layout_id))
+        return {"areas": [{**item, "revision": revisions.get(item["id"])} for item in areas]}
 
 
 async def get_area(session_factory: Any, area_id: str) -> dict:
     async with session_factory() as db:
         try:
-            return dump_response(await areas_service.get_area(db, area_id))
+            row = await db.get(Area, area_id)
+            revision = area_revision(row) if row is not None else None
+            return {**dump_response(await areas_service.get_area(db, area_id)), "revision": revision}
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
@@ -74,6 +85,7 @@ async def update_area(
     x: float | None = None,
     y: float | None = None,
     rotation: int | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     provided: dict[str, Any] = {
         k: v
@@ -103,14 +115,27 @@ async def update_area(
     body = validate_with_schema(AreaUpdate, **provided)
     async with session_factory() as db:
         try:
-            return dump_response(await areas_service.update_area(db, actor=actor, area_id=area_id, body=body))
+            row = await db.get(Area, area_id)
+            payload = await areas_service.update_area(
+                db, actor=actor, area_id=area_id, body=body, expected_revision=expected_revision
+            )
+            # The service updated this same object.
+            return {**dump_response(payload), "revision": area_revision(row) if row is not None else None}
+        except RevisionConflictError:
+            pass
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
+    return revision_conflict(await get_area(session_factory, area_id))
 
 
-async def delete_area(session_factory: Any, actor: str, area_id: str) -> dict:
+async def delete_area(session_factory: Any, actor: str, area_id: str, *, expected_revision: str | None = None) -> dict:
     async with session_factory() as db:
         try:
-            return await areas_service.delete_area(db, actor=actor, area_id=area_id)
+            return await areas_service.delete_area(
+                db, actor=actor, area_id=area_id, expected_revision=expected_revision
+            )
+        except RevisionConflictError:
+            pass
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
+    return revision_conflict(await get_area(session_factory, area_id))

@@ -26,7 +26,7 @@ async def test_verify_token_returns_access_token_with_synthesised_claims(db_sess
     assert access_token.claims["sub"].startswith("integration:")
     assert access_token.claims["auth_source"] == "integration"
     assert access_token.client_id == access_token.claims["sub"]
-    assert access_token.scopes == []
+    assert access_token.scopes == ["champagnefestival:mcp:read", "champagnefestival:mcp:write"]
 
 
 @pytest.mark.anyio

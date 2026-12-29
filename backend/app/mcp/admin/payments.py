@@ -10,10 +10,13 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from app.mcp.utils import as_value_error, validate_with_schema
+from app.mcp.admin.registrations import current_registration
+from app.mcp.utils import as_value_error, revision_conflict, validate_with_schema
 from app.schemas import PaymentTransactionCreate, PaymentTransactionOut
 from app.services import payments_service, registrations_service
 from app.services.actor_labels import labels_by_actor
+from app.services.errors import RevisionConflictError
+from app.services.record_revision import registration_revision
 
 
 def _payload(transaction: PaymentTransactionOut) -> dict:
@@ -31,6 +34,7 @@ async def create_payment_transaction(
     note: str | None = None,
     reversed_transaction_id: str | None = None,
     idempotency_key: str | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     """Append one ledger entry (admin equivalent of ``POST /api/registrations/{id}/transactions``).
 
@@ -64,10 +68,14 @@ async def create_payment_transaction(
                     reversed_transaction_id=body.reversed_transaction_id,
                     actor=actor,
                     idempotency_key=body.idempotency_key,
+                    expected_revision=expected_revision,
                 )
             )
+        except RevisionConflictError:
+            pass
         except HTTPException as exc:
             raise as_value_error(exc) from exc
+    return revision_conflict(await current_registration(session_factory, registration_id))
 
 
 async def list_payment_transactions(session_factory: Any, registration_id: str) -> dict:
@@ -78,7 +86,7 @@ async def list_payment_transactions(session_factory: Any, registration_id: str) 
     """
     async with session_factory() as db:
         try:
-            await registrations_service.get_registration_or_404(db, registration_id)
+            registration = await registrations_service.get_registration_or_404(db, registration_id)
         except HTTPException as exc:
             raise as_value_error(exc) from exc
         rows = await payments_service.list_transactions(db, registration_id)
@@ -88,4 +96,5 @@ async def list_payment_transactions(session_factory: Any, registration_id: str) 
                 _payload(payments_service.payment_transaction_to_out(t, labels[t.recorded_by])) for t in rows
             ],
             "count": len(rows),
+            "revision": registration_revision(registration),
         }

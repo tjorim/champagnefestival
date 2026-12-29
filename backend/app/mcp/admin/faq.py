@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.mcp.utils import MCPToolError, validate_with_schema
+from app.mcp.utils import MCPToolError, find_item, revision_conflict, saved, validate_with_schema, with_revisions
+from app.models import FaqItem
 from app.schemas import FaqItemCreate, FaqItemReorder, FaqItemUpdate
 from app.services import faq_service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import record_revisions
 
 
 async def create_faq_item(
@@ -46,7 +48,10 @@ async def create_faq_item(
 async def list_faq_items(session_factory: Any) -> dict:
     """Every FAQ item and every locale, published or not, in display order (admin shape)."""
     async with session_factory() as db:
-        return {"faq_items": [item.model_dump() for item in await faq_service.list_faq_items(db)]}
+        revisions = await record_revisions(db, FaqItem)
+        return {
+            "faq_items": with_revisions([item.model_dump() for item in await faq_service.list_faq_items(db)], revisions)
+        }
 
 
 async def update_faq_item(
@@ -61,6 +66,7 @@ async def update_faq_item(
     answer_fr: str | None = None,
     answer_en: str | None = None,
     published: bool | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     """Update an FAQ item.
 
@@ -83,15 +89,30 @@ async def update_faq_item(
     body = validate_with_schema(FaqItemUpdate, **provided)
     async with session_factory() as db:
         try:
-            return (await faq_service.update_faq_item(db, actor=actor, faq_item_id=faq_item_id, body=body)).model_dump()
+            return await saved(
+                (
+                    await faq_service.update_faq_item(
+                        db, actor=actor, faq_item_id=faq_item_id, body=body, expected_revision=expected_revision
+                    )
+                ).model_dump(),
+                _current(session_factory, faq_item_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current(session_factory, faq_item_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
 
-async def delete_faq_item(session_factory: Any, actor: str, faq_item_id: str) -> dict:
+async def delete_faq_item(
+    session_factory: Any, actor: str, faq_item_id: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
-            return await faq_service.delete_faq_item(db, actor=actor, faq_item_id=faq_item_id)
+            return await faq_service.delete_faq_item(
+                db, actor=actor, faq_item_id=faq_item_id, expected_revision=expected_revision
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current(session_factory, faq_item_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
@@ -113,3 +134,7 @@ async def reorder_faq_items(session_factory: Any, actor: str, *, ordered_ids: li
             }
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
+
+
+async def _current(session_factory: Any, faq_item_id: str) -> dict:
+    return find_item((await list_faq_items(session_factory))["faq_items"], faq_item_id)

@@ -71,6 +71,7 @@ class PollsTools(McpBackendBase):
     async def update_poll_question(
         self,
         question_id: str,
+        expected_revision: str,
         title_nl: str | None = None,
         title_fr: str | None = None,
         title_en: str | None = None,
@@ -85,7 +86,11 @@ class PollsTools(McpBackendBase):
         """Partially update a poll question; omitted fields are left unchanged and an empty string clears a
         translation (the Dutch title cannot be cleared). ``closes_at`` sets when volunteers can no longer change
         their answer (a past time closes the question now); ``reopen=true`` clears it. The kind cannot change.
-        An optional ``event_id`` links an attendance question to a volunteer-only event; yes answers create registrations. Requires the ``admin`` role."""
+        An optional ``event_id`` links an attendance question to a volunteer-only event; yes answers create registrations. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_poll_questions`` returned; it covers the options and answers.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_poll.update_poll_question(
             self.session_factory,
@@ -101,16 +106,28 @@ class PollsTools(McpBackendBase):
             event_id=event_id,
             clear_event=clear_event,
             reopen=reopen,
+            expected_revision=expected_revision,
         )
 
-    async def delete_poll_question(self, question_id: str, confirm_answers: bool = False, notify: bool = True) -> dict:
+    async def delete_poll_question(
+        self, question_id: str, expected_revision: str, confirm_answers: bool = False, notify: bool = True
+    ) -> dict:
         """Delete a poll question with its options and answers. When volunteers answered it, nothing is deleted
         unless ``confirm_answers`` is true; ``notify`` emails affected volunteers by default.
         A closed question refuses the deletion (reopen it first). Requires
-        the ``admin`` role."""
+        the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_poll_questions`` returned; it covers the options and answers.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_poll.delete_poll_question(
-            self.session_factory, self._actor(), question_id, confirm_answers=confirm_answers, notify=notify
+            self.session_factory,
+            self._actor(),
+            question_id,
+            confirm_answers=confirm_answers,
+            notify=notify,
+            expected_revision=expected_revision,
         )
 
     async def reorder_poll_questions(self, edition_id: str, ordered_ids: list[str]) -> dict:
@@ -164,6 +181,7 @@ class PollsTools(McpBackendBase):
     async def update_poll_option(
         self,
         option_id: str,
+        expected_revision: str,
         label_nl: str | None = None,
         label_fr: str | None = None,
         label_en: str | None = None,
@@ -171,7 +189,11 @@ class PollsTools(McpBackendBase):
     ) -> dict:
         """Partially update a meal poll option; omitted fields are left unchanged and volunteers keep
         their quantities. An empty string clears a translation (the Dutch label cannot be cleared);
-        ``dietary_tags`` replaces the whole list. Requires the ``admin`` role."""
+        ``dietary_tags`` replaces the whole list. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_poll_options`` or ``list_poll_questions`` returned; it covers the picks.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_poll.update_poll_option(
             self.session_factory,
@@ -181,16 +203,28 @@ class PollsTools(McpBackendBase):
             label_fr=label_fr,
             label_en=label_en,
             dietary_tags=dietary_tags,
+            expected_revision=expected_revision,
         )
 
-    async def delete_poll_option(self, option_id: str, confirm_selections: bool = False, notify: bool = True) -> dict:
+    async def delete_poll_option(
+        self, option_id: str, expected_revision: str, confirm_selections: bool = False, notify: bool = True
+    ) -> dict:
         """Delete a meal poll option. When volunteers already picked it, nothing is deleted unless
         ``confirm_selections`` is true, which removes their picks. ``notify`` emails affected volunteers
         by default; a closed question refuses the deletion
-        (reopen it first). Requires the ``admin`` role."""
+        (reopen it first). Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_poll_options`` or ``list_poll_questions`` returned; it covers the picks.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_poll.delete_poll_option(
-            self.session_factory, self._actor(), option_id, confirm_selections=confirm_selections, notify=notify
+            self.session_factory,
+            self._actor(),
+            option_id,
+            confirm_selections=confirm_selections,
+            notify=notify,
+            expected_revision=expected_revision,
         )
 
     async def reorder_poll_options(self, question_id: str, ordered_ids: list[str]) -> dict:
@@ -213,6 +247,7 @@ class PollsTools(McpBackendBase):
         self,
         edition_id: str,
         volunteer_id: str,
+        expected_revision: str,
         selections: list[PollSelectionItem] | None = None,
         attendance: list[PollAttendanceItem] | None = None,
         choices: list[PollChoiceItem] | None = None,
@@ -228,7 +263,11 @@ class PollsTools(McpBackendBase):
         (up to 500 characters), and ``ratings`` question_id/rating (1–5). These also fully replace the
         edition's answers. ``note`` omitted keeps their dietary note, an empty string clears it. A change
         to a closed question needs ``confirm_closed`` to be true. Audited with you as the actor. Requires the
-        ``admin`` role."""
+        ``admin`` role.
+
+        ``expected_revision`` is the volunteer's ``revision`` that ``list_poll_orders`` returned.
+        When the answers or note changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_poll.set_volunteer_poll_order(
             self.session_factory,
@@ -242,4 +281,5 @@ class PollsTools(McpBackendBase):
             ratings=ratings,
             note=note,
             confirm_closed=confirm_closed,
+            expected_revision=expected_revision,
         )

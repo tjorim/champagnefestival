@@ -25,6 +25,7 @@ from app.services import product_inventory as inventory
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ServiceError, to_http_exception
 from app.services.live import mapping, notify_live_event
+from app.services.record_revision import ensure_record_revision
 
 TEXT_FIELDS = (
     "name_nl",
@@ -66,6 +67,7 @@ async def change_product(
     preview: Literal[True],
     actor: str,
     request_id: str | None,
+    expected_revision: str | None = None,
 ) -> ProductChangePreviewOut: ...
 
 
@@ -78,16 +80,25 @@ async def change_product(
     preview: Literal[False],
     actor: str,
     request_id: str | None,
+    expected_revision: str | None = None,
 ) -> Product: ...
 
 
 async def change_product(
-    db: AsyncSession, product_id: str, body: ProductUpdate, *, preview: bool, actor: str, request_id: str | None
+    db: AsyncSession,
+    product_id: str,
+    body: ProductUpdate,
+    *,
+    preview: bool,
+    actor: str,
+    request_id: str | None,
+    expected_revision: str | None = None,
 ) -> Product | ProductChangePreviewOut:
     product = await db.get(Product, product_id)
     if product is None:
         raise HTTPException(404, "Product not found.")
     event = await inventory.lock_event(db, product.event_id)
+    await ensure_record_revision(db, Product, product_id, expected_revision)
     product = next(p for p in event.products if p.id == product_id)
     registrations = list(
         (

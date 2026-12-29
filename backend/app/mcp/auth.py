@@ -8,15 +8,26 @@ from fastmcp.server.auth import AccessToken, JWTVerifier
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import settings
+from app.mcp.capabilities import MCP_READ_SCOPE, MCP_WRITE_SCOPE
 
 
 class McpJwtVerifier(JWTVerifier):
-    """Require the expiry claim in addition to FastMCP's JWT validation."""
+    """Require the expiry claim in addition to FastMCP's JWT validation, and let the write scope include read.
+
+    The verifier itself requires no scope: a valid token without one must get 403 ``insufficient_scope`` from the
+    provider's server-wide check, not 401.
+    """
+
+    @property
+    def scopes_supported(self) -> list[str]:
+        return [MCP_READ_SCOPE, MCP_WRITE_SCOPE]
 
     async def verify_token(self, token: str) -> AccessToken | None:
         verified = await super().verify_token(token)
         if verified is None or verified.expires_at is None:
             return None
+        if MCP_WRITE_SCOPE in verified.scopes and MCP_READ_SCOPE not in verified.scopes:
+            return verified.model_copy(update={"scopes": [*verified.scopes, MCP_READ_SCOPE]})
         return verified
 
 
@@ -53,6 +64,6 @@ def build_keycloak_auth(session_factory: async_sessionmaker | None = None) -> An
             algorithm="RS256",
             audience=resource_url,
         ),
-        required_scopes=[],
+        required_scopes=[MCP_READ_SCOPE],
     )
     return MultiAuth(server=keycloak_provider, verifiers=[IntegrationKeyTokenVerifier(session_factory)])

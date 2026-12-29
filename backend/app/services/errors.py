@@ -46,6 +46,13 @@ class ConflictError(ServiceError):
         super().__init__(message, status_code=409, code=code)
 
 
+class RevisionConflictError(ConflictError):
+    """Raised when the record changed after the caller read it; nothing was written (``app.services.record_revision``)."""
+
+    def __init__(self) -> None:
+        super().__init__("The record changed after it was read. Nothing was changed.", code="revision_conflict")
+
+
 class ValidationFailedError(ServiceError):
     """Raised for a business-rule validation failure that isn't a 404/409 (400)."""
 

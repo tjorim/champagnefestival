@@ -46,6 +46,7 @@ from app.services.idempotency import (
 )
 from app.services.live import mapping as live_mapping
 from app.services.live import notify_live_event
+from app.services.record_revision import ensure_registration_revision
 from app.services.serializers import edition_display_name
 
 PAYMENT_TRANSACTION_SCOPE = "payments.record_transaction"
@@ -275,6 +276,7 @@ async def record_payment_transaction(
     actor: str,
     idempotency_key: str | None = None,
     request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> PaymentTransactionOut:
     """Append one immutable ledger entry and resync the booking's derived totals.
 
@@ -341,6 +343,9 @@ async def record_payment_transaction(
     # its result rather than judging this retry against the balance it already changed.
     if (cached := await replay()) is not None:
         return cached
+
+    # After the replay: a retry carries the revision from before the payment it repeats.
+    await ensure_registration_revision(db, registration.id, expected_revision)
 
     if reversed_transaction_id is not None:
         # Checked under the booking lock so two concurrent refunds cannot both
