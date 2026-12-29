@@ -295,6 +295,7 @@ class EditionsTools(McpBackendBase):
     async def update_event_category(
         self,
         key: str,
+        expected_revision: str,
         label_nl: str | None = None,
         label_fr: str | None = None,
         label_en: str | None = None,
@@ -304,6 +305,9 @@ class EditionsTools(McpBackendBase):
 
         An empty string clears a translation; the Dutch label cannot be
         cleared. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_event_categories`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_event_categories.update_event_category(
@@ -314,12 +318,19 @@ class EditionsTools(McpBackendBase):
             label_fr=label_fr,
             label_en=label_en,
             sort_order=sort_order,
+            expected_revision=expected_revision,
         )
 
-    async def delete_event_category(self, key: str) -> dict:
-        """Delete an event category. Refused while events still use it. Requires the ``admin`` role."""
+    async def delete_event_category(self, key: str, expected_revision: str) -> dict:
+        """Delete an event category. Refused while events still use it. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_event_categories`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_event_categories.delete_event_category(self.session_factory, self._actor(), key)
+        return await mcp_admin_event_categories.delete_event_category(
+            self.session_factory, self._actor(), key, expected_revision=expected_revision
+        )
 
     async def create_product_category(
         self,
@@ -349,6 +360,7 @@ class EditionsTools(McpBackendBase):
     async def update_product_category(
         self,
         key: str,
+        expected_revision: str,
         label_nl: str | None = None,
         label_fr: str | None = None,
         label_en: str | None = None,
@@ -358,6 +370,9 @@ class EditionsTools(McpBackendBase):
 
         An empty string clears a translation; the Dutch label cannot be
         cleared. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_product_categories`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_product_categories.update_product_category(
@@ -368,12 +383,19 @@ class EditionsTools(McpBackendBase):
             label_fr=label_fr,
             label_en=label_en,
             sort_order=sort_order,
+            expected_revision=expected_revision,
         )
 
-    async def delete_product_category(self, key: str) -> dict:
-        """Delete a product category. Refused while products still use it. Requires the ``admin`` role."""
+    async def delete_product_category(self, key: str, expected_revision: str) -> dict:
+        """Delete a product category. Refused while products still use it. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_product_categories`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_product_categories.delete_product_category(self.session_factory, self._actor(), key)
+        return await mcp_admin_product_categories.delete_product_category(
+            self.session_factory, self._actor(), key, expected_revision=expected_revision
+        )
 
     async def delete_event(self, event_id: str, expected_revision: str) -> dict:
         """Delete an event. Requires the ``admin`` role.
@@ -460,6 +482,7 @@ class EditionsTools(McpBackendBase):
     async def update_product(
         self,
         product_id: str,
+        expected_revision: str,
         name_nl: str | None = None,
         name_fr: str | None = None,
         name_en: str | None = None,
@@ -491,6 +514,9 @@ class EditionsTools(McpBackendBase):
         ``update_existing_contents``/``update_existing_prices`` set to preview
         (the result carries ``preview_token``), then again with that token to
         save. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_product`` or ``list_products`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_products.update_product(
@@ -516,12 +542,19 @@ class EditionsTools(McpBackendBase):
             update_existing_prices=update_existing_prices,
             confirm_shortage=confirm_shortage,
             preview_token=preview_token,
+            expected_revision=expected_revision,
         )
 
-    async def delete_product(self, product_id: str) -> dict:
-        """Delete a product. Requires the ``admin`` role."""
+    async def delete_product(self, product_id: str, expected_revision: str) -> dict:
+        """Delete a product. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_product`` or ``list_products`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_products.delete_product(self.session_factory, self._actor(), product_id)
+        return await mcp_admin_products.delete_product(
+            self.session_factory, self._actor(), product_id, expected_revision=expected_revision
+        )
 
     async def list_waitlist_entries(self, product_id: str | None = None, event_id: str | None = None) -> dict:
         """List sold-out waitlist entries (visitor name, email, phone), oldest first, optionally for one
@@ -537,7 +570,13 @@ class EditionsTools(McpBackendBase):
         self._require_admin()
         return await mcp_admin_waitlist.mark_waitlist_entry_handled(self.session_factory, entry_id)
 
-    async def delete_waitlist_entry(self, entry_id: str) -> dict:
-        """Delete a waitlist entry. Requires the ``admin`` role."""
+    async def delete_waitlist_entry(self, entry_id: str, expected_revision: str) -> dict:
+        """Delete a waitlist entry. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``list_waitlist_entries`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_waitlist.delete_waitlist_entry(self.session_factory, entry_id)
+        return await mcp_admin_waitlist.delete_waitlist_entry(
+            self.session_factory, entry_id, expected_revision=expected_revision
+        )

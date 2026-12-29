@@ -11,9 +11,12 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from app.mcp.utils import as_value_error, dump_response, validate_with_schema
+from app.mcp.utils import as_value_error, dump_response, revision_conflict, saved, validate_with_schema, with_revisions
+from app.models import Person
 from app.schemas import VolunteerCreate, VolunteerUpdate
 from app.services import volunteers_service
+from app.services.errors import RevisionConflictError
+from app.services.record_revision import record_revisions
 
 
 async def create_volunteer(
@@ -47,10 +50,11 @@ async def get_volunteer(session_factory: Any, volunteer_id: str) -> dict:
             volunteer = await volunteers_service.get_volunteer_or_404(db, volunteer_id)
         except HTTPException as exc:
             raise as_value_error(exc) from exc
+        revisions = await record_revisions(db, Person, [volunteer.id])
         periods_map = await volunteers_service.load_periods_map(db, [volunteer.id])
-        return volunteers_service.to_volunteer_out(volunteer, periods_map.get(volunteer.id, [])).model_dump(
-            exclude_unset=True
-        )
+        out = volunteers_service.to_volunteer_out(volunteer, periods_map.get(volunteer.id, []))
+        [item] = with_revisions([out.model_dump(exclude_unset=True)], revisions)
+        return item
 
 
 async def list_volunteers(
@@ -61,13 +65,14 @@ async def list_volunteers(
     async with session_factory() as db:
         stmt = volunteers_service.search_volunteers_stmt(q=q, active=active)
         rows = (await db.execute(stmt)).scalars().all()
+        # Re-reads these same rows, so the fields below are the ones that were hashed.
+        revisions = await record_revisions(db, Person, [row.id for row in rows])
         periods_map = await volunteers_service.load_periods_map(db, [row.id for row in rows])
-        return {
-            "volunteers": [
-                volunteers_service.to_volunteer_out(v, periods_map.get(v.id, [])).model_dump(exclude_unset=True)
-                for v in rows
-            ]
-        }
+        volunteers = [
+            volunteers_service.to_volunteer_out(v, periods_map.get(v.id, [])).model_dump(exclude_unset=True)
+            for v in rows
+        ]
+        return {"volunteers": with_revisions(volunteers, revisions)}
 
 
 async def update_volunteer(
@@ -82,6 +87,7 @@ async def update_volunteer(
     help_periods: list[dict] | None = None,
     oidc_subject: str | None = None,
     clear_oidc_subject: bool = False,
+    expected_revision: str | None = None,
 ) -> dict:
     provided: dict[str, Any] = {
         k: v
@@ -105,7 +111,16 @@ async def update_volunteer(
     async with session_factory() as db:
         try:
             volunteer = await volunteers_service.get_volunteer_or_404(db, volunteer_id)
-            return dump_response(await volunteers_service.apply_volunteer_update(db, volunteer, body, actor=actor))
+            return await saved(
+                dump_response(
+                    await volunteers_service.apply_volunteer_update(
+                        db, volunteer, body, actor=actor, expected_revision=expected_revision
+                    )
+                ),
+                get_volunteer(session_factory, volunteer_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await get_volunteer(session_factory, volunteer_id))
         except HTTPException as exc:
             raise as_value_error(exc) from exc
 

@@ -140,9 +140,9 @@ def create_mcp_server(
             "registrations, and the audit trail. Most tools are hidden: describe what you "
             "need to search_tools, then run the tool it returns with call_tool (name plus "
             "arguments). Only tools your role and scopes allow are returned. whoami and "
-            "get_current_edition are always available directly. Updates and deletes of editions, "
-            "events, layouts, tables, areas and registrations, and payments, take the `revision` "
-            "you read as `expected_revision`; a stale one changes nothing and returns the current record."
+            "get_current_edition are always available directly. Tools that change or delete "
+            "an existing record, and payments, take the `revision` you read as "
+            "`expected_revision`; a stale one changes nothing and returns the current record."
         ),
         auth=auth,
         version=APP_VERSION,

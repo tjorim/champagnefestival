@@ -10,16 +10,23 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.mcp.utils import MCPToolError, validate_with_schema
+from app.mcp.utils import MCPToolError, find_item, revision_conflict, saved, validate_with_schema, with_revisions
+from app.models import PressKitItem
 from app.schemas import PressKitItemCreate, PressKitItemUpdate, PressKitReorder
 from app.services import press_kit_service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import record_revisions
 
 
 async def list_press_kit_items(session_factory: Any) -> dict:
     """Every download and every language, published or not, in display order (admin shape)."""
     async with session_factory() as db:
-        return {"press_kit_items": [item.model_dump(mode="json") for item in await press_kit_service.list_items(db)]}
+        revisions = await record_revisions(db, PressKitItem)
+        return {
+            "press_kit_items": with_revisions(
+                [item.model_dump(mode="json") for item in await press_kit_service.list_items(db)], revisions
+            )
+        }
 
 
 async def create_press_kit_item(
@@ -61,6 +68,7 @@ async def update_press_kit_item(
     description_fr: str | None = None,
     description_en: str | None = None,
     published: bool | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     """Update a download. Omitted (``None``) leaves a field untouched; an explicit empty string clears a
     translation or a description (the Dutch title cannot be cleared). Publishing needs an uploaded file."""
@@ -80,17 +88,30 @@ async def update_press_kit_item(
     body = validate_with_schema(PressKitItemUpdate, **provided)
     async with session_factory() as db:
         try:
-            return (await press_kit_service.update_item(db, actor=actor, item_id=item_id, body=body)).model_dump(
-                mode="json"
+            return await saved(
+                (
+                    await press_kit_service.update_item(
+                        db, actor=actor, item_id=item_id, body=body, expected_revision=expected_revision
+                    )
+                ).model_dump(mode="json"),
+                _current(session_factory, item_id),
             )
+        except RevisionConflictError:
+            return revision_conflict(await _current(session_factory, item_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
 
-async def delete_press_kit_item(session_factory: Any, actor: str, item_id: str) -> dict:
+async def delete_press_kit_item(
+    session_factory: Any, actor: str, item_id: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
-            return await press_kit_service.delete_item(db, actor=actor, item_id=item_id)
+            return await press_kit_service.delete_item(
+                db, actor=actor, item_id=item_id, expected_revision=expected_revision
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current(session_factory, item_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
@@ -104,3 +125,7 @@ async def reorder_press_kit_items(session_factory: Any, actor: str, *, ordered_i
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
         return {"press_kit_items": [item.model_dump(mode="json") for item in items]}
+
+
+async def _current(session_factory: Any, item_id: str) -> dict:
+    return find_item((await list_press_kit_items(session_factory))["press_kit_items"], item_id)

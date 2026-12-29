@@ -25,6 +25,7 @@ from app.services import news_images
 from app.services.audit_service import write_audit_entry
 from app.services.errors import NotFoundError
 from app.services.public_render_cache import notify_render_cache_invalidate
+from app.services.record_revision import ensure_record_revision
 
 _ORDER = (NewsItem.published_on.desc(), NewsItem.created_at.desc(), NewsItem.id)
 
@@ -99,8 +100,15 @@ async def create_item(
 
 
 async def update_item(
-    db: AsyncSession, *, actor: str, item_id: str, body: NewsItemUpdate, request_id: str | None = None
+    db: AsyncSession,
+    *,
+    actor: str,
+    item_id: str,
+    body: NewsItemUpdate,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> NewsItemOut:
+    await ensure_record_revision(db, NewsItem, item_id, expected_revision)
     item = await _get_for_update(db, item_id)
     changes = body.model_dump(exclude_unset=True)
     for field, value in changes.items():
@@ -122,9 +130,12 @@ async def update_item(
     return NewsItemOut.model_validate(item)
 
 
-async def delete_item(db: AsyncSession, *, actor: str, item_id: str, request_id: str | None = None) -> dict:
+async def delete_item(
+    db: AsyncSession, *, actor: str, item_id: str, request_id: str | None = None, expected_revision: str | None = None
+) -> dict:
     # Dropping the last reference to a file: lock first, delete the file only after the commit.
     await news_images.lock(db)
+    await ensure_record_revision(db, NewsItem, item_id, expected_revision)
     item = await _get_for_update(db, item_id)
     title = item.title_nl
     image = item.image

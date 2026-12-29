@@ -41,13 +41,18 @@ class SignageTools(McpBackendBase):
     async def update_signage_channel(
         self,
         channel_id: str,
+        expected_revision: str,
         slug: str | None = None,
         name: str | None = None,
         edition_id: str | None = None,
         published: bool | None = None,
     ) -> dict:
         """Partially update a signage channel; omitted fields are left unchanged. Requires the
-        ``admin`` role."""
+        ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_signage_channel`` or ``list_signage_channels`` returned; it covers the channel's slides.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_signage.update_signage_channel(
             self.session_factory,
@@ -57,12 +62,19 @@ class SignageTools(McpBackendBase):
             name=name,
             edition_id=edition_id,
             published=published,
+            expected_revision=expected_revision,
         )
 
-    async def delete_signage_channel(self, channel_id: str) -> dict:
-        """Delete a signage channel together with its slides. Requires the ``admin`` role."""
+    async def delete_signage_channel(self, channel_id: str, expected_revision: str) -> dict:
+        """Delete a signage channel together with its slides. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_signage_channel`` or ``list_signage_channels`` returned; it covers the channel's slides.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_signage.delete_signage_channel(self.session_factory, self._actor(), channel_id)
+        return await mcp_admin_signage.delete_signage_channel(
+            self.session_factory, self._actor(), channel_id, expected_revision=expected_revision
+        )
 
     async def list_signage_templates(self) -> dict:
         """List the signage slide templates (a background plus positioned layers). Requires the
@@ -96,22 +108,39 @@ class SignageTools(McpBackendBase):
     async def update_signage_template(
         self,
         template_id: str,
+        expected_revision: str,
         name: str | None = None,
         background: dict[str, Any] | None = None,
         layers: list[dict[str, Any]] | None = None,
     ) -> dict:
         """Partially update a signage template; ``background`` and ``layers`` are replaced as a whole
         when given. Rejected if it would drop a placeholder an existing slide needs. Requires the
-        ``admin`` role."""
+        ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_signage_template`` or ``list_signage_templates`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_signage.update_signage_template(
-            self.session_factory, self._actor(), template_id, name=name, background=background, layers=layers
+            self.session_factory,
+            self._actor(),
+            template_id,
+            name=name,
+            background=background,
+            layers=layers,
+            expected_revision=expected_revision,
         )
 
-    async def delete_signage_template(self, template_id: str) -> dict:
-        """Delete a signage template that no slide uses. Requires the ``admin`` role."""
+    async def delete_signage_template(self, template_id: str, expected_revision: str) -> dict:
+        """Delete a signage template that no slide uses. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_signage_template`` or ``list_signage_templates`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_signage.delete_signage_template(self.session_factory, self._actor(), template_id)
+        return await mcp_admin_signage.delete_signage_template(
+            self.session_factory, self._actor(), template_id, expected_revision=expected_revision
+        )
 
     async def list_signage_slides(self) -> dict:
         """List the signage slides of every channel. Requires the ``admin`` role."""
@@ -156,6 +185,7 @@ class SignageTools(McpBackendBase):
     async def update_signage_slide(
         self,
         slide_id: str,
+        expected_revision: str,
         channel_id: str | None = None,
         template_id: str | None = None,
         kind: SignageSlideKind | None = None,
@@ -170,7 +200,11 @@ class SignageTools(McpBackendBase):
         """Partially update a signage slide; omitted fields are left unchanged and ``content`` is
         replaced as a whole when given. ``clear_starts_at`` / ``clear_ends_at`` remove that end of
         the schedule window. Display position isn't settable here — use ``reorder_signage_slides``.
-        Requires the ``admin`` role."""
+        Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_signage_slide`` or ``list_signage_slides`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_signage.update_signage_slide(
             self.session_factory,
@@ -186,12 +220,19 @@ class SignageTools(McpBackendBase):
             ends_at=ends_at,
             clear_ends_at=clear_ends_at,
             content=content,
+            expected_revision=expected_revision,
         )
 
-    async def delete_signage_slide(self, slide_id: str) -> dict:
-        """Delete a signage slide. Requires the ``admin`` role."""
+    async def delete_signage_slide(self, slide_id: str, expected_revision: str) -> dict:
+        """Delete a signage slide. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_signage_slide`` or ``list_signage_slides`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_signage.delete_signage_slide(self.session_factory, self._actor(), slide_id)
+        return await mcp_admin_signage.delete_signage_slide(
+            self.session_factory, self._actor(), slide_id, expected_revision=expected_revision
+        )
 
     async def reorder_signage_slides(self, channel_id: str, ordered_ids: list[str]) -> dict:
         """Reassign the display order of a channel's slides; ``ordered_ids`` must name every slide of

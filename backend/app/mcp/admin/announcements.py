@@ -9,16 +9,19 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from app.mcp.utils import MCPToolError, validate_with_schema
+from app.mcp.utils import MCPToolError, find_item, revision_conflict, saved, validate_with_schema, with_revisions
+from app.models import Announcement
 from app.schemas import AnnouncementCreate, AnnouncementLevel, AnnouncementReorder, AnnouncementUpdate
 from app.services import announcements_service as service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import record_revisions
 
 
 async def list_announcements(session_factory: Any) -> dict:
     """Every announcement, published or not, in display order (admin shape)."""
     async with session_factory() as db:
-        return {"announcements": [item.model_dump() for item in await service.list_all(db)]}
+        revisions = await record_revisions(db, Announcement)
+        return {"announcements": with_revisions([item.model_dump() for item in await service.list_all(db)], revisions)}
 
 
 async def create_announcement(
@@ -77,6 +80,7 @@ async def update_announcement(
     link_label_nl: str | None = None,
     link_label_fr: str | None = None,
     link_label_en: str | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     """Update an announcement.
 
@@ -108,9 +112,21 @@ async def update_announcement(
     body = validate_with_schema(AnnouncementUpdate, **provided)
     async with session_factory() as db:
         try:
-            return (
-                await service.update(db, actor=actor, item_id=announcement_id, body=body, request_id=None)
-            ).model_dump()
+            return await saved(
+                (
+                    await service.update(
+                        db,
+                        actor=actor,
+                        item_id=announcement_id,
+                        body=body,
+                        request_id=None,
+                        expected_revision=expected_revision,
+                    )
+                ).model_dump(),
+                _current(session_factory, announcement_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current(session_factory, announcement_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
@@ -130,10 +146,20 @@ async def reorder_announcements(session_factory: Any, actor: str, *, ordered_ids
             raise MCPToolError(str(exc)) from exc
 
 
-async def delete_announcement(session_factory: Any, actor: str, announcement_id: str) -> dict:
+async def delete_announcement(
+    session_factory: Any, actor: str, announcement_id: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
-            await service.delete(db, actor=actor, item_id=announcement_id, request_id=None)
+            await service.delete(
+                db, actor=actor, item_id=announcement_id, request_id=None, expected_revision=expected_revision
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current(session_factory, announcement_id))
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
     return {"deleted": True, "id": announcement_id}
+
+
+async def _current(session_factory: Any, announcement_id: str) -> dict:
+    return find_item((await list_announcements(session_factory))["announcements"], announcement_id)

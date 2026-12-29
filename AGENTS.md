@@ -248,13 +248,13 @@ of `tjorim/apps` as follows:
 - Scopes `champagnefestival:mcp:read` and `champagnefestival:mcp:write` follow the tool's effect in the capability registry,
   for listing, search and calls; roles still apply, and integration keys carry both. Keycloak
   issues them as realm defaults (tjorim/apps#412).
-- MCP updates and deletes of editions, events, layouts, tables, areas and registrations, and payments, require
-  `expected_revision` (`backend/app/services/record_revision.py`): the service compares it under the row lock, and a stale
-  one changes nothing and returns the current record. When you give such a record a new child table, add it there. New MCP
-  update and delete tools take a revision too.
+- MCP tools that change or delete an existing record require `expected_revision`
+  (`backend/app/services/record_revision.py`): the service compares it under the row lock, and a stale one changes nothing
+  and returns the current record. Exempt are writes whose repeat changes nothing, such as archiving, and reorders;
+  `NOT_COVERED` in `backend/tests/mcp/test_mcp_revisions.py` lists them, and a new write tool must take a revision or be
+  added there. When you give a record a child table that is deleted with it, add it to its revision.
 - MCP requests are rate limited per caller (`backend/app/mcp/middleware.py`).
 - MCP accepts OAuth tokens only with `MCP_RESOURCE_URL` as audience (#1216 tracks the rollout).
-- Not met yet (#1889): revisions on the other MCP update and delete tools.
 
 ## Testing
 

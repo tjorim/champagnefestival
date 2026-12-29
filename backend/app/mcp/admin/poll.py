@@ -14,7 +14,16 @@ from typing import Any
 from fastapi import HTTPException
 
 from app.core.translations import Language
-from app.mcp.utils import as_value_error, validate_with_schema
+from app.mcp.utils import (
+    as_value_error,
+    find_item,
+    get_or_error,
+    revision_conflict,
+    saved,
+    validate_with_schema,
+    with_revisions,
+)
+from app.models import EditionPollOption, EditionPollQuestion
 from app.schemas import (
     AdminPollOrderIn,
     DietaryTag,
@@ -33,6 +42,8 @@ from app.schemas import (
     PollTextItem,
 )
 from app.services import poll_options_service, poll_questions_service
+from app.services.errors import RevisionConflictError
+from app.services.record_revision import poll_order_revision, record_revisions
 
 # --- Questions ------------------------------------------------------------------------------------
 
@@ -40,9 +51,14 @@ from app.services import poll_options_service, poll_questions_service
 async def list_poll_questions(session_factory: Any, edition_id: str, locale: Language | None = None) -> list[dict]:
     async with session_factory() as db:
         try:
-            return [
+            option_revisions = await record_revisions(db, EditionPollOption)
+            revisions = await record_revisions(db, EditionPollQuestion)
+            questions = [
                 item.model_dump() for item in await poll_questions_service.list_poll_questions(db, edition_id, locale)
             ]
+            for question in questions:
+                with_revisions(question["options"], option_revisions)
+            return with_revisions(questions, revisions)
         except HTTPException as exc:
             raise as_value_error(exc) from exc
 
@@ -97,6 +113,7 @@ async def update_poll_question(
     closes_at: datetime | None = None,
     clear_event: bool = False,
     reopen: bool = False,
+    expected_revision: str | None = None,
 ) -> dict:
     """Partially update a question. ``closes_at`` sets when volunteers can no longer change their answer (a
     past time closes the question now); ``reopen=True`` clears it. Omitted fields stay as they are, and an
@@ -128,19 +145,41 @@ async def update_poll_question(
     body = validate_with_schema(PollQuestionUpdate, **provided)
     async with session_factory() as db:
         try:
-            return (await poll_questions_service.update_poll_question(db, question_id, body, actor=actor)).model_dump()
+            return await saved(
+                (
+                    await poll_questions_service.update_poll_question(
+                        db, question_id, body, actor=actor, expected_revision=expected_revision
+                    )
+                ).model_dump(),
+                _current_question(session_factory, question_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current_question(session_factory, question_id))
         except HTTPException as exc:
             raise as_value_error(exc) from exc
 
 
 async def delete_poll_question(
-    session_factory: Any, actor: str, question_id: str, *, confirm_answers: bool = False, notify: bool = True
+    session_factory: Any,
+    actor: str,
+    question_id: str,
+    *,
+    confirm_answers: bool = False,
+    notify: bool = True,
+    expected_revision: str | None = None,
 ) -> dict:
     async with session_factory() as db:
         try:
             await poll_questions_service.delete_poll_question(
-                db, question_id, actor=actor, confirm_answers=confirm_answers, notify=notify
+                db,
+                question_id,
+                actor=actor,
+                confirm_answers=confirm_answers,
+                notify=notify,
+                expected_revision=expected_revision,
             )
+        except RevisionConflictError:
+            return revision_conflict(await _current_question(session_factory, question_id))
         except HTTPException as exc:
             raise as_value_error(exc) from exc
     return {"deleted": True, "id": question_id}
@@ -209,12 +248,11 @@ async def list_poll_options(
     locale: Language | None = None,
 ) -> list[dict]:
     async with session_factory() as db:
-        return [
-            item.model_dump()
-            for item in await poll_options_service.list_poll_options(
-                db, question_id=question_id, edition_id=edition_id, locale=locale
-            )
-        ]
+        revisions = await record_revisions(db, EditionPollOption)
+        options = await poll_options_service.list_poll_options(
+            db, question_id=question_id, edition_id=edition_id, locale=locale
+        )
+        return with_revisions([item.model_dump() for item in options], revisions)
 
 
 async def update_poll_option(
@@ -226,6 +264,7 @@ async def update_poll_option(
     label_fr: str | None = None,
     label_en: str | None = None,
     dietary_tags: list[DietaryTag] | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     provided: dict[str, Any] = {
         k: v
@@ -240,19 +279,41 @@ async def update_poll_option(
     body = validate_with_schema(PollOptionUpdate, **provided)
     async with session_factory() as db:
         try:
-            return (await poll_options_service.update_poll_option(db, option_id, body, actor=actor)).model_dump()
+            return await saved(
+                (
+                    await poll_options_service.update_poll_option(
+                        db, option_id, body, actor=actor, expected_revision=expected_revision
+                    )
+                ).model_dump(),
+                _current_option(session_factory, option_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current_option(session_factory, option_id))
         except HTTPException as exc:
             raise as_value_error(exc) from exc
 
 
 async def delete_poll_option(
-    session_factory: Any, actor: str, option_id: str, *, confirm_selections: bool = False, notify: bool = True
+    session_factory: Any,
+    actor: str,
+    option_id: str,
+    *,
+    confirm_selections: bool = False,
+    notify: bool = True,
+    expected_revision: str | None = None,
 ) -> dict:
     async with session_factory() as db:
         try:
             await poll_options_service.delete_poll_option(
-                db, option_id, actor=actor, confirm_selections=confirm_selections, notify=notify
+                db,
+                option_id,
+                actor=actor,
+                confirm_selections=confirm_selections,
+                notify=notify,
+                expected_revision=expected_revision,
             )
+        except RevisionConflictError:
+            return revision_conflict(await _current_option(session_factory, option_id))
         except HTTPException as exc:
             raise as_value_error(exc) from exc
         return {"deleted": True, "id": option_id}
@@ -277,7 +338,11 @@ async def reorder_poll_options(session_factory: Any, actor: str, *, question_id:
 async def list_poll_orders(session_factory: Any, edition_id: str, locale: Language | None = None) -> dict:
     async with session_factory() as db:
         try:
-            return (await poll_questions_service.list_poll_orders(db, edition_id, locale)).model_dump()
+            orders = await poll_questions_service.list_poll_orders(db, edition_id, locale)
+            revisions = {order.volunteer_id: poll_order_revision(order) for order in orders.volunteers}
+            result = orders.model_dump()
+            with_revisions(result["volunteers"], revisions, key="volunteer_id")
+            return result
         except HTTPException as exc:
             raise as_value_error(exc) from exc
 
@@ -295,6 +360,7 @@ async def set_volunteer_poll_order(
     ratings: list[PollRatingItem] | None = None,
     note: str | None = None,
     confirm_closed: bool = False,
+    expected_revision: str | None = None,
 ) -> dict:
     """Enter or correct a volunteer's answers. ``selections`` and ``attendance`` replace all their picks and
     yes/no answers for the edition. ``choices``, ``texts`` and ``ratings`` also replace the corresponding
@@ -312,8 +378,37 @@ async def set_volunteer_poll_order(
     )
     async with session_factory() as db:
         try:
-            return (
-                await poll_questions_service.set_volunteer_poll_order(db, edition_id, volunteer_id, body, actor=actor)
-            ).model_dump()
+            return await saved(
+                (
+                    await poll_questions_service.set_volunteer_poll_order(
+                        db, edition_id, volunteer_id, body, actor=actor, expected_revision=expected_revision
+                    )
+                ).model_dump(),
+                _current_order(session_factory, edition_id, volunteer_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _current_order(session_factory, edition_id, volunteer_id))
         except HTTPException as exc:
             raise as_value_error(exc) from exc
+
+
+# --- Current records, for conflicts and answers ---------------------------------------------------
+
+
+async def _current_question(session_factory: Any, question_id: str) -> dict:
+    async with session_factory() as db:
+        question = await get_or_error(db, EditionPollQuestion, question_id, "Poll question not found.")
+        edition_id = question.edition_id
+    return find_item(await list_poll_questions(session_factory, edition_id), question_id)
+
+
+async def _current_option(session_factory: Any, option_id: str) -> dict:
+    async with session_factory() as db:
+        option = await get_or_error(db, EditionPollOption, option_id, "Poll option not found.")
+        question_id = option.question_id
+    return find_item(await list_poll_options(session_factory, question_id=question_id), option_id)
+
+
+async def _current_order(session_factory: Any, edition_id: str, volunteer_id: str) -> dict:
+    orders = await list_poll_orders(session_factory, edition_id)
+    return find_item(orders["volunteers"], volunteer_id, key="volunteer_id")

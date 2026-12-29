@@ -21,7 +21,7 @@ from typing import Any
 from fastapi import HTTPException
 from pydantic import BaseModel
 
-from app.mcp.utils import as_value_error, validate_with_schema
+from app.mcp.utils import as_value_error, revision_conflict, saved, validate_with_schema, with_revisions
 from app.schemas import FaqLocale
 from app.schemas.signage import (
     ChannelOut,
@@ -35,6 +35,10 @@ from app.schemas.signage import (
     TemplateWrite,
 )
 from app.services import signage_service as service
+from app.services.errors import RevisionConflictError
+from app.services.record_revision import record_revisions
+
+_OUT: dict[str, type[BaseModel]] = {"channels": ChannelOut, "templates": TemplateOut, "slides": SlideOut}
 
 
 def _dump(schema: type[BaseModel], item: Any) -> dict:
@@ -43,13 +47,16 @@ def _dump(schema: type[BaseModel], item: Any) -> dict:
 
 async def _list(session_factory: Any, resource: str, out: type[BaseModel]) -> list[dict]:
     async with session_factory() as db:
-        return [_dump(out, item) for item in await service.list_all(db, resource)]
+        revisions = await record_revisions(db, service.MODELS[resource])
+        return with_revisions([_dump(out, item) for item in await service.list_all(db, resource)], revisions)
 
 
 async def _get(session_factory: Any, resource: str, out: type[BaseModel], item_id: str) -> dict:
     async with session_factory() as db:
         try:
-            return _dump(out, await service.get(db, resource, item_id))
+            revisions = await record_revisions(db, service.MODELS[resource], [item_id])
+            [item] = with_revisions([_dump(out, await service.get(db, resource, item_id))], revisions)
+            return item
         except HTTPException as exc:
             raise as_value_error(exc) from exc
 
@@ -73,23 +80,38 @@ async def _update(
     out: type[BaseModel],
     item_id: str,
     provided: dict[str, Any],
+    *,
+    expected_revision: str | None = None,
 ) -> dict:
     """Merge ``provided`` over the stored document, then validate and save it like a REST PUT."""
     async with session_factory() as db:
         try:
+            await service.lock(db)  # `merged` must come from the version that is checked and replaced
             item = await service.get(db, resource, item_id)
             merged = {name: getattr(item, name) for name in write.model_fields}
             merged.update(provided)
             body = validate_with_schema(write, **merged)
-            return _dump(out, await service.save(db, resource, body, actor, None, item_id))
+            return await saved(
+                _dump(
+                    out,
+                    await service.save(db, resource, body, actor, None, item_id, expected_revision=expected_revision),
+                ),
+                _get(session_factory, resource, out, item_id),
+            )
+        except RevisionConflictError:
+            return revision_conflict(await _get(session_factory, resource, out, item_id))
         except HTTPException as exc:
             raise as_value_error(exc) from exc
 
 
-async def _delete(session_factory: Any, actor: str, resource: str, item_id: str) -> dict:
+async def _delete(
+    session_factory: Any, actor: str, resource: str, item_id: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
-            await service.delete(db, resource, item_id, actor, None)
+            await service.delete(db, resource, item_id, actor, None, expected_revision=expected_revision)
+        except RevisionConflictError:
+            return revision_conflict(await _get(session_factory, resource, _OUT[resource], item_id))
         except HTTPException as exc:
             raise as_value_error(exc) from exc
     return {"deleted": True, "id": item_id}
@@ -135,13 +157,25 @@ async def update_signage_channel(
     name: str | None = None,
     edition_id: str | None = None,
     published: bool | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     provided = _given(slug=slug, name=name, edition_id=edition_id, published=published)
-    return await _update(session_factory, actor, "channels", ChannelWrite, ChannelOut, channel_id, provided)
+    return await _update(
+        session_factory,
+        actor,
+        "channels",
+        ChannelWrite,
+        ChannelOut,
+        channel_id,
+        provided,
+        expected_revision=expected_revision,
+    )
 
 
-async def delete_signage_channel(session_factory: Any, actor: str, channel_id: str) -> dict:
-    return await _delete(session_factory, actor, "channels", channel_id)
+async def delete_signage_channel(
+    session_factory: Any, actor: str, channel_id: str, *, expected_revision: str | None = None
+) -> dict:
+    return await _delete(session_factory, actor, "channels", channel_id, expected_revision=expected_revision)
 
 
 # -- Templates --------------------------------------------------------------
@@ -181,13 +215,25 @@ async def update_signage_template(
     name: str | None = None,
     background: dict[str, Any] | None = None,
     layers: list[dict[str, Any]] | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     provided = _given(name=name, background=background, layers=layers)
-    return await _update(session_factory, actor, "templates", TemplateWrite, TemplateOut, template_id, provided)
+    return await _update(
+        session_factory,
+        actor,
+        "templates",
+        TemplateWrite,
+        TemplateOut,
+        template_id,
+        provided,
+        expected_revision=expected_revision,
+    )
 
 
-async def delete_signage_template(session_factory: Any, actor: str, template_id: str) -> dict:
-    return await _delete(session_factory, actor, "templates", template_id)
+async def delete_signage_template(
+    session_factory: Any, actor: str, template_id: str, *, expected_revision: str | None = None
+) -> dict:
+    return await _delete(session_factory, actor, "templates", template_id, expected_revision=expected_revision)
 
 
 # -- Slides -----------------------------------------------------------------
@@ -248,6 +294,7 @@ async def update_signage_slide(
     ends_at: datetime | None = None,
     clear_ends_at: bool = False,
     content: dict[str, Any] | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     """Update a slide. ``clear_starts_at`` / ``clear_ends_at`` remove that end of its schedule window."""
     provided = _given(
@@ -264,11 +311,15 @@ async def update_signage_slide(
         provided["starts_at"] = None
     if clear_ends_at:
         provided["ends_at"] = None
-    return await _update(session_factory, actor, "slides", SlideWrite, SlideOut, slide_id, provided)
+    return await _update(
+        session_factory, actor, "slides", SlideWrite, SlideOut, slide_id, provided, expected_revision=expected_revision
+    )
 
 
-async def delete_signage_slide(session_factory: Any, actor: str, slide_id: str) -> dict:
-    return await _delete(session_factory, actor, "slides", slide_id)
+async def delete_signage_slide(
+    session_factory: Any, actor: str, slide_id: str, *, expected_revision: str | None = None
+) -> dict:
+    return await _delete(session_factory, actor, "slides", slide_id, expected_revision=expected_revision)
 
 
 async def reorder_signage_slides(session_factory: Any, actor: str, channel_id: str, *, ordered_ids: list[str]) -> dict:

@@ -44,6 +44,7 @@ async def test_create_list_faq_item(db_session):
     assert created["question_fr"] is None
 
     listed = await mcp_faq.list_faq_items(factory)
+    assert listed["faq_items"][0].pop("revision")
     assert listed == {"faq_items": [created]}
 
 

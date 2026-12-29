@@ -15,19 +15,45 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import defaultdict
 from collections.abc import Collection, Iterable
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
-from typing import Any
+from typing import Any, NamedTuple
 
-from sqlalchemy import inspect, select
+from sqlalchemy import Column, inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Area, Edition, Event, Layout, Registration, RegistrationAllocation, Table
+from app.models import (
+    AlbumPhoto,
+    Area,
+    Edition,
+    EditionOrganization,
+    EditionPollOption,
+    EditionPollQuestion,
+    Event,
+    Layout,
+    Organization,
+    OrganizationChange,
+    Person,
+    PersonRolePeriod,
+    PhotoAlbum,
+    Registration,
+    RegistrationAllocation,
+    SignageChannel,
+    SignageSlide,
+    Table,
+    VolunteerPeriod,
+    VolunteerPollAnswer,
+    VolunteerPollSelection,
+)
+from app.schemas import PollVolunteerOrderOut
 from app.services.errors import ApiHTTPException, RevisionConflictError
 
-_NOT_CONTENT = frozenset({"created_at", "updated_at", "scratchpad", "check_in_token"})
+# `revision` is a signage channel's display counter; `client_ip` is not shown to callers and must not be guessable.
+_NOT_CONTENT = frozenset({"created_at", "updated_at", "scratchpad", "check_in_token", "revision", "client_ip"})
+_IDENTITY_NUMBERS = frozenset({"national_register_number", "eid_document_number"})
 
 
 def _plain(value: Any) -> Any:
@@ -49,10 +75,16 @@ def _plain(value: Any) -> Any:
 
 
 def _content(row: Any) -> dict[str, Any]:
+    left_out = _NOT_CONTENT
+    if isinstance(row, Person):
+        # Reads hide these numbers, and a hash next to the other fields would let one be found by trying them all.
+        # The timestamp stands in for them.
+        left_out = left_out - {"updated_at"} | _IDENTITY_NUMBERS
     return {
         column.key: _plain(getattr(row, column.key))
         for column in inspect(type(row)).column_attrs
-        if column.key not in _NOT_CONTENT
+        # Not the computed ones, such as a product's reserved quantity, which every booking changes.
+        if column.key not in left_out and isinstance(column.columns[0], Column)
     }
 
 
@@ -160,6 +192,91 @@ async def ensure_registration_revision(db: AsyncSession, registration_id: str, e
     if registration is None:
         raise ApiHTTPException(404, "registration_not_found", "Registration not found.")
     ensure_revision(registration_revision(registration), expected_revision)
+
+
+class _Child(NamedTuple):
+    owner: Any
+    """The column that holds the parent's key."""
+    what: Any
+    """The child model, or one of its columns when only its existence matters."""
+    via: Any = None
+    """The join condition when ``owner`` is on a table between the two."""
+
+
+# The rows that a write to the parent replaces or deletes with it.
+_CHILDREN: dict[type, tuple[_Child, ...]] = {
+    EditionPollOption: (
+        _Child(VolunteerPollSelection.option_id, VolunteerPollSelection),
+        _Child(VolunteerPollAnswer.option_id, VolunteerPollAnswer),
+    ),
+    EditionPollQuestion: (
+        _Child(EditionPollOption.question_id, EditionPollOption),
+        _Child(VolunteerPollAnswer.question_id, VolunteerPollAnswer),
+        _Child(
+            EditionPollOption.question_id,
+            VolunteerPollSelection,
+            VolunteerPollSelection.option_id == EditionPollOption.id,
+        ),
+    ),
+    Organization: (
+        _Child(EditionOrganization.organization_id, EditionOrganization),
+        _Child(OrganizationChange.organization_id, OrganizationChange),
+    ),
+    Person: (
+        _Child(PersonRolePeriod.person_id, PersonRolePeriod),
+        _Child(VolunteerPeriod.volunteer_id, VolunteerPeriod),
+        _Child(Registration.person_id, Registration.id),
+    ),
+    PhotoAlbum: (_Child(AlbumPhoto.album_id, AlbumPhoto),),
+    SignageChannel: (_Child(SignageSlide.channel_id, SignageSlide),),
+}
+
+
+async def record_revisions(db: AsyncSession, model: type, ids: Collection[Any] | None = None) -> dict[Any, str]:
+    """The revision per record of any model without a function of its own above; every record when ``ids`` is None.
+
+    Reads the rows itself, so call it before the read whose payload it accompanies.
+    """
+    key = inspect(model).primary_key[0]
+    statement = select(model) if ids is None else select(model).where(key.in_(ids))
+    rows = (await db.execute(statement.execution_options(populate_existing=True))).scalars().unique().all()
+    keys = [getattr(row, key.key) for row in rows]
+    children: dict[Any, list[list[Any]]] = defaultdict(list)
+    for owner, what, via in _CHILDREN.get(model, ()):
+        statement = select(owner, what).where(owner.in_(keys))
+        if via is not None:
+            statement = statement.join_from(owner.class_, what, via)
+        found: dict[Any, list[Any]] = defaultdict(list)
+        for owner_key, child in (await db.execute(statement.execution_options(populate_existing=True))).unique():
+            found[owner_key].append(child)
+        for owner_key in keys:
+            entries = found[owner_key]
+            children[owner_key].append(_contents(entries) if isinstance(what, type) else sorted(entries))
+    return {
+        record_id: _revision([_content(row), *children[record_id]]) for record_id, row in zip(keys, rows, strict=True)
+    }
+
+
+async def ensure_record_revision(db: AsyncSession, model: type, record_id: Any, expected_revision: str | None) -> None:
+    """Lock and re-read a record, then check it. A missing record is left to the caller's own not-found error."""
+    if expected_revision is None:
+        return
+    key = inspect(model).primary_key[0]
+    await db.execute(select(key).where(key == record_id).with_for_update())
+    revisions = await record_revisions(db, model, [record_id])
+    if record_id in revisions:
+        ensure_revision(revisions[record_id], expected_revision)
+
+
+def poll_order_revision(order: PollVolunteerOrderOut) -> str:
+    """A volunteer's answers and note for one edition, whatever order the questions and options are in."""
+    answers = order.model_dump(mode="json", exclude={"volunteer_id", "name", "answered_question_ids", "note"})
+    return _revision(
+        [
+            order.note,
+            {kind: sorted(json.dumps(item, sort_keys=True) for item in items) for kind, items in answers.items()},
+        ]
+    )
 
 
 def ensure_revision(current: str | None, expected: str | None) -> None:

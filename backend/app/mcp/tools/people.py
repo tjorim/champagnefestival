@@ -12,8 +12,11 @@ from app.mcp.admin import organizations as mcp_admin_organizations
 from app.mcp.admin import people as mcp_admin_people
 from app.mcp.admin import volunteers as mcp_admin_volunteers
 from app.mcp.tools.base import McpBackendBase
-from app.mcp.utils import dump_response
+from app.mcp.utils import MCPToolError, dump_response, find_item, revision_conflict, with_revisions
+from app.models import StampCardType
+from app.services.errors import RevisionConflictError
 from app.services.people_listing import PersonSortKey
+from app.services.record_revision import record_revisions
 
 
 class PeopleTools(McpBackendBase):
@@ -25,7 +28,8 @@ class PeopleTools(McpBackendBase):
         from app.services import stamp_cards_service as service
 
         async with self.session_factory() as db:
-            return [item.model_dump() for item in await service.list_types(db)]
+            revisions = await record_revisions(db, StampCardType)
+            return with_revisions([item.model_dump() for item in await service.list_types(db)], revisions)
 
     async def save_stamp_card_type(
         self,
@@ -37,8 +41,13 @@ class PeopleTools(McpBackendBase):
         name_en: str | None = None,
         reward_label_fr: str | None = None,
         reward_label_en: str | None = None,
+        expected_revision: str | None = None,
     ) -> dict:
-        """Create or replace a stamp card type. Requires admin."""
+        """Create a stamp card type, or replace the one with ``type_id``. Requires admin.
+
+        Replacing needs ``expected_revision``: the ``revision`` that ``list_stamp_card_types`` returned. When the type
+        changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` type.
+        """
         self._require_admin()
         from app.schemas import StampCardTypeWrite
         from app.services import stamp_cards_service as service
@@ -52,8 +61,16 @@ class PeopleTools(McpBackendBase):
             reward_label_fr=reward_label_fr,
             reward_label_en=reward_label_en,
         )
+        if type_id and expected_revision is None:
+            raise MCPToolError("Pass expected_revision, the revision from list_stamp_card_types, to replace a type.")
         async with self.session_factory() as db:
-            return (await service.save_type(db, actor=self._actor(), body=body, type_id=type_id)).model_dump()
+            try:
+                item = await service.save_type(
+                    db, actor=self._actor(), body=body, type_id=type_id, expected_revision=expected_revision
+                )
+            except RevisionConflictError:
+                return revision_conflict(find_item(await self.list_stamp_card_types(), type_id))
+        return find_item(await self.list_stamp_card_types(), item.id)
 
     async def archive_stamp_card_type(self, type_id: str) -> dict:
         """Archive a stamp card type: no new cards open with it, issued cards keep it. Repeating it changes nothing. Requires admin."""
@@ -165,6 +182,7 @@ class PeopleTools(McpBackendBase):
     async def update_organization(
         self,
         organization_id: int,
+        expected_revision: str,
         name: str | None = None,
         image: str | None = None,
         website: str | None = None,
@@ -185,6 +203,9 @@ class PeopleTools(McpBackendBase):
         nl/fr/en; the Dutch text is required whenever there is any description. Pass an empty
         string for each description text to clear the description.
         Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_organization`` or ``list_organizations`` returned; it covers its lineup entries and proposed changes.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_organizations.update_organization(
@@ -200,6 +221,7 @@ class PeopleTools(McpBackendBase):
             description_en=description_en,
             contact_person_id=contact_person_id,
             clear_contact_person=clear_contact_person,
+            expected_revision=expected_revision,
         )
 
     async def archive_organization(self, organization_id: int) -> dict:
@@ -216,10 +238,16 @@ class PeopleTools(McpBackendBase):
             self.session_factory, self._actor(), organization_id, archived=False
         )
 
-    async def delete_organization(self, organization_id: int) -> dict:
-        """Delete an organization (also removed from any edition lineups); archive it instead to keep past lineups. Requires the ``admin`` role."""
+    async def delete_organization(self, organization_id: int, expected_revision: str) -> dict:
+        """Delete an organization (also removed from any edition lineups); archive it instead to keep past lineups. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_organization`` or ``list_organizations`` returned; it covers its lineup entries and proposed changes.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_organizations.delete_organization(self.session_factory, self._actor(), organization_id)
+        return await mcp_admin_organizations.delete_organization(
+            self.session_factory, self._actor(), organization_id, expected_revision=expected_revision
+        )
 
     async def create_person(
         self,
@@ -258,6 +286,7 @@ class PeopleTools(McpBackendBase):
     async def update_person(
         self,
         person_id: str,
+        expected_revision: str,
         name: str | None = None,
         email: str | None = None,
         phone: str | None = None,
@@ -271,6 +300,9 @@ class PeopleTools(McpBackendBase):
 
         An explicit empty string clears ``national_register_number``/``eid_document_number``.
         Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_person`` returned; it covers the roles, help periods and which bookings exist.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_people.update_person(
@@ -285,19 +317,39 @@ class PeopleTools(McpBackendBase):
             national_register_number=national_register_number,
             eid_document_number=eid_document_number,
             notes=notes,
+            expected_revision=expected_revision,
         )
 
-    async def delete_person(self, person_id: str) -> dict:
-        """Delete a person and their registrations. Requires the ``admin`` role."""
-        self._require_admin()
-        return await mcp_admin_people.delete_person(self.session_factory, self._actor(), person_id)
+    async def delete_person(self, person_id: str, expected_revision: str) -> dict:
+        """Delete a person and their registrations. Requires the ``admin`` role.
 
-    async def merge_people(self, person_id: str, duplicate_id: str) -> dict:
-        """Merge ``duplicate_id`` into ``person_id``, re-pointing registrations/organization
-        contacts/volunteer periods and deleting the duplicate. Requires the ``admin`` role.
+        ``expected_revision`` is the ``revision`` that ``get_person`` returned; it covers the roles, help periods and which bookings exist.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
-        return await mcp_admin_people.merge_people(self.session_factory, self._actor(), person_id, duplicate_id)
+        return await mcp_admin_people.delete_person(
+            self.session_factory, self._actor(), person_id, expected_revision=expected_revision
+        )
+
+    async def merge_people(
+        self, person_id: str, duplicate_id: str, expected_revision: str, expected_duplicate_revision: str
+    ) -> dict:
+        """Merge ``duplicate_id`` into ``person_id``, re-pointing registrations/organization
+        contacts/volunteer periods and deleting the duplicate. Requires the ``admin`` role.
+
+        ``expected_revision`` and ``expected_duplicate_revision`` are the ``revision`` of each person that ``get_person``
+        returned. When either changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with
+        both ``current`` records.
+        """
+        self._require_admin()
+        return await mcp_admin_people.merge_people(
+            self.session_factory,
+            self._actor(),
+            person_id,
+            duplicate_id,
+            expected_revision=expected_revision,
+            expected_duplicate_revision=expected_duplicate_revision,
+        )
 
     async def create_member(
         self,
@@ -361,6 +413,7 @@ class PeopleTools(McpBackendBase):
     async def update_member(
         self,
         person_id: str,
+        expected_revision: str,
         name: str | None = None,
         email: str | None = None,
         phone: str | None = None,
@@ -372,7 +425,11 @@ class PeopleTools(McpBackendBase):
         notes: str | None = None,
         roles: list[str] | None = None,
     ) -> dict:
-        """Partially update a member; omitted fields are left unchanged. Requires the ``admin`` role."""
+        """Partially update a member; omitted fields are left unchanged. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_member`` or ``list_members`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
         return await mcp_admin_members.update_member(
             self.session_factory,
@@ -388,6 +445,7 @@ class PeopleTools(McpBackendBase):
             inactivity_exempt=inactivity_exempt,
             inactivity_exempt_note=inactivity_exempt_note,
             roles=roles,
+            expected_revision=expected_revision,
         )
 
     async def deactivate_member(self, person_id: str) -> dict:
@@ -445,6 +503,7 @@ class PeopleTools(McpBackendBase):
     async def update_volunteer(
         self,
         volunteer_id: str,
+        expected_revision: str,
         name: str | None = None,
         address: str | None = None,
         national_register_number: str | None = None,
@@ -463,6 +522,9 @@ class PeopleTools(McpBackendBase):
         ``null``, pass ``clear_oidc_subject=True`` to unlink a mistaken
         registration instead of passing ``oidc_subject=None`` (which does
         nothing). Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_volunteer`` or ``list_volunteers`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_volunteers.update_volunteer(
@@ -476,6 +538,7 @@ class PeopleTools(McpBackendBase):
             help_periods=help_periods,
             oidc_subject=oidc_subject,
             clear_oidc_subject=clear_oidc_subject,
+            expected_revision=expected_revision,
         )
 
     async def deactivate_volunteer(self, volunteer_id: str) -> dict:

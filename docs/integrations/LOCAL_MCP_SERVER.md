@@ -226,17 +226,28 @@ reconnect an assistant that gets the 403; `whoami` then lists both under `scopes
 
 ### Conflict-safe writes
 
-Updates and deletes of editions, events, tables, areas and registrations, `delete_layout`, `restore_layout_revision` and
-`create_payment_transaction` require `expected_revision`: the `revision` the matching read returned. It is an opaque hash
-of the record's content (`app/services/record_revision.py`), including the rows that go with it: an edition's lineup and
-events, an event's products and questions, a layout's tables, areas and allocations, a booking's order and allocations.
-The service compares it under the row lock. When it is stale, nothing is written and the tool returns:
+Every tool that changes or deletes an existing record, and `create_payment_transaction`, requires `expected_revision`: the
+`revision` the matching read returned. It is an opaque hash of the record's content (`app/services/record_revision.py`),
+including the rows that go with it, for example an edition's lineup and events, a layout's tables, areas and allocations,
+a booking's order and allocations, a poll question's options and answers, an album's photos. The service compares it under
+the row lock. When it is stale, nothing is written and the tool returns:
 
 ```json
 {"outcome": "revision_conflict", "message": "Nothing was changed: ...", "current": {"id": "...", "revision": "..."}}
 ```
 
-`check_in` takes no revision: it only sets attendance, and a repeat converges. The HTTP routes do not check a revision.
+Where the revision is not simply that of the record:
+
+- Policy drafts: the `revision` of the draft in the `versions` of `get_policy`. Publishing needs it too, as does
+  `schedule_composed_message`, so that only the text that was read goes out.
+- `merge_people` takes one for each person: `expected_revision` and `expected_duplicate_revision`.
+- `set_volunteer_poll_order`: the volunteer's `revision` in `list_poll_orders`.
+- `save_stamp_card_type` needs it only with a `type_id`, when it replaces a type.
+- A signage channel's `revision` is this hash, not the counter that the HTTP API calls `revision`.
+
+Tools without a revision either change nothing when repeated (`check_in`, archive and restore, activate and deactivate,
+single switches) or only change the order of records that must all be named (`reorder_*`). The HTTP routes do not check a
+revision.
 
 ### Rate limits
 

@@ -30,40 +30,50 @@ async def test_announcement_and_composer_wrappers(admin_backend):
     created = await admin_backend.create_announcement(
         text_nl="Welkom", link_url="https://example.com", link_label_nl="Meer"
     )
+    created_revision = (await admin_backend.list_announcements())["announcements"][0]["revision"]
     updated = await admin_backend.update_announcement(
-        created["id"], published=True, clear_link_url=True, link_label_nl=""
+        created["id"], created_revision, published=True, clear_link_url=True, link_label_nl=""
     )
     assert updated["published"] is True
     assert updated["link_url"] is None
     second = await admin_backend.create_announcement(text_nl="Twee")
     reordered = await admin_backend.reorder_announcements([second["id"], created["id"]])
     assert reordered["announcements"][0]["id"] == second["id"]
-    assert len((await admin_backend.list_announcements())["announcements"]) == 2
-    assert (await admin_backend.delete_announcement(second["id"]))["deleted"] is True
+    listed = (await admin_backend.list_announcements())["announcements"]
+    assert len(listed) == 2
+    assert (await admin_backend.delete_announcement(second["id"], listed[0]["revision"]))["deleted"] is True
 
     draft = await admin_backend.create_composed_message(channels=["announcement"], title_nl="Titel", body_nl="Bericht")
-    edited = await admin_backend.update_composed_message(draft["id"], level="warning")
+    edited = await admin_backend.update_composed_message(
+        draft["id"], (await admin_backend.get_composed_message(draft["id"]))["revision"], level="warning"
+    )
     assert edited["level"] == "warning"
     assert (await admin_backend.get_composed_message(draft["id"]))["state"] == "draft"
     assert len((await admin_backend.list_composed_messages())["messages"]) == 1
-    assert (await admin_backend.schedule_composed_message(draft["id"]))["state"] == "scheduled"
+    assert (await admin_backend.schedule_composed_message(draft["id"], edited["revision"]))["state"] == "scheduled"
 
 
 async def test_policy_wrappers(admin_backend, db_session):
     db_session.add(Policy(key="privacy", title_nl="Privacybeleid"))
     await db_session.commit()
 
+    async def draft_revision():
+        return (await admin_backend.get_policy("privacy"))["versions"][0]["revision"]
+
     assert (await admin_backend.create_policy_draft("privacy"))["status"] == "draft"
-    await admin_backend.update_policy_draft("privacy", content_nl="# Beleid")
+    edited = await admin_backend.update_policy_draft("privacy", await draft_revision(), content_nl="# Beleid")
     assert "<h2>Beleid</h2>" in (await admin_backend.preview_policy_markdown("## Beleid"))["html"]
-    assert (await admin_backend.publish_policy_draft("privacy"))["status"] == "published"
+    assert (await admin_backend.publish_policy_draft("privacy", edited["revision"]))["status"] == "published"
     await admin_backend.create_policy_draft("privacy")
-    assert (await admin_backend.discard_policy_draft("privacy"))["discarded"] is True
+    assert (await admin_backend.discard_policy_draft("privacy", await draft_revision()))["discarded"] is True
     assert (await admin_backend.get_policy("privacy"))["key"] == "privacy"
     assert len((await admin_backend.list_policies())["policies"]) == 1
 
 
 async def test_signage_and_video_wrappers(admin_backend, client):
+    async def revision(kind, item):
+        return (await getattr(admin_backend, f"get_signage_{kind}")(item["id"]))["revision"]
+
     await _create_event(client)
     channel = await admin_backend.create_signage_channel("hall", "Hall", "edition-public", published=True)
     template = await admin_backend.create_signage_template(
@@ -73,9 +83,17 @@ async def test_signage_and_video_wrappers(admin_backend, client):
     slide = await admin_backend.create_signage_slide(
         channel["id"], template["id"], "notice", published=True, content={"text": "Welkom"}
     )
-    assert (await admin_backend.update_signage_slide(slide["id"], duration=30))["duration"] == 30
-    assert (await admin_backend.update_signage_channel(channel["id"], name="Main"))["name"] == "Main"
-    assert (await admin_backend.update_signage_template(template["id"], name="Renamed"))["name"] == "Renamed"
+    assert (await admin_backend.update_signage_slide(slide["id"], await revision("slide", slide), duration=30))[
+        "duration"
+    ] == 30
+    assert (await admin_backend.update_signage_channel(channel["id"], await revision("channel", channel), name="Main"))[
+        "name"
+    ] == "Main"
+    assert (
+        await admin_backend.update_signage_template(
+            template["id"], await revision("template", template), name="Renamed"
+        )
+    )["name"] == "Renamed"
     assert (await admin_backend.get_signage_channel(channel["id"]))["slug"] == "hall"
     assert (await admin_backend.get_signage_template(template["id"]))["name"] == "Renamed"
     assert (await admin_backend.get_signage_slide(slide["id"]))["id"] == slide["id"]
@@ -94,9 +112,13 @@ async def test_signage_and_video_wrappers(admin_backend, client):
     with pytest.raises(ValueError):
         await admin_backend.cancel_signage_video_export("missing")
 
-    assert (await admin_backend.delete_signage_slide(slide["id"]))["deleted"] is True
-    assert (await admin_backend.delete_signage_template(template["id"]))["deleted"] is True
-    assert (await admin_backend.delete_signage_channel(channel["id"]))["deleted"] is True
+    assert (await admin_backend.delete_signage_slide(slide["id"], await revision("slide", slide)))["deleted"] is True
+    assert (await admin_backend.delete_signage_template(template["id"], await revision("template", template)))[
+        "deleted"
+    ] is True
+    assert (await admin_backend.delete_signage_channel(channel["id"], await revision("channel", channel)))[
+        "deleted"
+    ] is True
 
 
 async def test_waitlist_wrappers(admin_backend):
@@ -104,7 +126,7 @@ async def test_waitlist_wrappers(admin_backend):
     with pytest.raises(ValueError, match="not found"):
         await admin_backend.mark_waitlist_entry_handled("missing")
     with pytest.raises(ValueError, match="not found"):
-        await admin_backend.delete_waitlist_entry("missing")
+        await admin_backend.delete_waitlist_entry("missing", "x")
 
 
 @pytest.mark.parametrize(
@@ -112,13 +134,13 @@ async def test_waitlist_wrappers(admin_backend):
     [
         ("create_announcement", {}),
         ("list_news_items", {}),
-        ("delete_news_item", {"item_id": "x"}),
+        ("delete_news_item", {"item_id": "x", "expected_revision": "x"}),
         ("list_press_kit_items", {}),
         ("reorder_press_kit_items", {"ordered_ids": ["x"]}),
         ("list_photo_albums", {}),
         ("reorder_album_photos", {"album_id": "x", "ordered_ids": ["x"]}),
         ("list_composed_messages", {}),
-        ("publish_policy_draft", {"policy_key": "privacy"}),
+        ("publish_policy_draft", {"policy_key": "privacy", "expected_revision": "x"}),
         ("create_signage_channel", {"slug": "a", "name": "A", "edition_id": "e"}),
         ("list_waitlist_entries", {}),
         ("get_signage_video_capability", {}),
