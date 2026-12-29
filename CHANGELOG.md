@@ -87,6 +87,7 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 
 ### Internal
 
+- **Backend:** a change to a public page also shows at once in the first minute after the server's host has started; the cached page was served until its minute was over.
 - **Backend:** `GET /api/volunteer/registrations` takes `awaiting_check_in=true` for the guests who are expected and not checked in yet. Deploy the server before the app; with an older server the app filters by itself.
 - **Android:** a `benchmark` build type to measure speed and test shrinking against a local server. Release builds carry only the libraries for ARM devices, and no longer write request addresses to the device log.
 - **Backend:** MCP tools that change or delete an existing record, and MCP payments, require the `revision` that was read; when the record changed since, nothing is written and the current record is returned. MCP requests are rate limited per caller. MCP sign-ins need the scope `champagnefestival:mcp:read` or `champagnefestival:mcp:write`; deploy only after Keycloak issues them (tjorim/apps#412), then reconnect assistants (#1889).

@@ -23,6 +23,7 @@ remembered misses is bounded; an invalidation forgets them all.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -145,7 +146,8 @@ class RenderCache:
         """
         self._misses.clear()
         for entry in self._entries.values():
-            entry.rendered_at = 0.0
+            # Not 0.0: the monotonic clock starts at boot, so that is still fresh in the first minute.
+            entry.rendered_at = -math.inf
 
     def clear(self) -> None:
         """Forget everything, the last-known-good values included."""
