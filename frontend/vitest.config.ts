@@ -43,6 +43,7 @@ const browserTests = [
   "tests/lib/api/generatedResponses.test.ts",
   "tests/lib/api/myVolunteerApi.test.ts",
   "tests/lib/api/operationTransports.test.ts",
+  "tests/lib/api/operationWrites.test.ts",
   "tests/lib/api/publicOffline.test.ts",
   "tests/lib/collections/adminOrganizationsCollection.test.ts",
   "tests/lib/collections/adminRegistrationsCollection.liveEvents.test.ts",

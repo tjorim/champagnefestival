@@ -189,7 +189,9 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
 
 - `frontend/openapi.json` is a committed snapshot of the backend's OpenAPI document with `info.version` pinned to
   `"snapshot"`, so a release bump never stales it. `frontend/src/api-schema/` is generated from it, one file per
-  schema, and `frontend/src/api-client/`, one file per tag. Never hand-edit any of them, and do not declare an API record type anywhere else in the frontend.
+  schema, and `frontend/src/api-client/`, one file per operation in `operations/` and one per tag that re-exports them.
+  Import from the tag's file (`@/api-client/news`). The split keeps an operation that only a lazy screen calls out of the
+  landing page. Never hand-edit any of them, and do not declare an API record type anywhere else in the frontend.
 - To add or change an endpoint: give the route a `response_model` (a test enforces it; a response model derives from
   `ResponseModel` in `backend/app/schemas/base.py` so a field with a default is required in the generated type), run
   `pnpm api:generate` in `frontend/` (it needs `uv`), commit `openapi.json`, `src/api-schema/` and `src/api-client/`, and alias the
@@ -198,15 +200,16 @@ backend response models -> uv run python -m app.openapi_export (pnpm api:generat
   handler `verb_noun`, unique across all routers and clear without its module (`list_announcements`, not `list_all`).
   Give a second route on the same handler its own `name=`, and never set `operation_id=`.
   `backend/tests/test_operation_ids.py` holds the allowed first words per HTTP method.
-- `src/api-client/` holds one typed function per operation. Reads use it; writes follow (#1925). A query calls it in
-  `queryFn`, and every call takes a required `request` function, which owns authorization and errors, and an optional
-  `signal`; `src/lib/api/operationRequest.ts` only builds the query string and the JSON body. Choose the `request` by who
-  calls: `adminTransport(m.<translated operation fallback>())` from `adminApi.ts` sends the stored token
-  (`adminListTransport` also reads an answer that is not a list as `[]`), and `publicTransport(toError)` from
+- `src/api-client/` holds one typed function per operation; reads and writes both call it (#1925). A query calls it in
+  `queryFn`, a mutation in `mutationFn`, and every call takes a required `request` function, which owns authorization and
+  errors, and an optional `signal`; `src/lib/api/operationRequest.ts` only builds the query string and the JSON body.
+  Choose the `request` by who calls: `adminTransport(m.<translated operation fallback>())` from `adminApi.ts` sends the
+  stored token (`adminListTransport` also reads an answer that is not a list as `[]`), and `publicTransport(toError)` from
   `publicTransport.ts` sends no token unless it is given `bearer(token)`. An expired session stays a `session_expired`
-  error that the screen's session recovery handles; a transport never renews or repeats by itself. Operations that do not
-  send and read plain JSON get no function: `frontend/scripts/api-client-filter.mjs` holds the rule and
-  `api-client-filter.test.mjs` lists each of them, so update that list when you add such an endpoint.
+  error that the screen's session recovery handles; a transport never renews or repeats by itself. An empty 204 answer
+  reads as `undefined`. Operations that do not send JSON and answer JSON or a 204 get no function:
+  `frontend/scripts/api-client-filter.mjs` holds the rule and `api-client-filter.test.mjs` lists each of them, so update
+  that list when you add such an endpoint.
 - `pnpm typecheck` runs `pnpm api:check` and fails when `src/api-schema/` or `src/api-client/` is stale; the backend test
   `test_openapi_snapshot` fails when `openapi.json` is stale. `backend/tests/test_response_models.py` fails on a JSON
   route without a documented response schema, and on an optional response field without a per-field
