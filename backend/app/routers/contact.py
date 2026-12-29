@@ -20,6 +20,7 @@ from app.routers.dependencies import require_public_intake_open
 from app.schemas import OkOut, RequestModel, ResponseModel
 from app.schemas.types import NonEmptyText200
 from app.services.email_service import send_contact_notification
+from app.services.errors import ApiHTTPException
 
 router = APIRouter(prefix="/api/contact", tags=["contact"])
 
@@ -62,7 +63,11 @@ async def submit_contact(
     check_form_timing(body.form_start_time or "")
     client_ip = get_client_ip(request)
     if not check_rate_limit(client_ip, scope="contact-submission"):
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many contact submissions")
+        raise ApiHTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "rate_limited",
+            "Too many contact submissions",
+        )
 
     message_id = str(body.submission_id)
     inserted = await db.scalar(

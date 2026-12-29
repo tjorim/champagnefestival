@@ -236,3 +236,25 @@ async def test_waitlist_admin_list_status_search_paging_and_scopes(client):
         (product_a, event_a["id"], 1),
         (product_b, event_b["id"], 1),
     ]
+
+
+@pytest.mark.anyio
+async def test_waitlist_rate_limit_answers_the_shared_code(client, db_session, monkeypatch):
+    event = await _create_event(client)
+    product_id = await _create_sold_out_product(client, event_id=event["id"])
+    monkeypatch.setattr("app.routers.waitlist.check_rate_limit", lambda *args, **kwargs: False)
+
+    r = await client.post(
+        "/api/waitlist",
+        json={
+            "submission_id": SUBMISSION_ID,
+            "product_id": product_id,
+            "name": "Nancy Cattrysse",
+            "email": "nancy@example.com",
+            "phone": "+32470000000",
+            "guest_count": 2,
+        },
+    )
+    assert r.status_code == 429
+    assert r.json()["code"] == "rate_limited"
+    assert await db_session.get(WaitlistEntry, SUBMISSION_ID) is None

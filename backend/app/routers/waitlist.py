@@ -52,7 +52,11 @@ async def submit_waitlist_entry(
     check_form_timing(body.form_start_time or "")
     client_ip = get_client_ip(request)
     if not check_rate_limit(client_ip, scope="waitlist-submission"):
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many waitlist submissions")
+        raise ApiHTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "rate_limited",
+            "Too many waitlist submissions",
+        )
 
     product = (await db.execute(select(Product).where(Product.id == body.product_id))).scalar_one_or_none()
     if product is None:

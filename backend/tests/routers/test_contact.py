@@ -97,3 +97,16 @@ async def test_contact_admin_list_filters_pages_and_counts_the_whole_queue(clien
     assert (await client.get("/api/contact", params={"q": "%"})).json()["total"] == 1
     assert (await client.get("/api/contact", params={"q": "alice", "status": "unhandled"})).json()["total"] == 0
     assert (await client.get("/api/contact", params={"status": "bogus"})).status_code == 422
+
+
+@pytest.mark.anyio
+async def test_contact_rate_limit_answers_the_shared_code(client, db_session, monkeypatch):
+    """The form translates ``rate_limited``; without the code it can only say that sending failed."""
+    monkeypatch.setattr("app.routers.contact.check_rate_limit", lambda *args, **kwargs: False)
+    r = await client.post(
+        "/api/contact",
+        json={"submission_id": SUBMISSION_ID, "name": "Alice", "email": "alice@example.com", "message": "Hello!"},
+    )
+    assert r.status_code == 429
+    assert r.json()["code"] == "rate_limited"
+    assert await db_session.get(ContactMessage, SUBMISSION_ID) is None
