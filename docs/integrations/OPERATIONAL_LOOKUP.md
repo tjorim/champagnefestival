@@ -31,7 +31,7 @@ cover diacritics and ligatures used across European names.
 Android volunteer lookup uses:
 
 ```text
-GET /api/volunteer/registrations?q=...&event_id=...&order_category=...&delivery_state=...
+GET /api/volunteer/registrations?q=...&event_id=...&order_category=...&delivery_state=...&awaiting_check_in=true
 GET /api/volunteer/tables/resolve?reference=Table%2012
 GET /api/volunteer/table-orders?table_reference=Table%2012
 ```

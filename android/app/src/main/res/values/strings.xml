@@ -1,7 +1,5 @@
 <resources>
     <string name="app_name">Champagnefestival</string>
-    <string name="search_guest_label">Search guest, email, table, event, or order</string>
-    <string name="search_guest_idle_message">Search by guest, email, table, event, or order detail.</string>
 
     <string name="back_content_description">Back</string>
     <string name="retry_button">Retry</string>
@@ -11,55 +9,29 @@
     <string name="error_network_unavailable">Unable to reach the server. Check your connection and try again.</string>
     <string name="error_certificate_untrusted">The server\'s certificate could not be verified. Please update the app.</string>
     <string name="error_unauthorized">This QR code is not valid. Look the guest up by name instead.</string>
-    <string name="error_no_active_edition">There\'s no current or upcoming festival edition right now.</string>
+    <string name="error_no_active_edition">There\'s no current or upcoming edition right now.</string>
     <string name="error_server">The server rejected the request. Please try again.</string>
     <string name="error_unknown">Something went wrong. Please try again.</string>
 
     <string name="settings_title">Settings</string>
-    <string name="settings_oidc_config_format">OIDC config: %1$s</string>
-    <string name="settings_app_version_format">App version: %1$s</string>
-    <string name="settings_biometric_lock_label">Require biometric unlock</string>
     <string name="settings_logout_button">Logout</string>
     <string name="settings_api_base_url_label">API base URL</string>
     <string name="settings_api_base_url_error">URL must start with http:// or https://</string>
-    <string name="settings_api_base_url_default_format">Default API base URL: %1$s</string>
     <string name="settings_api_base_url_save_button">Save base URL</string>
     <string name="settings_api_base_url_reset_button">Reset base URL</string>
     <string name="settings_privacy_and_deletion_options">Privacy and deletion options</string>
 
-    <string name="lookup_title">Guest lookup</string>
-    <string name="lookup_no_results">No registrations matched your search.</string>
-    <string name="lookup_summary_title">Event-day summary</string>
-    <string name="lookup_summary_guests_format">Guests in results: %1$d</string>
-    <string name="lookup_summary_checked_in_format">Checked in: %1$d</string>
-    <string name="lookup_summary_undelivered_format">Undelivered items: %1$d</string>
-    <string name="lookup_guest_count_format">Guests: %1$d</string>
 
-    <string name="registration_table_format">Table: %1$s</string>
-    <string name="registration_table_unassigned">Unassigned</string>
     <string name="registration_checked_in_label">Checked in</string>
-    <string name="registration_pending_checkin_label">Pending check-in</string>
-    <string name="registration_all_delivered_label">All items delivered</string>
-    <string name="registration_pending_delivery_format">Pending delivery items: %1$d</string>
 
-    <string name="checkin_result_title">Check-in result</string>
     <string name="checkin_already_in_title">Already checked in</string>
     <string name="checkin_complete_title">Check-in complete</string>
-    <string name="checkin_just_now_fallback">Checked in just now</string>
-    <string name="checkin_continue_button">Continue</string>
     <string name="checkin_queued_title">Saved for later</string>
     <string name="checkin_queued_subtitle">No connection right now — this check-in will sync automatically once you\'re back online.</string>
 
-    <string name="registration_detail_title">Registration details</string>
-    <string name="registration_party_size_format">Party size: %1$d</string>
-    <string name="registration_status_format">Status: %1$s</string>
     <string name="registration_not_checked_in_label">Not checked in</string>
     <string name="registration_strap_issued_label">Strap issued</string>
     <string name="registration_strap_not_issued_label">Strap not issued</string>
-    <string name="registration_notes_format">Notes: %1$s</string>
-    <string name="registration_check_in_button">Check In</string>
-    <string name="registration_no_order_items">No order items for this guest.</string>
-    <string name="registration_order_items_title">Order items</string>
 
     <string name="lock_title">Champagnefestival is locked</string>
     <string name="lock_continue_button">Continue</string>
@@ -70,16 +42,10 @@
     <string name="lock_prompt_title">Unlock Champagnefestival</string>
     <string name="lock_prompt_subtitle">Verify it\'s you to continue</string>
 
-    <string name="edition_title">Current edition</string>
-    <string name="nav_scan_label">Scan</string>
-    <string name="nav_lookup_label">Lookup</string>
     <string name="nav_settings_label">Settings</string>
-    <string name="edition_active_label">Current edition</string>
-    <string name="edition_inactive_label">Not the current edition</string>
     <string name="edition_no_events">No events are available for the active edition yet.</string>
     <string name="edition_checkin_progress_format">%1$d / %2$d checked in</string>
 
-    <string name="scan_title">Scan guest QR code</string>
     <string name="scan_camera_permission_rationale">Camera access is required to scan guests\' check-in codes.</string>
     <string name="scan_grant_camera_button">Grant camera access</string>
     <string name="scan_frame_instruction">Place the QR code inside the frame</string>
@@ -95,7 +61,6 @@
     <string name="scan_manual_entry_submit">Continue</string>
     <string name="scan_manual_entry_cancel">Cancel</string>
 
-    <string name="login_title">Volunteer Check-In</string>
     <string name="login_description">Sign in with your festival account to scan QR codes, check guests in and look up reservations.</string>
     <string name="login_button">Sign in</string>
 
@@ -103,15 +68,89 @@
     <string name="error_forbidden">Your account does not have volunteer access.</string>
     <string name="error_registration_cancelled">This registration is cancelled. The guest cannot be checked in.</string>
     <string name="error_registration_not_found">This registration no longer exists.</string>
+    <string name="error_stamp_reward_pending">Hand over the guest\'s stamp card reward first, then check in again.</string>
+    <string name="error_stamp_card_not_set_up">No stamp card is set up. Ask an administrator to choose one, then check in again.</string>
     <string name="dismiss_button">Dismiss</string>
     <plurals name="refused_check_ins_banner">
         <item quantity="one">%1$d saved check-in was refused by the server.</item>
         <item quantity="other">%1$d saved check-ins were refused by the server.</item>
     </plurals>
-    <string name="checkin_pending_item_format">To hand over: %1$d × %2$s</string>
     <string name="registration_issue_strap_button">Issue strap</string>
-    <string name="registration_order_item_delivered_format">Delivered: %1$d / %2$d</string>
     <string name="registration_deliver_less_description">Deliver one fewer: %1$s</string>
     <string name="registration_deliver_more_description">Deliver one more: %1$s</string>
     <string name="scan_open_settings_button">Open app settings</string>
+    <string name="content_language">en</string>
+    <string name="nav_today_label">Today</string>
+    <string name="nav_guests_label">Guests</string>
+    <string name="nav_scan_label">Scan</string>
+    <string name="nav_tables_label">Tables</string>
+    <string name="edition_type_bourse">Bourse</string>
+    <string name="edition_type_capsule_exchange">Capsule exchange</string>
+    <string name="edition_program_title">Programme</string>
+    <string name="edition_stat_inside">Checked in</string>
+    <string name="edition_stat_expected">Still expected</string>
+    <string name="edition_stat_total">Guests in total</string>
+    <string name="edition_scan_button">Scan guests</string>
+    <string name="guests_title">Guests</string>
+    <string name="guests_search_hint">Name, email, table or order</string>
+    <string name="guests_search_clear">Clear search</string>
+    <string name="guests_empty">No guests found.</string>
+    <string name="guests_search_all_events">Search all events</string>
+    <string name="guests_all_events">All events</string>
+    <string name="guests_filter_awaiting">Not checked in</string>
+    <string name="guests_filter_to_hand_over">To hand over</string>
+    <string name="guest_items_to_hand_over_format">%1$d to hand over</string>
+    <string name="table_name_format">Table %1$s</string>
+    <string name="tables_title">Tables</string>
+    <string name="tables_show_map">Show floor plan</string>
+    <string name="tables_show_list">Show list</string>
+    <string name="tables_empty">There is no floor plan for this edition yet.</string>
+    <string name="tables_map_description">Floor plan of %1$s. Use the list for the same tables in words.</string>
+    <string name="tables_map_hint">Tap a table. Pinch to zoom.</string>
+    <string name="tables_open_orders">Orders</string>
+    <string name="table_seats_format">%1$d of %2$d seats</string>
+    <string name="table_free">Free</string>
+    <string name="table_partly">Partly occupied</string>
+    <string name="table_full">Full</string>
+    <string name="table_exclusive">Private</string>
+    <string name="table_over_capacity">Over capacity</string>
+    <string name="table_show_on_plan">Show on floor plan</string>
+    <string name="table_no_guests">No guests at this table.</string>
+    <string name="table_to_hand_over">To hand over</string>
+    <string name="table_all_handed_over">Everything is handed over</string>
+    <string name="order_line_format">%1$d × %2$s</string>
+    <string name="order_line_done">Handed over</string>
+    <string name="order_delivered_format">%1$d/%2$d</string>
+    <string name="order_deliver_all_button">Everything handed over</string>
+    <string name="error_table_not_found">This table no longer exists.</string>
+    <string name="error_rate_limited">Too many requests at once. Wait a minute and try again.</string>
+    <string name="registration_status_cancelled">Cancelled</string>
+    <string name="registration_status_pending">Not confirmed</string>
+    <string name="registration_table_unassigned">No table</string>
+    <string name="registration_table_label">Table</string>
+    <string name="registration_party_label">Party</string>
+    <string name="registration_open_table">View table</string>
+    <string name="registration_notes_label">Note</string>
+    <string name="registration_detail_title">Guest</string>
+    <string name="registration_check_in_button">Check in</string>
+    <string name="registration_order_items_title">Order</string>
+    <string name="registration_no_order_items">Nothing ordered.</string>
+    <string name="checkin_continue_button">Next guest</string>
+    <string name="checkin_open_guest_button">Open guest</string>
+    <string name="checkin_failed_title">Not checked in</string>
+    <string name="checkin_first_time_format">First check-in: %1$s</string>
+    <string name="stamp_progress_format">Stamps: %1$d/%2$d</string>
+    <string name="stamp_reward_earned">Reward earned!</string>
+    <string name="scan_title">Scan guests</string>
+    <string name="scan_find_by_name">Find a guest by name</string>
+    <string name="settings_biometric_lock_label">Lock the app</string>
+    <string name="settings_biometric_lock_description">Ask for your fingerprint, face or PIN after a break.</string>
+    <string name="settings_server_label">Server</string>
+    <string name="settings_expand">Expand</string>
+    <string name="settings_collapse">Collapse</string>
+    <string name="settings_app_version_label">App version</string>
+    <plurals name="guest_count">
+        <item quantity="one">%1$d guest</item>
+        <item quantity="other">%1$d guests</item>
+    </plurals>
 </resources>

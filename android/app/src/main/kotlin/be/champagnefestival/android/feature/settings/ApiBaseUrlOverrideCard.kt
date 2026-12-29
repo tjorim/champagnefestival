@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,14 +51,13 @@ fun ApiBaseUrlOverrideCard(
                 }
             }
         )
-        Text(stringResource(R.string.settings_api_base_url_default_format, defaultApiBaseUrl))
         Button(
             onClick = { onSave(apiBaseUrlInput) },
             enabled = !isUrlInvalid
         ) {
             Text(stringResource(R.string.settings_api_base_url_save_button))
         }
-        Button(onClick = {
+        TextButton(onClick = {
             apiBaseUrlInput = defaultApiBaseUrl
             onReset()
         }) {

@@ -1,22 +1,10 @@
-# Retrofit and OkHttp
--dontwarn okhttp3.**
--dontwarn okio.**
--keep class retrofit2.** { *; }
--keepattributes Signature, InnerClasses, EnclosingMethod
+# Retrofit, OkHttp, kotlinx.serialization and Hilt bring their own rules. After an update or a change here, test
+# sign-in and scanning on the "benchmark" build, which is shrunk with these rules (android/README.md,
+# "Measuring performance"): a missing rule only shows in a shrunk build.
 
-# Kotlinx serialization
--keep class kotlinx.serialization.** { *; }
--keepclassmembers class **$$serializer { *; }
--keepclassmembers class * {
-    @kotlinx.serialization.Serializable *;
-}
-
-# AppAuth
+# AppAuth has no rules of its own, and restores its saved state by name.
 -dontwarn net.openid.appauth.**
 -keep class net.openid.appauth.** { *; }
-
-# Keep model classes used by serialization
--keep class be.champagnefestival.android.data.model.** { *; }
 
 # CameraX resolves device-specific workarounds and its config provider via
 # reflection; without these rules, R8 shrinking in release builds strips the
@@ -24,8 +12,8 @@
 -keep class androidx.camera.** { *; }
 -dontwarn androidx.camera.**
 
-# ML Kit barcode scanning loads its native/detector implementations via
-# reflection at runtime, same issue as above.
+# ML Kit creates its components by reflection. Without these rules the app
+# crashes when the scanner opens.
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.gms.internal.mlkit_vision_barcode.** { *; }
 -dontwarn com.google.mlkit.**

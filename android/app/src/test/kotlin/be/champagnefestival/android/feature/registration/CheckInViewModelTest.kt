@@ -10,6 +10,7 @@ import be.champagnefestival.android.data.repository.ApiErrorReason
 import be.champagnefestival.android.data.repository.ApiException
 import be.champagnefestival.android.data.repository.CheckInRepository
 import be.champagnefestival.android.data.repository.UnauthorizedException
+import be.champagnefestival.android.feature.scan.CheckInQrPayload
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -36,6 +37,7 @@ class CheckInViewModelTest {
             every { isOnline } returns isOnlineFlow
         }
     private val pendingCheckInStore = mockk<PendingCheckInStore>(relaxed = true)
+    private val guest = CheckInQrPayload("reg-1", "token")
     private lateinit var viewModel: CheckInViewModel
 
     @Before
@@ -50,44 +52,6 @@ class CheckInViewModelTest {
     }
 
     @Test
-    fun `success state on successful lookup`() = runTest {
-        val registration = sampleRegistration()
-        coEvery { repository.lookupRegistration("reg-1", "token") } returns Result.success(registration)
-
-        viewModel.uiState.test {
-            assertEquals(CheckInUiState.Loading, awaitItem())
-            viewModel.loadRegistration("reg-1", "token")
-            dispatcher.scheduler.advanceUntilIdle()
-            assertEquals(CheckInUiState.RegistrationLoaded(registration), awaitItem())
-        }
-    }
-
-    @Test
-    fun `error state on network failure`() = runTest {
-        coEvery { repository.lookupRegistration("reg-1", "token") } returns
-            Result.failure(IllegalStateException("Network down"))
-
-        viewModel.uiState.test {
-            awaitItem()
-            viewModel.loadRegistration("reg-1", "token")
-            dispatcher.scheduler.advanceUntilIdle()
-            assertEquals(CheckInUiState.Error(ApiErrorReason.UNKNOWN), awaitItem())
-        }
-    }
-
-    @Test
-    fun `unauthorized state on 401`() = runTest {
-        coEvery { repository.lookupRegistration("reg-1", "token") } returns Result.failure(UnauthorizedException())
-
-        viewModel.uiState.test {
-            awaitItem()
-            viewModel.loadRegistration("reg-1", "token")
-            dispatcher.scheduler.advanceUntilIdle()
-            assertEquals(CheckInUiState.Unauthorized, awaitItem())
-        }
-    }
-
-    @Test
     fun `submit check-in success`() = runTest {
         val registration = sampleRegistration(checkedIn = true)
         coEvery { repository.submitCheckIn("reg-1", "token") } returns
@@ -95,9 +59,10 @@ class CheckInViewModelTest {
 
         viewModel.uiState.test {
             awaitItem()
-            viewModel.submitCheckIn("reg-1", "token")
+            viewModel.checkIn(guest)
+            assertEquals(CheckInUiState.Loading, awaitItem())
             dispatcher.scheduler.advanceUntilIdle()
-            assertEquals(CheckInUiState.CheckInSuccess(registration, alreadyCheckedIn = false), awaitItem())
+            assertEquals(CheckInUiState.Success(registration, alreadyCheckedIn = false), awaitItem())
         }
     }
 
@@ -109,9 +74,10 @@ class CheckInViewModelTest {
 
         viewModel.uiState.test {
             awaitItem()
-            viewModel.submitCheckIn("reg-1", "token")
+            viewModel.checkIn(guest)
+            assertEquals(CheckInUiState.Loading, awaitItem())
             dispatcher.scheduler.advanceUntilIdle()
-            assertEquals(CheckInUiState.CheckInSuccess(registration, alreadyCheckedIn = true), awaitItem())
+            assertEquals(CheckInUiState.Success(registration, alreadyCheckedIn = true), awaitItem())
         }
     }
 
@@ -121,7 +87,8 @@ class CheckInViewModelTest {
 
         viewModel.uiState.test {
             awaitItem()
-            viewModel.submitCheckIn("reg-1", "token")
+            viewModel.checkIn(guest)
+            assertEquals(CheckInUiState.Loading, awaitItem())
             dispatcher.scheduler.advanceUntilIdle()
             assertEquals(CheckInUiState.Queued, awaitItem())
         }
@@ -136,11 +103,47 @@ class CheckInViewModelTest {
 
         viewModel.uiState.test {
             awaitItem()
-            viewModel.submitCheckIn("reg-1", "token")
+            viewModel.checkIn(guest)
+            assertEquals(CheckInUiState.Loading, awaitItem())
             dispatcher.scheduler.advanceUntilIdle()
             assertEquals(CheckInUiState.Queued, awaitItem())
         }
         coVerify { pendingCheckInStore.enqueue(match<PendingCheckIn> { it.id == "reg-1" && it.token == "token" }) }
+    }
+
+    @Test
+    fun `an invalid code is an error that can be tried again`() = runTest {
+        coEvery { repository.submitCheckIn("reg-1", "token") } returns Result.failure(UnauthorizedException())
+        viewModel.checkIn(guest)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(CheckInUiState.Error(ApiErrorReason.UNAUTHORIZED), viewModel.uiState.value)
+
+        val registration = sampleRegistration(checkedIn = true)
+        coEvery { repository.submitCheckIn("reg-1", "token") } returns
+            Result.success(CheckInOut(registration, already_checked_in = false))
+        viewModel.retry()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(CheckInUiState.Success(registration, alreadyCheckedIn = false), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `the next guest is checked in only after the previous result is dismissed`() = runTest {
+        val registration = sampleRegistration(checkedIn = true)
+        coEvery { repository.submitCheckIn(any(), any()) } returns
+            Result.success(CheckInOut(registration, already_checked_in = false))
+        val next = CheckInQrPayload("reg-2", "token-2")
+        viewModel.checkIn(guest)
+        viewModel.checkIn(next)
+        dispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 0) { repository.submitCheckIn("reg-2", any()) }
+
+        viewModel.dismiss()
+        assertEquals(CheckInUiState.Idle, viewModel.uiState.value)
+        viewModel.checkIn(next)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { repository.submitCheckIn("reg-2", "token-2") }
     }
 
     private fun sampleRegistration(checkedIn: Boolean = false) = CheckInGuestOut(

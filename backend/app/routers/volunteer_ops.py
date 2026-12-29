@@ -33,6 +33,7 @@ from app.schemas import (
     VolunteerTableResolveOut,
 )
 from app.services.allocations_service import allocated_registration_filter
+from app.services.attendance_summary import ATTENDING
 from app.services.check_in_service import check_in_guest
 from app.services.operational_search import (
     DEFAULT_RESULT_LIMIT,
@@ -165,6 +166,7 @@ async def search_registrations(
     event_id: str | None = Query(default=None, description="Filter to a specific event"),
     order_category: str | None = Query(default=None, description="Filter by exact normalized order category"),
     delivery_state: Literal["pending", "delivered"] | None = Query(default=None, description="Filter matching orders"),
+    awaiting_check_in: bool = Query(default=False, description="Only guests who are expected and not checked in yet"),
     pagination: Pagination = Depends(),
 ) -> list[CheckInGuestOut]:
     """Search registrations by guest or table for on-site volunteer check-in.
@@ -187,6 +189,8 @@ async def search_registrations(
 
     if event_id is not None:
         stmt = stmt.where(Registration.event_id == event_id)
+    if awaiting_check_in:
+        stmt = stmt.where(ATTENDING, Registration.checked_in_at.is_(None))
 
     q_stripped = q.strip() if q else ""
     if q_stripped:

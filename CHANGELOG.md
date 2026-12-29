@@ -28,8 +28,12 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 - A seventh preview design, "Rosé": blush paper, plum ink and a raspberry accent, with pill buttons, bubble-shaped countdown units and softly curved cards. It follows the system colour scheme and turns to a deep plum "soirée" palette in dark mode.
 - An eighth preview design, "Affiche": a poster of flat blue, red and yellow blocks with ink outlines. Its landing page opens with a grid of tiles showing the title, the mascot, the dates, the countdown, the venue and a running band of producer names.
 - A ninth preview design, "Billet": the festival as an admission ticket. A portrait ticket with the title, dates, venue, countdown and registration stays beside the page on wide screens while the sections scroll past, and the programme shows every day side by side.
-- **Android:** open a guest from the guest lookup to check them in without a QR code, hand out the wristband and count the items they received.
+- **Android:** open a guest from the guest list to check them in without a QR code, hand out the wristband and count the items they received.
 - **Android:** the check-in result shows the table, the party size, notes and the items still to hand over, and stays open when there is something left to do for the guest.
+- **Android:** a "Guests" tab with every guest by name, and filters for the event, guests who are not checked in yet and guests who still get something.
+- **Android:** a "Tables" tab with the floor plan and how full every table is. A table shows what each guest still gets, and "Everything handed over" records it per guest in one tap.
+- **Android:** counts and lists follow the check-ins of other volunteers by themselves.
+- **Android:** after a check-in the app shows the guest's stamp card.
 
 ### Changed
 
@@ -59,6 +63,9 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 - The audit log, payment ledger, floor-plan revision history, policy history and message composer show actor names. Select a name to reveal the stored ID, or use the actor picker to filter the audit log.
 
 - Dashboard lists show organisation logos, named tables and edition lineups, localised schedule dates, and room and table type summaries. The audit log shows resource names and filter choices, and booking details label the check-in link.
+- **Android:** a new design in the style of the website: a bar at the bottom with Today, Guests, Scan, Tables and Settings, the event of the moment with its progress on the first screen, and a wide layout for tablets.
+- **Android:** the app shows the edition that is on now or comes next, also when it is a Bourse or a capsule exchange, with its programme, guests and tables. It only showed festivals before.
+- **Android:** the camera stays on after a scan and the result slides over it, so the next guest can be scanned right away.
 - **Android:** a colour palette with readable text in light and dark mode, and dates and times in the language of the device.
 
 ### Fixed
@@ -74,11 +81,15 @@ the allowed scopes are listed in `release.config.json`, and `check` validates `[
 - **Android:** the app lock accepts the PIN, pattern or password of a device without a fingerprint or face, instead of locking its user out for good.
 - **Android:** a short loss of connection no longer signs volunteers out, a session that did end leads back to the sign-in screen, and a failed sign-in says so.
 - **Android:** check-ins saved without a connection are also sent after the app restarts or the server comes back, and the app says when the server refused one.
+- **Android:** a check-in that waits for a stamp card reward or a stamp card type says so, instead of calling the registration cancelled, and a saved check-in is kept until that is solved.
 - **Android:** offline and sync notices no longer sit behind the status bar, and the settings screen scrolls on small screens.
 - **MCP:** `get_check_in_summary`, `get_champagne_delivery_summary` and `get_undelivered_champagne_by_table` no longer count canceled registrations, which showed up as guests still to arrive and bottles still to deliver. In `get_check_in_summary`, `checked_in` and `not_checked_in` now count guests like the entrance progress does; the registration counts are in the new `checked_in_registrations` and `not_checked_in_registrations`, and `events` gives the guests per event. `get_table_order_summary` and `get_guest_order_status` return the registration's `status` (#1888).
 
 ### Internal
 
+- **Backend:** a change to a public page also shows at once in the first minute after the server's host has started; the cached page was served until its minute was over.
+- **Backend:** `GET /api/volunteer/registrations` takes `awaiting_check_in=true` for the guests who are expected and not checked in yet. Deploy the server before the app; with an older server the app filters by itself.
+- **Android:** a `benchmark` build type to measure speed and test shrinking against a local server. Release builds carry only the libraries for ARM devices, and no longer write request addresses to the device log.
 - **Backend:** MCP tools that change or delete an existing record, and MCP payments, require the `revision` that was read; when the record changed since, nothing is written and the current record is returned. MCP requests are rate limited per caller. MCP sign-ins need the scope `champagnefestival:mcp:read` or `champagnefestival:mcp:write`; deploy only after Keycloak issues them (tjorim/apps#412), then reconnect assistants (#1889).
 - **Backend:** the attendance counts of the HTTP endpoints and the MCP tools have one definition (`app/services/attendance_summary.py`), and a test compares both interfaces on one synthetic edition: counts, order lines, denied roles, and the audit, live events and retries of a check-in (#1888).
 - `pnpm api:generate` also writes one typed function per JSON API operation to `frontend/src/api-client/`, and `pnpm api:check` fails when they are stale. A failed generation now leaves the committed files alone. The website and the admin dashboard use them for every JSON read and write, with sign-in, renewal, conflicts and errors unchanged; the signage player, live updates, uploads and file downloads keep their own requests, and a test fails on any other handwritten request (#1925).

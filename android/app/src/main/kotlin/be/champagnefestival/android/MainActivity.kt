@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -29,6 +30,9 @@ class MainActivity : FragmentActivity() {
         get() = application as ChampagneFestivalApp
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        // The lock setting is read from disk; until then it is unknown which screen to show.
+        splashScreen.setKeepOnScreenCondition { app.biometricLockController.lockEnabledFlow.value == null }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {

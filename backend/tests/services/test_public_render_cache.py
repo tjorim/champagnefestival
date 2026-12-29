@@ -232,3 +232,17 @@ async def test_the_number_of_remembered_not_found_answers_is_bounded():
 
     assert {key: render.calls for key, render in renders.items()} == {"a": 2, "b": 1, "c": 1}
     assert len(cache._misses) == 2
+
+
+async def test_invalidate_expires_an_entry_however_recently_the_host_booted():
+    # The monotonic clock starts at boot. A TTL longer than the uptime of any host is the first minute after one.
+    cache = RenderCache(ttl_seconds=1e12)
+    values = iter(["before", "after"])
+
+    async def render() -> str:
+        return next(values)
+
+    assert await cache.get_or_render("key", render) == "before"
+    cache.invalidate()
+
+    assert await cache.get_or_render("key", render) == "after"

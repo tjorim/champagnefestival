@@ -376,6 +376,26 @@ async def test_volunteer_order_filters_find_guests_beyond_the_first_250_by_name(
 
 
 @pytest.mark.anyio
+async def test_volunteer_can_list_guests_who_are_still_expected(client, db_session):
+    from sqlalchemy import update
+
+    from app.models import Registration
+
+    arrived = (await _post_registration_with_order(client, quantity=1)).json()
+    event_id = arrived["event_id"]
+    expected, cancelled = await _bulk_registrations(db_session, event_id=event_id, count=2, name_prefix="Guest")
+    await db_session.execute(update(Registration).where(Registration.id == cancelled).values(status="cancelled"))
+    await db_session.commit()
+    r = await client.post(f"/api/volunteer/registrations/{arrived['id']}/check-in", json={})
+    assert r.status_code == 200
+
+    r = await client.get("/api/volunteer/registrations", params={"event_id": event_id, "awaiting_check_in": True})
+
+    assert r.status_code == 200
+    assert [row["id"] for row in r.json()] == [expected]
+
+
+@pytest.mark.anyio
 async def test_volunteer_search_pages_past_the_first_250_guests(client, db_session):
     target = await _post_registration_with_order(client, quantity=1)
     event_id = target.json()["event_id"]

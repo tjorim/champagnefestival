@@ -12548,6 +12548,18 @@
             "description": "Filter matching orders"
           },
           {
+            "name": "awaiting_check_in",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only guests who are expected and not checked in yet",
+              "default": false,
+              "title": "Awaiting Check In"
+            },
+            "description": "Only guests who are expected and not checked in yet"
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,

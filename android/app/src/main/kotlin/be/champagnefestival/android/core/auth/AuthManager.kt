@@ -40,27 +40,45 @@ constructor(
     private val oidcConfig: OidcConfig,
     private val oidcDiscovery: OidcServiceConfigurationDiscovery
 ) {
-    private val authService = AuthorizationService(
-        context,
-        AppAuthConfiguration.Builder().setConnectionBuilder(OidcConnectionBuilder).build()
-    )
+    // Looks up the installed browsers, which only a sign-in, refresh or sign-out needs.
+    private val authService by lazy {
+        AuthorizationService(
+            context,
+            AppAuthConfiguration.Builder().setConnectionBuilder(OidcConnectionBuilder).build()
+        )
+    }
     private val refreshMutex = Mutex()
     private val configMutex = Mutex()
     private var cachedConfiguration: Pair<String, AuthorizationServiceConfiguration>? = null
 
-    @Volatile
-    private var authState: AuthState =
+    // Decrypting takes about 100 ms, so the app starts this early on a background thread ([restoreSession]).
+    private val restoredState by lazy {
         secureSessionStore.readAuthStateJson()?.let { json ->
             runCatching { AuthState.jsonDeserialize(json) }.getOrNull()
         } ?: AuthState()
+    }
 
-    private val _loggedIn = MutableStateFlow(authState.accessToken)
-    val loggedIn: StateFlow<String?> = _loggedIn.asStateFlow()
+    @Volatile
+    private var newState: AuthState? = null
+
+    private var authState: AuthState
+        get() = newState ?: restoredState
+        set(value) {
+            newState = value
+        }
+
+    private val _loggedIn by lazy { MutableStateFlow(authState.accessToken) }
+    val loggedIn: StateFlow<String?> get() = _loggedIn.asStateFlow()
 
     private val _loginError = MutableStateFlow<Throwable?>(null)
 
     /** Why the last sign-in failed after the browser returned, or null. */
     val loginError: StateFlow<Throwable?> = _loginError.asStateFlow()
+
+    /** Reads the stored session. Whoever asks for the session before this is done waits for it. */
+    fun restoreSession() {
+        _loggedIn.value
+    }
 
     suspend fun startLogin(activity: Activity): Result<Unit> {
         _loginError.value = null

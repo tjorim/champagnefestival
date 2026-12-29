@@ -7,6 +7,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -33,7 +34,7 @@ class EditionRepositoryTest {
     }
 
     @Test
-    fun `getActiveEdition scopes the request to festival editions`() = runTest {
+    fun `getActiveEdition asks for the nearest edition of any type`() = runTest {
         server.enqueue(MockResponse.Builder().body(sampleEditionJson()).build())
 
         val result = repository.getActiveEdition()
@@ -44,7 +45,7 @@ class EditionRepositoryTest {
         val request = server.takeRequest()
         assertEquals("GET", request.method)
         assertEquals("/api/editions/active", request.url.encodedPath)
-        assertEquals("festival", request.url.queryParameter("edition_type"))
+        assertNull(request.url.queryParameter("edition_type"))
     }
 
     private fun sampleEditionJson(): String =
