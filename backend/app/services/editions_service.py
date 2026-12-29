@@ -50,6 +50,7 @@ from app.schemas import (
 from app.services import edition_artwork
 from app.services.audit_service import write_audit_entry
 from app.services.public_render_cache import notify_render_cache_invalidate
+from app.services.record_revision import edition_revision, ensure_revision
 from app.services.serializers import edition_to_out, event_to_summary_out, venue_to_out
 
 logger = logging.getLogger(__name__)
@@ -467,8 +468,26 @@ async def create_edition(
 
 
 async def apply_edition_update(
-    db: AsyncSession, edition: Edition, body: EditionUpdate, *, actor: str, request_id: str | None = None
+    db: AsyncSession,
+    edition: Edition,
+    body: EditionUpdate,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> EditionOut | EditionPublicOut:
+    if expected_revision is not None:
+        # One ordered lock over this edition and every current one, which `supersede_current_editions` may lock
+        # below, so two updates cannot wait for each other.
+        await db.execute(
+            select(Edition.id)
+            .where(or_(Edition.id == edition.id, Edition.is_current.is_(True)))
+            .order_by(Edition.id)
+            .with_for_update()
+        )
+        edition = await _lock_edition(db, edition.id)
+        ensure_revision(edition_revision(edition), expected_revision)
+
     if "co_organizer_organization_id" in body.model_fields_set:
         await validate_co_organizer(db, body.co_organizer_organization_id)
         edition.co_organizer_organization_id = body.co_organizer_organization_id
@@ -618,12 +637,23 @@ async def clear_edition_artwork(
     return await _commit_artwork_change(db, edition, slot, operation="clear", actor=actor, request_id=request_id)
 
 
-async def delete_edition(db: AsyncSession, edition: Edition, *, actor: str, request_id: str | None = None) -> dict:
+async def delete_edition(
+    db: AsyncSession,
+    edition: Edition,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
+) -> dict:
     edition_id = edition.id
     await edition_artwork.lock(db)
     # Re-read under the lock: an upload that committed after the caller loaded `edition` must have
     # its new file retired too, not the stale URL.
+    if expected_revision is not None:
+        # The events go with the edition, so hold them too: a new one waits for the edition's own lock.
+        await db.execute(select(Event.id).where(Event.edition_id == edition_id).order_by(Event.id).with_for_update())
     edition = await _lock_edition(db, edition_id)
+    ensure_revision(edition_revision(edition), expected_revision)
     from app.models import EditionPollQuestion
     from app.services.errors import ApiHTTPException
 

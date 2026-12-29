@@ -44,6 +44,7 @@ from app.services.live import mapping as live_mapping
 from app.services.live import notify_live_event
 from app.services.member_registration import verified_member
 from app.services.outbox_service import enqueue_registration_confirmation
+from app.services.record_revision import ensure_registration_revision, ensure_revision, registration_revision
 from app.services.serializers import registration_to_checkin_out, registration_to_out
 from app.services.users_service import get_or_create_user, verified_email_from_claims
 from app.services.visitor_session import actor_for_user
@@ -506,6 +507,7 @@ async def apply_registration_update(
     *,
     actor: str,
     request_id: str | None = None,
+    expected_revision: str | None = None,
     clear_amount_due: bool = False,
     commit: bool = True,
     from_poll: bool = False,
@@ -531,6 +533,8 @@ async def apply_registration_update(
             .execution_options(populate_existing=True)
         )
     ).scalar_one()
+
+    ensure_revision(registration_revision(registration), expected_revision)
 
     if registration.poll_question_id and not from_poll:
         for field in ("guest_count", "status", "person_id"):
@@ -735,9 +739,15 @@ async def apply_registration_update(
 
 
 async def delete_registration(
-    db: AsyncSession, registration: Registration, *, actor: str, request_id: str | None = None
+    db: AsyncSession,
+    registration: Registration,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> dict:
     await inventory.lock_event(db, registration.event_id)
+    await ensure_registration_revision(db, registration.id, expected_revision)
     from app.services.stamp_cards_service import guard_registration_history
 
     await guard_registration_history(db, registration.id)

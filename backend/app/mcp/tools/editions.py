@@ -87,6 +87,7 @@ class EditionsTools(McpBackendBase):
     async def update_edition(
         self,
         edition_id: str,
+        expected_revision: str,
         year: int | None = None,
         month: str | None = None,
         venue_id: str | None = None,
@@ -107,12 +108,16 @@ class EditionsTools(McpBackendBase):
         replace it; its order is the public listing order. ``co_organizer_organization_id``
         has no natural "clear" value, so pass ``clear_co_organizer=True`` to unset it.
         Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_edition`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_editions.update_edition(
             self.session_factory,
             self._actor(),
             edition_id,
+            expected_revision=expected_revision,
             year=year,
             month=month,
             venue_id=venue_id,
@@ -124,10 +129,16 @@ class EditionsTools(McpBackendBase):
             published=published,
         )
 
-    async def delete_edition(self, edition_id: str) -> dict:
-        """Delete an edition. Requires the ``admin`` role."""
+    async def delete_edition(self, edition_id: str, expected_revision: str) -> dict:
+        """Delete an edition. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_edition`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_editions.delete_edition(self.session_factory, self._actor(), edition_id)
+        return await mcp_admin_editions.delete_edition(
+            self.session_factory, self._actor(), edition_id, expected_revision=expected_revision
+        )
 
     async def create_event(
         self,
@@ -192,6 +203,7 @@ class EditionsTools(McpBackendBase):
     async def update_event(
         self,
         event_id: str,
+        expected_revision: str,
         edition_id: str | None = None,
         title_nl: str | None = None,
         title_fr: str | None = None,
@@ -223,12 +235,16 @@ class EditionsTools(McpBackendBase):
         Titles and descriptions are per language (``title_nl``/``title_fr``/``title_en``,
         ``description_*``); the Dutch text must be kept, and an empty
         string clears a translation. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_event`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
         """
         self._require_admin()
         return await mcp_admin_events.update_event(
             self.session_factory,
             self._actor(),
             event_id,
+            expected_revision=expected_revision,
             edition_id=edition_id,
             title_nl=title_nl,
             title_fr=title_fr,
@@ -359,10 +375,16 @@ class EditionsTools(McpBackendBase):
         self._require_admin()
         return await mcp_admin_product_categories.delete_product_category(self.session_factory, self._actor(), key)
 
-    async def delete_event(self, event_id: str) -> dict:
-        """Delete an event. Requires the ``admin`` role."""
+    async def delete_event(self, event_id: str, expected_revision: str) -> dict:
+        """Delete an event. Requires the ``admin`` role.
+
+        ``expected_revision`` is the ``revision`` that ``get_event`` returned.
+        When the record changed since, nothing is written and the answer is ``outcome: "revision_conflict"`` with the ``current`` record.
+        """
         self._require_admin()
-        return await mcp_admin_events.delete_event(self.session_factory, self._actor(), event_id)
+        return await mcp_admin_events.delete_event(
+            self.session_factory, self._actor(), event_id, expected_revision=expected_revision
+        )
 
     async def create_product(
         self,

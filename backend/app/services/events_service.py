@@ -29,6 +29,7 @@ from app.services import event_categories_service
 from app.services.audit_service import write_audit_entry
 from app.services.errors import ApiHTTPException, ServiceError, to_http_exception
 from app.services.public_render_cache import notify_render_cache_invalidate
+from app.services.record_revision import ensure_revision, event_revision
 from app.services.serializers import event_to_summary_out
 
 TEXT_FIELDS = (
@@ -189,7 +190,13 @@ async def create_event(db: AsyncSession, *, body: EventCreate, actor: str, reque
 
 
 async def apply_event_update(
-    db: AsyncSession, event: Event, body: EventUpdate, *, actor: str, request_id: str | None = None
+    db: AsyncSession,
+    event: Event,
+    body: EventUpdate,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> EventOut:
     locked_event = (
         await db.execute(
@@ -203,6 +210,7 @@ async def apply_event_update(
     if locked_event is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found.")
     event = locked_event
+    ensure_revision(event_revision(event), expected_revision)
     edition = event.edition
 
     if "edition_id" in body.model_fields_set and body.edition_id is not None:
@@ -295,9 +303,26 @@ async def apply_event_update(
     return event_to_summary_out(event, include_edition=True)
 
 
-async def delete_event(db: AsyncSession, event: Event, *, actor: str, request_id: str | None = None) -> dict:
+async def delete_event(
+    db: AsyncSession,
+    event: Event,
+    *,
+    actor: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
+) -> dict:
     event_id = event.id
     await db.execute(select(Event.id).where(Event.id == event_id).with_for_update())
+    if expected_revision is not None:
+        current = await db.scalar(
+            select(Event)
+            .where(Event.id == event_id)
+            .options(selectinload(Event.products))
+            .execution_options(populate_existing=True)
+        )
+        if current is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found.")
+        ensure_revision(event_revision(current), expected_revision)
     if (await db.execute(select(Layout.id).where(Layout.event_id == event_id).limit(1))).first():
         raise HTTPException(409, "Remove the event's floor plans before deleting it.")
     from app.models import EditionPollQuestion

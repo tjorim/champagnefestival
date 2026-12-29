@@ -32,9 +32,10 @@ from fastmcp.server.transforms.search import BM25SearchTransform
 from fastmcp.tools.base import Tool
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.core.config import settings
 from app.mcp.auth import build_keycloak_auth as build_keycloak_auth
 from app.mcp.capabilities import tool_annotations, tool_auth
-from app.mcp.middleware import ToolFailureMiddleware, without_body_validation_payload
+from app.mcp.middleware import ToolFailureMiddleware, rate_limiting, without_body_validation_payload
 from app.mcp.tools.content import ContentTools
 from app.mcp.tools.editions import EditionsTools
 from app.mcp.tools.event_day import EventDayTools
@@ -138,8 +139,10 @@ def create_mcp_server(
             "tables, layouts, areas, FAQ, settings, organizations, people, members, volunteers, "
             "registrations, and the audit trail. Most tools are hidden: describe what you "
             "need to search_tools, then run the tool it returns with call_tool (name plus "
-            "arguments). Only tools your role may use are returned. whoami and "
-            "get_current_edition are always available directly."
+            "arguments). Only tools your role and scopes allow are returned. whoami and "
+            "get_current_edition are always available directly. Updates and deletes of editions, "
+            "events, layouts, tables, areas and registrations, and payments, take the `revision` "
+            "you read as `expected_revision`; a stale one changes nothing and returns the current record."
         ),
         auth=auth,
         version=APP_VERSION,
@@ -149,7 +152,10 @@ def create_mcp_server(
         # that way — e.g. a raw driver `IntegrityError` — which would otherwise
         # have their full str() (SQL, row contents) embedded in the tool result.
         mask_error_details=True,
-        middleware=[ToolFailureMiddleware(search_tool_name=SEARCH_TOOL_NAME, call_tool_name=CALL_TOOL_NAME)],
+        middleware=[
+            *([rate_limiting()] if settings.rate_limit_enabled else []),
+            ToolFailureMiddleware(search_tool_name=SEARCH_TOOL_NAME, call_tool_name=CALL_TOOL_NAME),
+        ],
         transforms=[
             BM25SearchTransform(
                 max_results=10,

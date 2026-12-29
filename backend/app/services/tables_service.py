@@ -27,6 +27,7 @@ from app.services.idempotency import (
 )
 from app.services.live import mapping as live_mapping
 from app.services.live import notify_live_event
+from app.services.record_revision import ensure_revision, table_revision
 from app.services.serializers import table_to_out
 
 logger = logging.getLogger(__name__)
@@ -201,6 +202,7 @@ async def update_table(
     table_id: str,
     body: TableUpdate,
     request_id: str | None = None,
+    expected_revision: str | None = None,
 ) -> TableOut:
     t = (
         await db.execute(
@@ -212,6 +214,7 @@ async def update_table(
     ).scalar_one_or_none()
     if t is None:
         raise NotFoundError(f"Table '{table_id}' not found.")
+    ensure_revision(table_revision(t), expected_revision)
 
     # All fields in TableUpdate are Optional[…], so an absent key and an
     # explicit null both arrive here as None and are simply skipped.  Only
@@ -265,7 +268,14 @@ async def update_table(
     return table_to_out(t, registration_ids)
 
 
-async def delete_table(db: AsyncSession, *, actor: str, table_id: str, request_id: str | None = None) -> dict:
+async def delete_table(
+    db: AsyncSession,
+    *,
+    actor: str,
+    table_id: str,
+    request_id: str | None = None,
+    expected_revision: str | None = None,
+) -> dict:
     t = (
         await db.execute(
             select(Table)
@@ -276,6 +286,7 @@ async def delete_table(db: AsyncSession, *, actor: str, table_id: str, request_i
     ).scalar_one_or_none()
     if t is None:
         raise NotFoundError(f"Table '{table_id}' not found.")
+    ensure_revision(table_revision(t), expected_revision)
     regs = await db.execute(select(Registration.id).where(allocated_registration_filter([table_id])).limit(1))
     if regs.scalars().first() is not None:
         raise ConflictError(

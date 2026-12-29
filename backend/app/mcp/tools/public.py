@@ -13,10 +13,10 @@ class PublicTools(McpBackendBase):
     """Public tools: no authentication needed."""
 
     async def whoami(self) -> dict:
-        """Return the caller's resolved identity: auth source, subject, and effective role.
+        """Return the caller's resolved identity: auth source, subject, effective role and MCP scopes.
 
         No authentication required — an unauthenticated caller gets
-        ``{"auth_source": "none", "subject": None, "role": "public"}``. Never
+        ``{"auth_source": "none", "subject": None, "role": "public", "scopes": []}``. Never
         exposes token material (the bearer token itself, or raw JWT claims).
         """
         auth_source = self._auth_source()
@@ -24,6 +24,7 @@ class PublicTools(McpBackendBase):
             "auth_source": auth_source,
             "subject": self._actor() if auth_source != "none" else None,
             "role": self._resolve_role(),
+            "scopes": self._mcp_scopes(),
         }
 
     async def get_current_edition(self) -> dict:

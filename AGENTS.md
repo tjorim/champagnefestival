@@ -245,8 +245,16 @@ of `tjorim/apps` as follows:
 - `backend/tests/mcp/test_mcp_http_parity.py` compares HTTP and MCP on one synthetic edition: counts, order lines, denied
   roles, and the audit, live events and retries of a check-in. Extend it when both interfaces get a new shared read or write.
 - Creates that clients retry use `backend/app/services/idempotency.py`; every write has a decision in `docs/retry-safety.md`.
+- Scopes `champagnefestival:mcp:read` and `champagnefestival:mcp:write` follow the tool's effect in the capability registry,
+  for listing, search and calls; roles still apply, and integration keys carry both. Keycloak
+  issues them as realm defaults (tjorim/apps#412).
+- MCP updates and deletes of editions, events, layouts, tables, areas and registrations, and payments, require
+  `expected_revision` (`backend/app/services/record_revision.py`): the service compares it under the row lock, and a stale
+  one changes nothing and returns the current record. When you give such a record a new child table, add it there. New MCP
+  update and delete tools take a revision too.
+- MCP requests are rate limited per caller (`backend/app/mcp/middleware.py`).
 - MCP accepts OAuth tokens only with `MCP_RESOURCE_URL` as audience (#1216 tracks the rollout).
-- Not met yet: read/write scopes and revision-checked writes (#1889).
+- Not met yet (#1889): revisions on the other MCP update and delete tools.
 
 ## Testing
 

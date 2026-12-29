@@ -88,6 +88,21 @@ def as_value_error(exc: HTTPException | ServiceError) -> MCPToolError:
     return MCPToolError(detail)
 
 
+def revision_conflict(current: dict) -> dict:
+    """The answer to a write whose ``expected_revision`` is stale: nothing changed, and this is the record now.
+
+    A result rather than an error, so the caller gets the record to decide on, and guest data stays out of error logs.
+    """
+    return {
+        "outcome": "revision_conflict",
+        "message": (
+            "Nothing was changed: the record is no longer the one you read. Check that the change still applies to "
+            "`current`, then call again with its `revision`."
+        ),
+        "current": current,
+    }
+
+
 async def get_current_edition_obj(db: Any, edition_type: str | None = "festival") -> Edition | None:
     """Return the current edition that is on now or next upcoming, or None.
 

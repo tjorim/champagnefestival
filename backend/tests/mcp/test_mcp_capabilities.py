@@ -16,6 +16,7 @@ from fastmcp.server.auth import AccessToken, AuthContext, run_auth_checks
 
 from app.mcp.capabilities import (
     MCP_CAPABILITY_CONTRACT_VERSION,
+    MCP_WRITE_SCOPE,
     PUBLIC_TOOL_NAMES,
     ROLE_ADMIN,
     ROLE_PUBLIC,
@@ -170,13 +171,15 @@ async def test_registered_tools_enforce_role_aware_component_authorization():
             token=AccessToken(
                 token="test-token",
                 client_id="test-client",
-                scopes=[],
+                scopes=[MCP_WRITE_SCOPE],
                 claims={"realm_access": {"roles": roles}},
             ),
             component=tools[tool_name],
         )
 
-    assert tools["whoami"].auth is None
+    whoami_auth = tools["whoami"].auth
+    assert whoami_auth is not None
+    assert await run_auth_checks(whoami_auth, context("whoami", []))
 
     volunteer_auth = tools["find_guest"].auth
     assert volunteer_auth is not None
@@ -201,7 +204,7 @@ async def test_integration_client_management_requires_interactive_admin():
             token=AccessToken(
                 token="test-token",
                 client_id="test-client",
-                scopes=[],
+                scopes=[MCP_WRITE_SCOPE],
                 claims={
                     "azp": "champagnefestival",
                     "realm_access": {"roles": [ROLE_ADMIN]},

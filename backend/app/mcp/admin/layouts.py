@@ -10,10 +10,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.mcp.utils import MCPToolError, dump_response, validate_with_schema
+from app.mcp.utils import MCPToolError, dump_response, revision_conflict, validate_with_schema
 from app.schemas import LayoutBulkCreate, LayoutCopyCreate, LayoutCreate, LayoutRevisionSaveRequest
 from app.services import layout_revisions_service, layouts_service
-from app.services.errors import ServiceError
+from app.services.errors import RevisionConflictError, ServiceError
+from app.services.record_revision import layout_revisions
 
 
 async def create_layout(
@@ -89,27 +90,43 @@ async def list_layouts(
     event_id: str | None = None,
 ) -> dict:
     async with session_factory() as db:
-        return {
-            "layouts": dump_response(
-                await layouts_service.list_layouts(db, edition_id=edition_id, room_id=room_id, event_id=event_id)
+        ids = [
+            layout.id
+            for layout in await layouts_service.list_layouts(
+                db, edition_id=edition_id, room_id=room_id, event_id=event_id
             )
-        }
+        ]
+        # Before the payload, so a change in between can only make the revision older than what is returned.
+        revisions = await layout_revisions(db, ids)
+        layouts = dump_response(
+            await layouts_service.list_layouts(db, edition_id=edition_id, room_id=room_id, event_id=event_id)
+        )
+        return {"layouts": [{**item, "revision": revisions.get(item["id"])} for item in layouts]}
 
 
 async def get_layout(session_factory: Any, layout_id: str, include_tables: bool = False) -> dict:
     async with session_factory() as db:
         try:
-            return dump_response(await layouts_service.get_layout(db, layout_id, include_tables=include_tables))
+            revision = (await layout_revisions(db, {layout_id})).get(layout_id)
+            payload = await layouts_service.get_layout(db, layout_id, include_tables=include_tables)
+            return {**dump_response(payload), "revision": revision}
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
 
 
-async def delete_layout(session_factory: Any, actor: str, layout_id: str) -> dict:
+async def delete_layout(
+    session_factory: Any, actor: str, layout_id: str, *, expected_revision: str | None = None
+) -> dict:
     async with session_factory() as db:
         try:
-            return await layouts_service.delete_layout(db, actor=actor, layout_id=layout_id)
+            return await layouts_service.delete_layout(
+                db, actor=actor, layout_id=layout_id, expected_revision=expected_revision
+            )
+        except RevisionConflictError:
+            pass
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
+    return revision_conflict(await get_layout(session_factory, layout_id, include_tables=True))
 
 
 async def save_layout_revision(
@@ -180,17 +197,22 @@ async def restore_layout_revision(
     revision_number: int,
     *,
     resolve_allocations: bool = False,
+    expected_revision: str | None = None,
 ) -> dict:
     async with session_factory() as db:
         try:
-            return dump_response(
-                await layout_revisions_service.restore_layout_revision(
-                    db,
-                    actor=actor,
-                    layout_id=layout_id,
-                    revision_number=revision_number,
-                    resolve_allocations=resolve_allocations,
-                )
+            await layout_revisions_service.restore_layout_revision(
+                db,
+                actor=actor,
+                layout_id=layout_id,
+                revision_number=revision_number,
+                resolve_allocations=resolve_allocations,
+                expected_revision=expected_revision,
             )
+            conflict = False
+        except RevisionConflictError:
+            conflict = True
         except ServiceError as exc:
             raise MCPToolError(str(exc)) from exc
+    layout = await get_layout(session_factory, layout_id, include_tables=True)
+    return revision_conflict(layout) if conflict else layout

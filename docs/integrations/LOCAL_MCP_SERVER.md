@@ -208,6 +208,41 @@ Both resolve through the same role-tier logic (`ChampagneFestivalMcpBackend._res
 so every tool's authorization behaves identically regardless of which credential type made
 the call. Bearer JWT roles are read from the `realm_access.roles` claim in the Keycloak-issued token, while managed integration-key roles are supplied as fixed synthesized claims (`{"realm_access": {"roles": [allowed_role]}}` and `auth_source: "integration"`) by `IntegrationKeyTokenVerifier`.
 
+### Read and write scopes
+
+Two OAuth scopes narrow what a Keycloak token may do; roles still apply on top:
+
+| Scope | Grants |
+| --- | --- |
+| `champagnefestival:mcp:read` | Tools with effect `read` |
+| `champagnefestival:mcp:write` | Every tool, reads included |
+
+The check follows the tool's effect in `app/mcp/capabilities.py` and applies to listing, `search_tools` and calls, also
+through `call_tool`. A token with neither scope gets 403 `insufficient_scope`. An integration key carries both: its role
+is its limit.
+
+The Champagnefestival realm issues both scopes by default (tjorim/apps#412). Tokens from before that carry neither, so
+reconnect an assistant that gets the 403; `whoami` then lists both under `scopes`.
+
+### Conflict-safe writes
+
+Updates and deletes of editions, events, tables, areas and registrations, `delete_layout`, `restore_layout_revision` and
+`create_payment_transaction` require `expected_revision`: the `revision` the matching read returned. It is an opaque hash
+of the record's content (`app/services/record_revision.py`), including the rows that go with it: an edition's lineup and
+events, an event's products and questions, a layout's tables, areas and allocations, a booking's order and allocations.
+The service compares it under the row lock. When it is stale, nothing is written and the tool returns:
+
+```json
+{"outcome": "revision_conflict", "message": "Nothing was changed: ...", "current": {"id": "...", "revision": "..."}}
+```
+
+`check_in` takes no revision: it only sets attendance, and a repeat converges. The HTTP routes do not check a revision.
+
+### Rate limits
+
+Each caller (the token's subject) may send 4 MCP requests per second with bursts up to 240, unless `RATE_LIMIT_ENABLED`
+is off. A call through `call_tool` counts as two. An integration key also keeps its own limit per minute.
+
 ### Managed integration clients
 
 For long-running automation (e.g. a Home Assistant integration or a scheduled script) that
@@ -293,7 +328,7 @@ Every failed tool call reaches the agent as a tool error it can act on (`app/mcp
 
 | Failure | What the agent sees |
 | --- | --- |
-| Unknown tool, or one outside the caller's role (direct or via `call_tool`) | `Unknown tool 'x'. Use search_tools …` — the same text either way, so a restricted tool's existence is not revealed |
+| Unknown tool, or one outside the caller's role or scopes (direct or via `call_tool`) | `Unknown tool 'x'. Use search_tools …` — the same text either way, so a restricted tool's existence is not revealed |
 | Invalid arguments | `Invalid arguments for 'x': field: reason …` — field paths and constraint messages only, never the submitted values |
 | Domain error (`MCPToolError`) | The sanitized message, unchanged |
 | Anything unexpected | `Tool 'x' failed unexpectedly (ExceptionType) … request id <id>` — no exception details |

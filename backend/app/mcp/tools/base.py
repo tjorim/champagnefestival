@@ -7,7 +7,7 @@ from typing import Any
 from fastmcp.server.dependencies import get_access_token
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.mcp.capabilities import ROLE_ADMIN, ROLE_PUBLIC, ROLE_VOLUNTEER
+from app.mcp.capabilities import MCP_READ_SCOPE, MCP_WRITE_SCOPE, ROLE_ADMIN, ROLE_PUBLIC, ROLE_VOLUNTEER
 
 
 class McpBackendBase:
@@ -75,6 +75,11 @@ class McpBackendBase:
         claims: dict[str, Any] = getattr(token, "claims", {})
         sub = claims.get("sub")
         return str(sub) if sub is not None else "anonymous"
+
+    def _mcp_scopes(self) -> list[str]:
+        """Return this app's MCP scopes on the current token (see ``app.mcp.capabilities``)."""
+        scopes = getattr(get_access_token(), "scopes", None) or []
+        return [scope for scope in (MCP_READ_SCOPE, MCP_WRITE_SCOPE) if scope in scopes]
 
     def _auth_source(self) -> str:
         """Return ``'keycloak'``, ``'integration'``, or ``'none'`` for the current caller.
