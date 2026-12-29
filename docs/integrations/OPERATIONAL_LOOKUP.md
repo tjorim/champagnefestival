@@ -75,3 +75,35 @@ See the [registration scope decision](../decisions/tanstack-db.md#registration-s
   fuzzy numeric matching.
 - `get_table_order_summary(table_id?, table_reference?)` accepts a visible
   reference and returns candidates instead of auto-selecting ambiguous matches.
+
+## Count Semantics
+
+The counts that several interfaces report come from
+`backend/app/services/attendance_summary.py`. `backend/tests/mcp/test_mcp_http_parity.py`
+compares them over HTTP and MCP on one synthetic edition.
+
+| Interface | Scope | Counts |
+|---|---|---|
+| `GET /api/events/checkin-stats` (volunteer) | One edition, or all | Guests per event: expected and checked in |
+| `GET /api/registrations/stats` (admin) | All editions | Guests per event as above. The list facets (`all`, `festival`, `active`, ...) count registrations, canceled ones included, because the list shows them |
+| `GET /api/editions/stats` (admin) | Each edition | Registrations, guests, guests checked in, and money |
+| MCP `get_check_in_summary` (volunteer) | One edition, by default the current festival | `total_guests`, `checked_in`, `not_checked_in` and `events` count guests; `*_registrations` and `straps_issued` count registrations |
+| MCP `get_champagne_delivery_summary` (volunteer) | One edition, by default the current festival | Order lines and bottles in the category `champagne` |
+| MCP `get_undelivered_champagne_by_table` (volunteer) | One edition, by default the current festival | Undelivered lines and bottles per table |
+| MCP `get_table_seating` (volunteer) | One table, or the current festival | Per table: `guest_count` counts guests, `checked_in_count` counts registrations |
+
+- Unless the table says otherwise, a canceled registration counts nowhere, also not
+  its undelivered order lines. Pending and confirmed registrations both count.
+- A strap is recorded once per registration, not per guest.
+- A line is delivered when its delivered quantity equals the ordered quantity.
+
+Intended differences:
+
+- HTTP has no aggregated delivery endpoint; clients read the order lines.
+- `get_undelivered_champagne_by_table` leaves out registrations without a table and
+  lists a registration with several tables under its first table only.
+- Reads of one registration, and the lists of registrations, include canceled ones and
+  return `status`.
+- MCP `check_in` needs the `admin` role and uses the admin registration update. The
+  volunteer HTTP check-in does the same transition, live event and retry handling, but
+  its audit details name the source (`volunteer_search`) instead of the new value.

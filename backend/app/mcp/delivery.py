@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.mcp.utils import get_current_edition_obj, order_item_dict
 from app.models import Edition, Registration, Table
+from app.services.attendance_summary import ATTENDING
 
 
 async def get_champagne_delivery_summary(session_factory: Any, edition_id: str | None = None) -> dict:
@@ -30,7 +31,7 @@ async def get_champagne_delivery_summary(session_factory: Any, edition_id: str |
         if not event_ids:
             return {"edition_id": edition.id, "products": [], "message": "No events found in this edition."}
 
-        regs_result = await db.execute(select(Registration).where(Registration.event_id.in_(event_ids)))
+        regs_result = await db.execute(select(Registration).where(Registration.event_id.in_(event_ids), ATTENDING))
         regs: list[Registration] = list(regs_result.scalars().all())
 
         product_stats: dict[str, dict] = {}
@@ -100,6 +101,7 @@ async def get_undelivered_champagne_by_table(session_factory: Any, edition_id: s
             select(Registration).where(
                 Registration.event_id.in_(event_ids),
                 Registration.table_id.isnot(None),
+                ATTENDING,
             )
         )
         regs: list[Registration] = list(regs_result.scalars().all())

@@ -12,16 +12,17 @@ from __future__ import annotations
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.auth import get_actor_id, require_admin, require_volunteer
 from app.db.session import get_db
-from app.models import Event, Registration
+from app.models import Event
 from app.schemas import EventCheckInStats, EventCreate, EventOut, EventUpdate, OrderQuestionList, OrderQuestionOut
 from app.services import events_service
 from app.services import organization_translation as translation
+from app.services.attendance_summary import list_event_attendance
 from app.services.serializers import event_to_summary_out
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -76,25 +77,14 @@ async def get_checkin_stats(
     going to show up. Kept separate from the public `/api/editions/active` payload (and from
     `EventOut`) since check-in progress is volunteer/admin-only information.
     """
-    stmt = (
-        select(
-            Registration.event_id,
-            Event.title.label("event_title"),
-            func.coalesce(func.sum(Registration.guest_count), 0).label("total"),
-            func.coalesce(func.sum(Registration.guest_count).filter(Registration.checked_in_at.is_not(None)), 0).label(
-                "checked_in"
-            ),
-        )
-        .join(Event, Event.id == Registration.event_id)
-        .where(Registration.status != "cancelled")
-        .group_by(Registration.event_id, Event.id)
-    )
-    if edition_id is not None:
-        stmt = stmt.where(Event.edition_id == edition_id)
-    rows = (await db.execute(stmt)).all()
     return [
-        {"event_id": row.event_id, "event_title": row.event_title, "total": row.total, "checked_in": row.checked_in}
-        for row in rows
+        {
+            "event_id": event.event_id,
+            "event_title": event.event_title,
+            "total": event.guests,
+            "checked_in": event.guests_checked_in,
+        }
+        for event in await list_event_attendance(db, edition_id)
     ]
 
 

@@ -603,22 +603,7 @@ class TestGetCheckInSummary:
             result = await backend.get_check_in_summary()
         assert "message" in result
 
-    @pytest.mark.anyio
-    async def test_returns_check_in_counts(self):
-        ev = make_event(event_date=date(2099, 3, 21))
-        edition = make_edition(events=[ev])
-        reg1 = make_registration(reg_id="reg-1", guest_count=2, checked_in=True, strap_issued=True)
-        reg2 = make_registration(reg_id="reg-2", guest_count=3, checked_in=False)
-        db = make_db_execute([[edition], [reg1, reg2]])
-        backend = ChampagneFestivalMcpBackend(make_session_factory(db))
-        token = make_access_token(["volunteer"])
-        with patch.object(mcp_base_module, "get_access_token", return_value=token):
-            result = await backend.get_check_in_summary()
-        assert result["total_registrations"] == 2
-        assert result["checked_in"] == 1
-        assert result["not_checked_in"] == 1
-        assert result["total_guests"] == 5
-        assert result["straps_issued"] == 1
+    # The counts run in SQL: tests/mcp/test_mcp_http_parity.py checks them against the HTTP endpoints.
 
 
 # ---------------------------------------------------------------------------
