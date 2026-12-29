@@ -2,8 +2,15 @@ build:
   maxIssues: 0
 
 complexity:
+  CyclomaticComplexMethod:
+    ignoreSimpleWhenEntries: true
   LongMethod:
     active: false
+  # A composable takes its state and callbacks as parameters, and splits into private parts.
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    ignorePrivate: true
 
 exceptions:
   TooGenericExceptionCaught:

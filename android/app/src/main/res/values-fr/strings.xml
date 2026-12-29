@@ -1,7 +1,5 @@
 <resources>
     <string name="app_name">Champagnefestival</string>
-    <string name="search_guest_label">Rechercher un invité, e-mail, table, événement ou commande</string>
-    <string name="search_guest_idle_message">Recherchez par invité, e-mail, table, événement ou détail de commande.</string>
 
     <string name="back_content_description">Retour</string>
     <string name="retry_button">Réessayer</string>
@@ -11,55 +9,29 @@
     <string name="error_network_unavailable">Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.</string>
     <string name="error_certificate_untrusted">Le certificat du serveur n\'a pas pu être vérifié. Veuillez mettre à jour l\'application.</string>
     <string name="error_unauthorized">Ce QR code n\'est pas valide. Recherchez l\'invité par son nom.</string>
-    <string name="error_no_active_edition">Aucune édition du festival n\'est en cours ou à venir pour le moment.</string>
+    <string name="error_no_active_edition">Aucune édition n\'est en cours ou à venir pour le moment.</string>
     <string name="error_server">Le serveur a rejeté la demande. Veuillez réessayer.</string>
     <string name="error_unknown">Une erreur s\'est produite. Veuillez réessayer.</string>
 
     <string name="settings_title">Paramètres</string>
-    <string name="settings_oidc_config_format">Configuration OIDC : %1$s</string>
-    <string name="settings_app_version_format">Version de l\'application : %1$s</string>
-    <string name="settings_biometric_lock_label">Exiger le déverrouillage biométrique</string>
     <string name="settings_logout_button">Déconnexion</string>
     <string name="settings_api_base_url_label">URL de base de l\'API</string>
     <string name="settings_api_base_url_error">L\'URL doit commencer par http:// ou https://</string>
-    <string name="settings_api_base_url_default_format">URL de base par défaut : %1$s</string>
     <string name="settings_api_base_url_save_button">Enregistrer l\'URL de base</string>
     <string name="settings_api_base_url_reset_button">Réinitialiser l\'URL de base</string>
     <string name="settings_privacy_and_deletion_options">Confidentialité et options de suppression</string>
 
-    <string name="lookup_title">Recherche d\'invités</string>
-    <string name="lookup_no_results">Aucune réservation ne correspond à votre recherche.</string>
-    <string name="lookup_summary_title">Résumé du jour</string>
-    <string name="lookup_summary_guests_format">Invités dans les résultats : %1$d</string>
-    <string name="lookup_summary_checked_in_format">Enregistrés : %1$d</string>
-    <string name="lookup_summary_undelivered_format">Articles non livrés : %1$d</string>
-    <string name="lookup_guest_count_format">Convives : %1$d</string>
 
-    <string name="registration_table_format">Table : %1$s</string>
-    <string name="registration_table_unassigned">Non attribuée</string>
     <string name="registration_checked_in_label">Enregistré</string>
-    <string name="registration_pending_checkin_label">En attente d\'enregistrement</string>
-    <string name="registration_all_delivered_label">Tous les articles livrés</string>
-    <string name="registration_pending_delivery_format">Articles en attente de livraison : %1$d</string>
 
-    <string name="checkin_result_title">Résultat de l\'enregistrement</string>
     <string name="checkin_already_in_title">Déjà enregistré</string>
     <string name="checkin_complete_title">Enregistrement réussi</string>
-    <string name="checkin_just_now_fallback">Enregistré à l\'instant</string>
-    <string name="checkin_continue_button">Continuer</string>
     <string name="checkin_queued_title">Enregistré pour plus tard</string>
     <string name="checkin_queued_subtitle">Pas de connexion pour le moment — cet enregistrement sera synchronisé automatiquement dès que vous serez de nouveau en ligne.</string>
 
-    <string name="registration_detail_title">Détails de la réservation</string>
-    <string name="registration_party_size_format">Nombre de convives : %1$d</string>
-    <string name="registration_status_format">Statut : %1$s</string>
     <string name="registration_not_checked_in_label">Pas encore enregistré</string>
     <string name="registration_strap_issued_label">Bracelet remis</string>
     <string name="registration_strap_not_issued_label">Bracelet non remis</string>
-    <string name="registration_notes_format">Notes : %1$s</string>
-    <string name="registration_check_in_button">Enregistrer</string>
-    <string name="registration_no_order_items">Aucun article commandé pour cet invité.</string>
-    <string name="registration_order_items_title">Articles commandés</string>
 
     <string name="lock_title">Champagnefestival est verrouillé</string>
     <string name="lock_continue_button">Continuer</string>
@@ -70,16 +42,10 @@
     <string name="lock_prompt_title">Déverrouiller Champagnefestival</string>
     <string name="lock_prompt_subtitle">Vérifiez votre identité pour continuer</string>
 
-    <string name="edition_title">Édition actuelle</string>
-    <string name="nav_scan_label">Scanner</string>
-    <string name="nav_lookup_label">Recherche</string>
     <string name="nav_settings_label">Paramètres</string>
-    <string name="edition_active_label">Édition actuelle</string>
-    <string name="edition_inactive_label">Pas l’édition actuelle</string>
     <string name="edition_no_events">Aucun événement disponible pour l\'édition active pour le moment.</string>
     <string name="edition_checkin_progress_format">%1$d / %2$d enregistrés</string>
 
-    <string name="scan_title">Scanner le QR code de l\'invité</string>
     <string name="scan_camera_permission_rationale">L\'accès à la caméra est requis pour scanner les codes d\'enregistrement des invités.</string>
     <string name="scan_grant_camera_button">Autoriser l\'accès à la caméra</string>
     <string name="scan_frame_instruction">Placez le QR code dans le cadre</string>
@@ -95,7 +61,6 @@
     <string name="scan_manual_entry_submit">Continuer</string>
     <string name="scan_manual_entry_cancel">Annuler</string>
 
-    <string name="login_title">Enregistrement bénévole</string>
     <string name="login_description">Connectez-vous avec votre compte du festival pour scanner les QR codes, enregistrer les invités et rechercher des réservations.</string>
     <string name="login_button">Se connecter</string>
 
@@ -103,16 +68,91 @@
     <string name="error_forbidden">Votre compte n\'a pas l\'accès bénévole.</string>
     <string name="error_registration_cancelled">Cette réservation est annulée. L\'invité ne peut pas être enregistré.</string>
     <string name="error_registration_not_found">Cette réservation n\'existe plus.</string>
+    <string name="error_stamp_reward_pending">Remettez d\'abord la récompense de la carte à tampons, puis enregistrez à nouveau l\'invité.</string>
+    <string name="error_stamp_card_not_set_up">Aucune carte à tampons n\'est configurée. Demandez à un administrateur d\'en choisir une, puis réessayez.</string>
     <string name="dismiss_button">Fermer</string>
     <plurals name="refused_check_ins_banner">
         <item quantity="one">%1$d enregistrement sauvegardé a été refusé par le serveur.</item>
         <item quantity="many">%1$d enregistrements sauvegardés ont été refusés par le serveur.</item>
         <item quantity="other">%1$d enregistrements sauvegardés ont été refusés par le serveur.</item>
     </plurals>
-    <string name="checkin_pending_item_format">À remettre : %1$d × %2$s</string>
     <string name="registration_issue_strap_button">Remettre le bracelet</string>
-    <string name="registration_order_item_delivered_format">Livré : %1$d / %2$d</string>
     <string name="registration_deliver_less_description">Livrer un de moins : %1$s</string>
     <string name="registration_deliver_more_description">Livrer un de plus : %1$s</string>
     <string name="scan_open_settings_button">Ouvrir les paramètres de l\'application</string>
+    <string name="content_language">fr</string>
+    <string name="nav_today_label">Accueil</string>
+    <string name="nav_guests_label">Invités</string>
+    <string name="nav_scan_label">Scanner</string>
+    <string name="nav_tables_label">Tables</string>
+    <string name="edition_type_bourse">Bourse</string>
+    <string name="edition_type_capsule_exchange">Échange de capsules</string>
+    <string name="edition_program_title">Programme</string>
+    <string name="edition_stat_inside">Enregistrés</string>
+    <string name="edition_stat_expected">Encore attendus</string>
+    <string name="edition_stat_total">Invités au total</string>
+    <string name="edition_scan_button">Scanner les invités</string>
+    <string name="guests_title">Invités</string>
+    <string name="guests_search_hint">Nom, e-mail, table ou commande</string>
+    <string name="guests_search_clear">Effacer la recherche</string>
+    <string name="guests_empty">Aucun invité trouvé.</string>
+    <string name="guests_search_all_events">Chercher dans tous les événements</string>
+    <string name="guests_all_events">Tous les événements</string>
+    <string name="guests_filter_awaiting">Non enregistrés</string>
+    <string name="guests_filter_to_hand_over">À remettre</string>
+    <string name="guest_items_to_hand_over_format">%1$d à remettre</string>
+    <string name="table_name_format">Table %1$s</string>
+    <string name="tables_title">Tables</string>
+    <string name="tables_show_map">Afficher le plan</string>
+    <string name="tables_show_list">Afficher la liste</string>
+    <string name="tables_empty">Il n\'y a pas encore de plan de salle pour cette édition.</string>
+    <string name="tables_map_description">Plan de %1$s. Utilisez la liste pour les mêmes tables en texte.</string>
+    <string name="tables_map_hint">Touchez une table. Pincez pour zoomer.</string>
+    <string name="tables_open_orders">Commandes</string>
+    <string name="table_seats_format">%1$d places sur %2$d</string>
+    <string name="table_free">Libre</string>
+    <string name="table_partly">Partiellement occupée</string>
+    <string name="table_full">Complète</string>
+    <string name="table_exclusive">Exclusive</string>
+    <string name="table_over_capacity">Capacité dépassée</string>
+    <string name="table_show_on_plan">Afficher sur le plan</string>
+    <string name="table_no_guests">Aucun invité à cette table.</string>
+    <string name="table_to_hand_over">À remettre</string>
+    <string name="table_all_handed_over">Tout a été remis</string>
+    <string name="order_line_format">%1$d × %2$s</string>
+    <string name="order_line_done">Remis</string>
+    <string name="order_delivered_format">%1$d/%2$d</string>
+    <string name="order_deliver_all_button">Tout est remis</string>
+    <string name="error_table_not_found">Cette table n\'existe plus.</string>
+    <string name="error_rate_limited">Trop de demandes à la fois. Attendez une minute et réessayez.</string>
+    <string name="registration_status_cancelled">Annulée</string>
+    <string name="registration_status_pending">Non confirmée</string>
+    <string name="registration_table_unassigned">Sans table</string>
+    <string name="registration_table_label">Table</string>
+    <string name="registration_party_label">Groupe</string>
+    <string name="registration_open_table">Voir la table</string>
+    <string name="registration_notes_label">Note</string>
+    <string name="registration_detail_title">Invité</string>
+    <string name="registration_check_in_button">Enregistrer</string>
+    <string name="registration_order_items_title">Commande</string>
+    <string name="registration_no_order_items">Rien de commandé.</string>
+    <string name="checkin_continue_button">Invité suivant</string>
+    <string name="checkin_open_guest_button">Ouvrir la fiche</string>
+    <string name="checkin_failed_title">Non enregistré</string>
+    <string name="checkin_first_time_format">Premier enregistrement : %1$s</string>
+    <string name="stamp_progress_format">Tampons : %1$d/%2$d</string>
+    <string name="stamp_reward_earned">Récompense obtenue !</string>
+    <string name="scan_title">Scanner les invités</string>
+    <string name="scan_find_by_name">Chercher un invité par nom</string>
+    <string name="settings_biometric_lock_label">Verrouiller l\'application</string>
+    <string name="settings_biometric_lock_description">Demander l\'empreinte, le visage ou le code PIN après une pause.</string>
+    <string name="settings_server_label">Serveur</string>
+    <string name="settings_expand">Développer</string>
+    <string name="settings_collapse">Réduire</string>
+    <string name="settings_app_version_label">Version de l\'application</string>
+    <plurals name="guest_count">
+        <item quantity="one">%1$d invité</item>
+        <item quantity="many">%1$d invités</item>
+        <item quantity="other">%1$d invités</item>
+    </plurals>
 </resources>

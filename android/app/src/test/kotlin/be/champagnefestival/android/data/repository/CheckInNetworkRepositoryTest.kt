@@ -55,9 +55,9 @@ class CheckInNetworkRepositoryTest {
 
         val result =
             repository.searchRegistrations(
-                query = "jane",
-                eventId = "event-1",
-                authToken = "access-token"
+                filter = GuestFilter(query = "jane", eventId = "event-1", show = GuestShow.AWAITING_CHECK_IN),
+                authToken = "access-token",
+                page = 2
             )
 
         assertTrue(result.isSuccess)
@@ -68,6 +68,10 @@ class CheckInNetworkRepositoryTest {
         assertEquals("Bearer access-token", request.headers["Authorization"])
         assertEquals("jane", request.url.queryParameter("q"))
         assertEquals("event-1", request.url.queryParameter("event_id"))
+        assertEquals("true", request.url.queryParameter("awaiting_check_in"))
+        assertEquals(null, request.url.queryParameter("delivery_state"))
+        assertEquals("2", request.url.queryParameter("page"))
+        assertEquals(GUEST_PAGE_SIZE.toString(), request.url.queryParameter("limit"))
     }
 
     @Test
@@ -130,8 +134,8 @@ class CheckInNetworkRepositoryTest {
 
     @Test
     fun `refusals name their cause`() = runTest {
-        suspend fun reasonFor(code: Int, call: suspend () -> Result<*>): ApiErrorReason? {
-            server.enqueue(MockResponse.Builder().code(code).build())
+        suspend fun reasonFor(code: Int, body: String = "", call: suspend () -> Result<*>): ApiErrorReason? {
+            server.enqueue(MockResponse.Builder().code(code).body(body).build())
             return call().exceptionOrNull()?.toApiErrorReason()
         }
 
@@ -139,6 +143,17 @@ class CheckInNetworkRepositoryTest {
         assertEquals(ApiErrorReason.REGISTRATION_CANCELLED, reasonFor(409) { repository.submitCheckIn("reg-1", "qr") })
         assertEquals(ApiErrorReason.SESSION_EXPIRED, reasonFor(401) { repository.checkInAsVolunteer("reg-1", "jwt") })
         assertEquals(ApiErrorReason.FORBIDDEN, reasonFor(403) { repository.checkInAsVolunteer("reg-1", "jwt") })
+
+        val reward = """{"detail":"Hand out the reward.","code":"stamp_reward_pending"}"""
+        val cardType = """{"detail":"Configure a type.","code":"stamp_card_type_not_configured"}"""
+        assertEquals(
+            ApiErrorReason.STAMP_REWARD_PENDING,
+            reasonFor(409, reward) { repository.submitCheckIn("reg-1", "qr") }
+        )
+        assertEquals(
+            ApiErrorReason.STAMP_CARD_NOT_SET_UP,
+            reasonFor(409, cardType) { repository.checkInAsVolunteer("reg-1", "jwt") }
+        )
     }
 
     private fun sampleRegistrationJson(): String =

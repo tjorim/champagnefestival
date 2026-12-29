@@ -1,4 +1,13 @@
 <resources>
     <!-- MainActivity's enableEdgeToEdge() sets the system bar colours. -->
-    <style name="Theme.ChampagneFestival" parent="Theme.Material3.DayNight.NoActionBar" />
+    <style name="Theme.ChampagneFestival" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Seen for a moment before the first frame; the same colour as that frame. -->
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+
+    <style name="Theme.ChampagneFestival.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.ChampagneFestival</item>
+    </style>
 </resources>

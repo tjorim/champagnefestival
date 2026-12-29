@@ -204,6 +204,7 @@ android {
             buildConfigField("Boolean", "CERTIFICATE_PINNING_ENABLED", "false")
             buildConfigField("String", "CERTIFICATE_PIN_HOST", quoted(""))
             buildConfigField("String", "CERTIFICATE_PINS", quoted(""))
+            buildConfigField("Boolean", "ALLOW_LOCAL_HTTP", "true")
         }
         release {
             isMinifyEnabled = true
@@ -218,6 +219,21 @@ android {
             buildConfigField("Boolean", "CERTIFICATE_PINNING_ENABLED", "true")
             buildConfigField("String", "CERTIFICATE_PIN_HOST", quoted(releaseCertificatePinHost))
             buildConfigField("String", "CERTIFICATE_PINS", quoted(releaseCertificatePins.joinToString(",")))
+            buildConfigField("Boolean", "ALLOW_LOCAL_HTTP", "false")
+            // Every phone has an ARM processor; the scanner's x86 libraries would add half the download size.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        }
+        // The release code (shrunk, not debuggable) against a local server, to measure speed and to test what
+        // shrinking can break. See "Measuring performance" in android/README.md.
+        create("benchmark") {
+            initWith(getByName("debug"))
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            applicationIdSuffix = ".benchmark"
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            matchingFallbacks += "release"
         }
     }
 
@@ -233,6 +249,14 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+    }
+
+    sourceSets {
+        // Plain HTTP to a local server, as in debug builds.
+        getByName("benchmark") {
+            manifest.srcFile("src/debug/AndroidManifest.xml")
+            res.directories.add("src/debug/res")
+        }
     }
 
     lint {
@@ -257,6 +281,7 @@ kotlin {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -277,6 +302,7 @@ dependencies {
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.logging)
+    implementation(libs.okhttp.sse)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.appauth)

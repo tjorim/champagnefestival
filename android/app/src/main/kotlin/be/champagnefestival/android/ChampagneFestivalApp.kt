@@ -12,9 +12,11 @@ import be.champagnefestival.android.core.storage.BiometricLockPreferencesStore
 import be.champagnefestival.android.core.storage.PendingCheckInStore
 import be.champagnefestival.android.data.repository.DefaultCheckInRepository
 import be.champagnefestival.android.data.repository.DefaultEditionRepository
+import be.champagnefestival.android.data.repository.DefaultTableRepository
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class ChampagneFestivalApp : Application() {
@@ -42,6 +44,8 @@ class ChampagneFestivalApp : Application() {
         private set
     lateinit var editionRepository: DefaultEditionRepository
         private set
+    lateinit var tableRepository: DefaultTableRepository
+        private set
     lateinit var biometricLockController: BiometricLockController
         private set
     lateinit var checkInSyncManager: CheckInSyncManager
@@ -49,9 +53,12 @@ class ChampagneFestivalApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        networkModule = NetworkModule(apiBaseUrlOverrideStore, authManager)
+        applicationScope.launch { authManager.restoreSession() }
+        networkModule =
+            NetworkModule(apiBaseUrlOverrideStore, authManager, connectivityObserver.isOnline, applicationScope)
         checkInRepository = DefaultCheckInRepository(networkModule.apiService)
         editionRepository = DefaultEditionRepository(networkModule.apiService)
+        tableRepository = DefaultTableRepository(networkModule.apiService)
         biometricLockController = BiometricLockController(biometricLockPreferencesStore)
         ProcessLifecycleOwner.get().lifecycle.addObserver(biometricLockController)
         checkInSyncManager =

@@ -21,6 +21,9 @@ class ActiveEditionViewModel(private val repository: EditionRepository, private 
     private val _checkInStats = MutableStateFlow<Map<String, EventCheckInStats>>(emptyMap())
     val checkInStats: StateFlow<Map<String, EventCheckInStats>> = _checkInStats.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     init {
         loadActiveEdition()
     }
@@ -28,6 +31,17 @@ class ActiveEditionViewModel(private val repository: EditionRepository, private 
     /** Reloads without clearing the screen, so the check-in counts are current after a scan session. */
     fun refresh() {
         if (_uiState.value !is UiState.Loading) load()
+    }
+
+    /** A change on the server concerns the counts, not the program. */
+    fun refreshStats() {
+        (_uiState.value as? UiState.Success)?.let { loadCheckInStats(it.data.id) }
+    }
+
+    /** [refresh] on request of the user, who should see that it runs. */
+    fun pullToRefresh() {
+        _isRefreshing.value = true
+        load()
     }
 
     fun loadActiveEdition() {
@@ -50,6 +64,7 @@ class ActiveEditionViewModel(private val repository: EditionRepository, private 
                         _uiState.value = UiState.Error(reason)
                     }
                 }
+            _isRefreshing.value = false
         }
     }
 

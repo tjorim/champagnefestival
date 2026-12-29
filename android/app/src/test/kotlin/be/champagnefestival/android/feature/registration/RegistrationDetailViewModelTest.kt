@@ -4,16 +4,19 @@ import be.champagnefestival.android.data.model.CheckInGuestOut
 import be.champagnefestival.android.data.model.CheckInOut
 import be.champagnefestival.android.data.model.DeliveryUpdate
 import be.champagnefestival.android.data.model.OrderItem
+import be.champagnefestival.android.data.model.StampProgress
 import be.champagnefestival.android.data.model.VolunteerRegistrationUpdate
 import be.champagnefestival.android.data.repository.ApiErrorReason
 import be.champagnefestival.android.data.repository.ApiException
 import be.champagnefestival.android.data.repository.CheckInRepository
+import be.champagnefestival.android.feature.scan.closesByItself
 import be.champagnefestival.android.ui.UiState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -95,6 +98,53 @@ class RegistrationDetailViewModelTest {
     }
 
     @Test
+    fun `a guest opened with a QR token is checked in with that token and shows the loyalty card`() =
+        runTest(dispatcher) {
+            val stamps = StampProgress(stamps = 3, box_count = 10, reward_earned = false)
+            coEvery { repository.lookupRegistration("reg-1", "qr") } returns Result.success(registration)
+            coEvery { repository.submitCheckIn("reg-1", "qr") } returns
+                Result.success(CheckInOut(checkedIn, already_checked_in = false, stamp_progress = stamps))
+            val viewModel = loadedViewModel(authToken = null, token = "qr")
+
+            viewModel.checkIn()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(UiState.Success(checkedIn), viewModel.uiState.value)
+            assertEquals(stamps, viewModel.stampProgress.value)
+        }
+
+    @Test
+    fun `a refresh does not overwrite the answer of a write that started meanwhile`() = runTest(dispatcher) {
+        val viewModel = loadedViewModel()
+        coEvery { repository.getRegistration("reg-1", "jwt") } coAnswers {
+            delay(100)
+            Result.success(registration)
+        }
+        coEvery { repository.updateRegistration(any(), any(), any()) } coAnswers {
+            delay(200)
+            Result.success(checkedIn)
+        }
+
+        viewModel.refresh()
+        viewModel.issueStrap()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(UiState.Success(checkedIn), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `handing over everything sends the full count of every item`() = runTest(dispatcher) {
+        coEvery { repository.updateRegistration(any(), any(), any()) } returns Result.success(registration)
+        val viewModel = loadedViewModel()
+
+        viewModel.deliverAll(registration.order_items)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val update = VolunteerRegistrationUpdate(order_items = listOf(DeliveryUpdate("p1", 2)))
+        coVerify(exactly = 1) { repository.updateRegistration("reg-1", update, "jwt") }
+    }
+
+    @Test
     fun `a second write waits for the first`() = runTest(dispatcher) {
         coEvery { repository.updateRegistration(any(), any(), any()) } returns Result.success(registration)
         val viewModel = loadedViewModel()
@@ -127,11 +177,13 @@ class RegistrationDetailViewModelTest {
     fun `the result screen only closes by itself when nothing is left to do`() {
         val done = checkedIn.copy(order_items = emptyList())
 
-        assertTrue(CheckInUiState.CheckInSuccess(done, alreadyCheckedIn = false).returnsToScanner())
-        assertFalse(CheckInUiState.CheckInSuccess(done, alreadyCheckedIn = true).returnsToScanner())
-        assertFalse(CheckInUiState.CheckInSuccess(checkedIn, alreadyCheckedIn = false).returnsToScanner())
+        assertTrue(CheckInUiState.Success(done, alreadyCheckedIn = false).closesByItself())
+        assertFalse(CheckInUiState.Success(done, alreadyCheckedIn = true).closesByItself())
+        assertFalse(CheckInUiState.Success(checkedIn, alreadyCheckedIn = false).closesByItself())
         assertFalse(
-            CheckInUiState.CheckInSuccess(done.copy(notes = "Wheelchair"), alreadyCheckedIn = false).returnsToScanner()
+            CheckInUiState.Success(done.copy(notes = "Wheelchair"), alreadyCheckedIn = false).closesByItself()
         )
+        val reward = StampProgress(stamps = 10, box_count = 10, reward_earned = true)
+        assertFalse(CheckInUiState.Success(done, alreadyCheckedIn = false, stampProgress = reward).closesByItself())
     }
 }

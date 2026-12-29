@@ -1359,3 +1359,11 @@ The write strategies above stand. The writes only lose request fields, and no en
   `last_seen_at` only, and `consent_at` is still set once.
 - Poll option create and the question copy no longer write an edition on the option; the edition comes
   from the question. Their strategies are unchanged.
+
+
+# Android: handing over everything at once
+
+"Everything handed over" on a guest's card sends one `PUT /api/volunteer/registrations/{id}` with the full ordered
+quantity of every item as its absolute delivered value. The decision for volunteer entrance details stands: the app
+**never repeats it automatically**. After any answer, a failure included, it reads the table again, because the write
+may have arrived even though its answer did not.

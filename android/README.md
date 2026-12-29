@@ -1,6 +1,6 @@
 # Champagnefestival — Android
 
-Native Android companion app for on-site volunteer check-in and event-day guest lookup.
+Native Android app for volunteers on event days: check-in, guests, tables and handing over orders.
 
 ## Architecture
 
@@ -9,9 +9,9 @@ Single-module Gradle project with packages organized by layer:
 ```
 be.champagnefestival.android/
 ├── app/        — Application class, MainActivity, NavGraph
-├── core/       — Auth (OIDC/AppAuth), networking, DataStore
+├── core/       — Auth (OIDC/AppAuth), networking, live updates, DataStore
 ├── data/       — Retrofit API service, DTOs, repositories
-├── feature/    — Login, Active Edition, QR Scan, Guest Lookup, Registration, Settings
+├── feature/    — Login, app lock, Edition (Today), Guests, Registration, Scan, Tables, Settings
 └── ui/         — Material 3 theme, shared composables
 ```
 
@@ -19,7 +19,7 @@ be.champagnefestival.android/
 
 - **Kotlin + Jetpack Compose** — native UI
 - **Navigation Compose** — single-activity navigation
-- **Retrofit + OkHttp** — API calls
+- **Retrofit + OkHttp** — API calls, and server-sent events for live updates
 - **Kotlinx Serialization** — JSON
 - **DataStore Preferences** — token and settings storage
 - **AppAuth** — OIDC / Keycloak authentication
@@ -31,6 +31,7 @@ be.champagnefestival.android/
 | Variant | API base URL | OIDC config |
 |---------|-------------|-------------|
 | `debug` | `http://10.0.2.2:8000/` (emulator → localhost) by default, or `ANDROID_DEBUG_API_BASE_URL` if set | `/api/auth/oidc-config` from the API |
+| `benchmark` | the same as `debug` | the same as `debug`; the code is shrunk like a release (see "Measuring performance") |
 | `release` | `https://champagnefestival.tjor.im/` | `/api/auth/oidc-config` from the API |
 
 The API base URL can also be overridden at runtime via **Settings → API base URL**, without rebuilding.
@@ -119,6 +120,27 @@ cd android
 ./gradlew installDebug           # install on connected device/emulator
 ```
 
+### Measuring performance
+
+A debug build is several times slower than a release. Measure with the `benchmark` build: it is shrunk and
+precompiled like a release, signed with the debug key, and talks to a local server.
+
+```bash
+./gradlew installBenchmark
+P=im.tjor.champagnefestival.benchmark
+adb shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE $P/androidx.profileinstaller.ProfileInstallReceiver
+adb shell cmd package compile -f -m speed-profile $P
+adb shell am start -W -S -n $P/be.champagnefestival.android.MainActivity   # cold start: TotalTime
+adb shell dumpsys gfxinfo $P reset                                         # then scroll, and read it without "reset"
+```
+
+Compare two builds by taking turns, because the load of the computer changes an emulator's numbers.
+
+After changing `proguard-rules.pro` or updating a library, sign in and scan a code on this build. A class that
+shrinking wrongly removed does not show in the debug build or in the unit tests.
+
+`app/src/main/baseline-prof.txt` lists the app's own code that Android compiles at installation.
+
 ## Authentication
 
 The app uses OpenID Connect (Keycloak / authentik) via [AppAuth for Android](https://github.com/openid/AppAuth-Android).
@@ -137,24 +159,36 @@ The Android app consumes these backend endpoints:
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `GET`  | `/api/editions/active` | public | Active edition context |
+| `GET`  | `/api/editions/active` | public | The edition that is on now or comes next, of any type (festival, Bourse or capsule exchange) |
 | `GET`  | `/api/events` | volunteer+ Bearer | Event list |
 | `GET`  | `/api/events/checkin-stats` | volunteer+ Bearer | Per-event registration/check-in counts |
 | `POST` | `/api/check-in/{id}/lookup` | token-gated | Look up registration by QR token |
 | `POST` | `/api/check-in/{id}` | token-gated | Mark guest checked in |
-| `GET`  | `/api/volunteer/registrations?q=` | volunteer+ Bearer | Guest/table lookup with order + delivery state |
+| `GET`  | `/api/volunteer/registrations` | volunteer+ Bearer | Guests by page, filtered by text (`q`), event, `delivery_state` and `awaiting_check_in` |
+| `GET`  | `/api/volunteer/table-orders?table_id=` | volunteer+ Bearer | The guests and orders of one table |
+| `GET`  | `/api/venue-plan/{edition_id}` | volunteer+ Bearer | The floor plans with tables and their occupancy |
+| `GET`  | `/api/live/stream` | volunteer+ Bearer | Server-sent events: something changed, read it again |
 | `POST` | `/api/volunteer/registrations/{id}/check-in` | volunteer+ Bearer | Check in a guest found by name, without a QR token |
 | `PUT`  | `/api/volunteer/registrations/{id}` | volunteer+ Bearer | Record a handed-over wristband or delivered items (never retried automatically) |
 
 ## Screens
 
+The bottom bar (a rail from 600 dp wide) opens Today, Guests, Scan, Tables and Settings.
+
 - **Login** — OIDC sign-in flow
-- **Active Edition** — current/upcoming edition overview with event list and live check-in progress
-- **QR Scan** — CameraX live scanner (torch toggle, tap-to-focus), reads the check-in link in a guest's QR code (`<origin>/check-in?id=<id>#token=<token>`, the same link the web app and e-mails use), manual entry fallback
-- **Guest Lookup** — debounced guest/table search with check-in + delivery summary; tap a guest to open the registration
-- **Registration Detail** — guest info, table, order items; check in, hand out the wristband and count delivered items
-- **Check-in Confirmation** — success / already-checked-in / queued-for-sync result with table, party size, notes and items to hand over; returns to the scanner by itself when nothing is left to do for the guest
-- **Settings** — API URL override, OIDC info, app version, logout
+- **Today** — the nearest edition of any type: the event of the moment with check-in progress, and the programme; an event opens its guests
+- **Guests** — all guests by name, 50 at a time; search on name, email, table or order, filter on event, "not checked in" and "to hand over"
+- **Scan** — live scanner (torch, tap to focus) for the check-in link in a guest's QR code (`<origin>/check-in?id=<id>#token=<token>`, the same link the web app and e-mails use), manual entry fallback. The result appears over the camera with table, party size, notes and items, and closes by itself when nothing is left to do for the guest
+- **Registration** — guest info, table and order, and the stamp card after a check-in; check in, hand out the wristband and count delivered items
+- **Tables** — the floor plan with occupancy per table (pan, zoom, tap), or the same tables as a list
+- **Table orders** — what each guest at a table still gets, and "Everything handed over" per guest
+- **Settings** — account, app lock, API URL override, app version, sign-out
+
+Lists and counts follow the changes of other volunteers through `LiveUpdates`. The stream is open only while a
+screen that needs it is visible, and causes at most one refresh per 10 seconds: all phones on the venue's Wi-Fi share
+one address and so one rate limit.
+
+The headings use Fraunces, the font of the website, reduced to the characters the app needs (SIL Open Font License).
 
 ### Offline check-in queue
 

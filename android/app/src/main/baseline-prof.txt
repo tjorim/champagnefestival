@@ -1,0 +1,4 @@
+# Compiled ahead of time at installation, so the first start and the first scroll do not wait for the compiler.
+# Compose and the other libraries bring their own profiles.
+HSPLbe/champagnefestival/android/**->**(**)**
+Lbe/champagnefestival/android/**;

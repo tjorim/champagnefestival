@@ -15,7 +15,11 @@ enum class ApiErrorReason {
     FORBIDDEN,
     REGISTRATION_CANCELLED,
     REGISTRATION_NOT_FOUND,
+    STAMP_REWARD_PENDING,
+    STAMP_CARD_NOT_SET_UP,
+    TABLE_NOT_FOUND,
     NOT_FOUND,
+    RATE_LIMITED,
     SERVER_ERROR,
     UNKNOWN
 }
@@ -23,6 +27,19 @@ enum class ApiErrorReason {
 class ApiException(message: String, val reason: ApiErrorReason, cause: Throwable? = null) : Exception(message, cause)
 
 class UnauthorizedException : Exception("You are not authorized to perform this action.")
+
+/** Signed-in endpoints: a 401 means the volunteer's own session ended. */
+fun mapVolunteerException(exception: HttpException): Exception {
+    val reason =
+        when (exception.code()) {
+            401 -> ApiErrorReason.SESSION_EXPIRED
+            403 -> ApiErrorReason.FORBIDDEN
+            404 -> ApiErrorReason.NOT_FOUND
+            429 -> ApiErrorReason.RATE_LIMITED
+            else -> ApiErrorReason.SERVER_ERROR
+        }
+    return ApiException(exception.message(), reason, exception)
+}
 
 /**
  * Classifies any failure surfaced by a repository call, whether it was wrapped by

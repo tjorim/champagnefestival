@@ -16,6 +16,8 @@ export type SearchRegistrationsParams = {
   order_category?: string | null;
   /** Filter matching orders */
   delivery_state?: SearchRegistrationsDeliveryState;
+  /** Only guests who are expected and not checked in yet */
+  awaiting_check_in?: boolean;
   /**
    * 1-based page number used with limit
    * @minimum 1
