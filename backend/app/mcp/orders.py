@@ -51,7 +51,9 @@ async def get_table_order_summary(
         if table is None:
             return {"table_id": table_id, "registrations": [], "message": f"Table '{table_id}' not found."}
 
-        regs_result = await db.execute(select(Registration).where(allocated_registration_filter([table_id])))
+        regs_result = await db.execute(
+            select(Registration).where(allocated_registration_filter([table_id])).order_by(Registration.created_at)
+        )
         regs: list[Registration] = list(regs_result.scalars().all())
 
         person_ids = list({reg.person_id for reg in regs})
@@ -72,6 +74,7 @@ async def get_table_order_summary(
                     "registration_id": reg.id,
                     "person_name": person.name if person else None,
                     "person_id": reg.person_id if role == ROLE_ADMIN else None,
+                    "status": reg.status,
                     "guest_count": reg.guest_count,
                     "checked_in": reg.checked_in,
                     "orders": orders,
@@ -114,6 +117,7 @@ async def get_guest_order_status(session_factory: Any, registration_id: str) -> 
             "registration_id": reg.id,
             "person_name": person.name if person else None,
             "table_id": reg.table_id,
+            "status": reg.status,
             "checked_in": reg.checked_in,
             "orders": orders,
             "champagne_lines_total": len(champagne_orders),

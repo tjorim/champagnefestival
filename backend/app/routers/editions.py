@@ -35,6 +35,7 @@ from app.schemas import (
 from app.schemas.participants import ParticipantsOut
 from app.schemas.past_editions import PastEditionOut, PastEditionSummaryOut
 from app.services import edition_artwork, editions_service, participants_service, past_editions_service, stands_service
+from app.services.attendance_summary import ATTENDING, GUESTS, GUESTS_CHECKED_IN
 from app.services.errors import ServiceError, to_http_exception
 
 router = APIRouter(prefix="/api/editions", tags=["editions"])
@@ -213,10 +214,8 @@ async def list_edition_attendance_stats(
         select(
             Event.edition_id,
             func.count(Registration.id).label("total_registrations"),
-            func.coalesce(func.sum(Registration.guest_count), 0).label("total_guests"),
-            func.coalesce(func.sum(Registration.guest_count).filter(Registration.checked_in_at.is_not(None)), 0).label(
-                "total_checked_in"
-            ),
+            GUESTS.label("total_guests"),
+            GUESTS_CHECKED_IN.label("total_checked_in"),
             func.coalesce(func.sum(Registration.amount_paid), 0).label("total_paid"),
             func.coalesce(func.sum(Registration.amount_due), 0).label("total_due"),
             # #1019: outstanding/refund-liability are per-booking max()s (a
@@ -237,7 +236,7 @@ async def list_edition_attendance_stats(
             ).label("total_refund_liability"),
         )
         .join(Event, Event.id == Registration.event_id)
-        .where(Registration.status != "cancelled")
+        .where(ATTENDING)
         .group_by(Event.edition_id)
     )
     stats_by_edition = {row.edition_id: row for row in (await db.execute(stmt)).all()}
@@ -258,7 +257,7 @@ async def list_edition_attendance_stats(
         .select_from(PaymentTransaction)
         .join(Registration, Registration.id == PaymentTransaction.registration_id)
         .join(Event, Event.id == Registration.event_id)
-        .where(Registration.status != "cancelled")
+        .where(ATTENDING)
         .group_by(Event.edition_id)
     )
     txn_stats_by_edition = {row.edition_id: row for row in (await db.execute(txn_stmt)).all()}

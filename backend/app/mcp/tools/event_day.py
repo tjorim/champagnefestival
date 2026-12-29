@@ -54,7 +54,8 @@ class EventDayTools(McpBackendBase):
         """Return seating information for a table, or all tables for the current edition.
 
         Answers "who is seated at table N" and "who sits where": shows which guests are
-        assigned to each table and their check-in status.
+        assigned to each table and their check-in status. Per table, ``guest_count`` counts
+        guests and ``checked_in_count`` counts registrations.
         Requires the ``volunteer`` or ``admin`` role.
 
         Parameters
@@ -116,7 +117,7 @@ class EventDayTools(McpBackendBase):
         """Return a champagne delivery summary across all registrations for an edition.
 
         Aggregates delivery state by product and reports exact ordered,
-        delivered, and remaining bottle counts.
+        delivered, and remaining bottle counts. Canceled registrations are not counted.
         Requires the ``volunteer`` or ``admin`` role.
 
         Parameters
@@ -130,6 +131,8 @@ class EventDayTools(McpBackendBase):
     async def get_undelivered_champagne_by_table(self, edition_id: str | None = None) -> dict:
         """Return tables that have at least one undelivered champagne order.
 
+        Canceled registrations and registrations without a table are left out. A
+        registration with several tables is listed under its first table only.
         Requires the ``volunteer`` or ``admin`` role.
 
         Parameters
@@ -143,8 +146,11 @@ class EventDayTools(McpBackendBase):
     async def get_check_in_summary(self, edition_id: str | None = None) -> dict:
         """Return check-in statistics for an edition.
 
-        Reports total registrations, checked-in count, not-yet-checked-in count,
-        total guest count, and strap issued count.
+        ``total_guests``, ``checked_in`` and ``not_checked_in`` count guests, as does the
+        breakdown in ``events``; one registration can hold several guests.
+        ``total_registrations``, ``checked_in_registrations``,
+        ``not_checked_in_registrations`` and ``straps_issued`` count registrations.
+        Canceled registrations are not counted.
         Requires the ``volunteer`` or ``admin`` role.
 
         Parameters
